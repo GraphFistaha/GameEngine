@@ -1,4 +1,4 @@
-set(this_target "GameFramework")
+﻿set(this_target "GameFramework")
 
 add_library(${this_target} SHARED)
 
@@ -97,7 +97,9 @@ target_include_directories(${this_target}
 	PUBLIC
 		"${SOURCE_DIR}/GameFramework"
 )
-add_subdirectory(Tests)
+if(BUILD_TESTING)
+    add_subdirectory(Tests)
+endif()
 
 find_package(dylib REQUIRED)
 find_package(concurrentqueue REQUIRED)

@@ -7,12 +7,12 @@ cryptopp/8.9.0
 glm/1.0.1
 catch2/3.12.0
 glfw/3.4
+vulkan-headers/1.4.313.0
+vulkan-loader/1.4.313.0
+vulkan-memory-allocator/3.3.0
 
 
 [generators]
 # For CMake projects, use CMakeDeps and CMakeToolchain for Conan 2.x
 CMakeDeps
 CMakeToolchain
-
-[layout]
-cmake_layout

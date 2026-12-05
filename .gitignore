@@ -48,3 +48,5 @@ build/*
 
 .vs/*
 out/*
+/CMakeUserPresets.json
+debug.log

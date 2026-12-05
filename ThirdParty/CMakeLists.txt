@@ -1,3 +1,9 @@
-set(RHI_BUILD_EXAMPLES OFF)
+﻿project(RHI LANGUAGES C CXX)
+
+set(BUILD_SHARED_LIBS OFF)
 set(RHI_BUILD_SHARED OFF)
-add_subdirectory(RHI)
+set(RHI_BUILD_TESTS OFF)
+set(RHI_VULKAN_BACKEND ON)
+
+# Use the parent toolchain and dependency graph when embedding RHI.
+add_subdirectory(RHI/Source RHI)

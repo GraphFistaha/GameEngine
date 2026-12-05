@@ -1,4 +1,4 @@
-set(test_target ${this_target}_Tests)
+﻿set(test_target ${this_target}_Tests)
 
 add_executable(${test_target})
 target_sources(${test_target}
@@ -15,4 +15,9 @@ target_link_libraries(${test_target}  PRIVATE
 	Catch2::Catch2WithMain
 	GameFramework
 )
-add_test(NAME ${this_target} COMMAND $<TARGET_FILE:${this_target}>)
+add_test(NAME ${test_target} COMMAND ${test_target})
+
+if(WIN32)
+    set_tests_properties(${test_target} PROPERTIES
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:GameFramework>")
+endif()
