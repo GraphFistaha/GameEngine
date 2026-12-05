@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <typeindex>
+#include <type_traits>
 
 #include <Assets/Asset.hpp>
 #include <Utility/Utility.hpp>
@@ -41,13 +42,13 @@ struct AssetCacheRegistry
   template<typename CacheT>
   void ConstructCache()
   {
-    AddCacheByTypeId(typeid(CacheT::CachedAsset), std::make_unique<CacheT>());
+    AddCacheByTypeId(typeid(typename CacheT::CachedAsset), std::make_unique<CacheT>());
   }
 
   template<typename CacheT>
   void DestroyCache()
   {
-    RemoveCacheByTypeId(typeid(CacheT::CachedAsset));
+    RemoveCacheByTypeId(typeid(typename CacheT::CachedAsset));
   }
 
   template<typename CacheT = IAssetCache, typename T = void>
@@ -60,7 +61,7 @@ struct AssetCacheRegistry
     }
     else
     {
-      return Utils::FastDynamicCast<CacheT>(GetByTypeId(typeid(CacheT::CachedAsset)));
+      return Utils::FastDynamicCast<CacheT>(GetByTypeId(typeid(typename CacheT::CachedAsset)));
     }
   }
 
