@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <optional>
+#include <vector>
 
 #include <Assets/Asset.hpp>
 #include <Utility/Uuid.hpp>
