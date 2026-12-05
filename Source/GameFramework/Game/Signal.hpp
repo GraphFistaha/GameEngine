@@ -1,6 +1,7 @@
 #pragma once
 #include <GameFramework_def.h>
 
+#include <cstdint>
 #include <optional>
 
 namespace GameFramework
@@ -9,7 +10,7 @@ namespace GameFramework
 /// 100 - 199 - first priority (high)
 /// 200 - 299 - second priority (major)
 /// 300 - 399 - third priority (minor)
-enum class GameSignal : uint32_t
+enum class GameSignal : std::uint32_t
 {
   Quit = 200,
   InvalidateRenderCache = 100,
