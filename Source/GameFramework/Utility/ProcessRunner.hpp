@@ -1,4 +1,5 @@
 #pragma once
+#include <limits>
 #include <GameFramework_def.h>
 
 #include <initializer_list>
