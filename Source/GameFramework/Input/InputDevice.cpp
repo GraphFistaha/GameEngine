@@ -1,5 +1,7 @@
 #include "InputDevice.hpp"
 
+#include <cmath>
+
 namespace GameFramework
 {
 
