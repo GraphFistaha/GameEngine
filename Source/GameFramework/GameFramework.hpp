@@ -3,6 +3,7 @@
 #include "GameFramework_def.h"
 
 #include <array>
+#include <cstring>
 #include <sstream>
 #include <stdexcept>
 #include <string>
