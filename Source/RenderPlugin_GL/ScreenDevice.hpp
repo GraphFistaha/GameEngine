@@ -3,6 +3,7 @@
 #include <optional>
 #include <vector>
 
+#include <PluginInterfaces/OpenGLContext.hpp>
 #include <PluginInterfaces/RenderPlugin.hpp>
 
 #include "ProgramCache.hpp"
@@ -36,7 +37,7 @@ private:
 
   GameFramework::IWindow & m_window;
   GameFramework::IOpenGLContext & m_context;
-  GLFunctions m_gl;
+  GladGLContext m_gl;
   ProgramCache m_programs;
   GLuint m_vao = 0;
   float m_aspectRatio = 1.0f;

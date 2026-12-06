@@ -1,8 +1,8 @@
 ﻿#include "ScreenDevice.hpp"
 
 #include <cstdio>
+#include <stdexcept>
 #include <string>
-#include <string_view>
 
 #include <GameFramework.hpp>
 
@@ -11,63 +11,54 @@ namespace
 using namespace GameFramework;
 
 #ifndef NDEBUG
-void APIENTRY LogGLMessage(GLenum, GLenum type, GLuint id, GLenum, GLsizei, const char * message,
-                           const void *) noexcept
+void GLAD_API_PTR LogGLMessage(GLenum, GLenum type, GLuint id, GLenum, GLsizei,
+                               const char * message, const void *) noexcept
 {
-  constexpr GLenum errorMessage = 0x824C;
-  if (type == errorMessage)
+  if (type == GL_DEBUG_TYPE_ERROR)
     std::fprintf(stderr, "OpenGL debug error %u: %s\n", id, message);
 }
 
-void EnableDebugOutput(const IOpenGLContext & context, GLint major, GLint minor)
+void EnableDebugOutput(const GladGLContext & gl, int version)
 {
-  constexpr GLenum numExtensions = 0x821D;
-  constexpr GLenum debugOutput = 0x92E0;
-  using GetStringIndexed = const GLubyte *(APIENTRY *)(GLenum, GLuint);
-  using SetDebugCallback = void(APIENTRY *)(decltype(&LogGLMessage), const void *);
-  const auto setCallback =
-    reinterpret_cast<SetDebugCallback>(context.GetProcAddress("glDebugMessageCallback"));
-  const auto getString = reinterpret_cast<GetStringIndexed>(context.GetProcAddress("glGetStringi"));
-  if (!setCallback || !getString)
-    return;
-
-  bool supported = major > 4 || (major == 4 && minor >= 3);
-  GLint count = 0;
-  glGetIntegerv(numExtensions, &count);
-  for (GLint i = 0; i < count && !supported; ++i)
+  if (gl.DebugMessageCallback && (version >= GLAD_MAKE_VERSION(4, 3) || gl.KHR_debug))
   {
-    const auto * name = reinterpret_cast<const char *>(getString(GL_EXTENSIONS, i));
-    supported = name && std::string_view(name) == "GL_KHR_debug";
-  }
-  if (supported)
-  {
-    glEnable(debugOutput);
-    setCallback(LogGLMessage, nullptr);
+    gl.Enable(GL_DEBUG_OUTPUT);
+    gl.DebugMessageCallback(LogGLMessage, nullptr);
   }
 }
 #endif
 
 IOpenGLContext & ActivateContext(IWindow & window)
 {
-  const auto windowId = std::to_string(window.GetId());
   auto * context = dynamic_cast<IOpenGLContext *>(&window);
   if (!context || !context->MakeCurrent())
-    throw std::runtime_error("Cannot activate OpenGL context for window " + windowId);
+    throw std::runtime_error("Cannot activate OpenGL context for window " +
+                             std::to_string(window.GetId()));
+  return *context;
+}
 
-  GLint major = 0;
-  GLint minor = 0;
-  glGetIntegerv(RenderPluginGL::MajorVersion, &major);
-  glGetIntegerv(RenderPluginGL::MinorVersion, &minor);
+/// @brief Loads the dispatch table while the owning window's GL context is current.
+GladGLContext LoadContext(IOpenGLContext & context, int windowId)
+{
+  GladGLContext gl{};
+  const auto resolve = [](void * user, const char * name) -> GLADapiproc
+  {
+    return static_cast<IOpenGLContext *>(user)->GetProcAddress(name);
+  };
+  const int version = gladLoadGLContextUserPtr(&gl, resolve, &context);
+  if (!version)
+    throw std::runtime_error("Cannot load OpenGL functions for window " + std::to_string(windowId));
+
   GLint profile = 0;
-  if (major > 3 || (major == 3 && minor >= 3))
-    glGetIntegerv(RenderPluginGL::ContextProfileMask, &profile);
-  if (!(profile & RenderPluginGL::CoreProfileBit))
-    throw std::runtime_error("Window " + windowId + " needs OpenGL 3.3 core");
+  if (version >= GLAD_MAKE_VERSION(3, 3) && gl.GetIntegerv)
+    gl.GetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
+  if (!(profile & GL_CONTEXT_CORE_PROFILE_BIT))
+    throw std::runtime_error("Window " + std::to_string(windowId) + " needs OpenGL 3.3 core");
 
 #ifndef NDEBUG
-  EnableDebugOutput(*context, major, minor);
+  EnableDebugOutput(gl, version);
 #endif
-  return *context;
+  return gl;
 }
 
 std::filesystem::path MaterialPath(const Asset * material)
@@ -119,7 +110,7 @@ struct ScreenDevice::Scene3D final : Render::IRenderableScene3D
 ScreenDevice::ScreenDevice(IWindow & window)
   : m_window(window)
   , m_context(ActivateContext(window))
-  , m_gl(m_context)
+  , m_gl(LoadContext(m_context, window.GetId()))
   , m_programs(m_gl)
 {
   m_gl.GenVertexArrays(1, &m_vao);
@@ -179,23 +170,23 @@ bool ScreenDevice::BeginFrame()
   m_rectangles.clear();
   m_cubes.clear();
   m_camera = {};
-  glViewport(0, 0, width, height);
+  m_gl.Viewport(0, 0, width, height);
   return true;
 }
 
 void ScreenDevice::EndFrame()
 {
   m_frameActive = false;
-  glClearColor(0, 0, 0, 1);
-  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  m_gl.ClearColor(0, 0, 0, 1);
+  m_gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   m_gl.BindVertexArray(m_vao);
 
-  glDisable(GL_DEPTH_TEST);
+  m_gl.Disable(GL_DEPTH_TEST);
   if (m_background)
     DrawBackground(*m_background);
   DrawRectangles();
 
-  glEnable(GL_DEPTH_TEST);
+  m_gl.Enable(GL_DEPTH_TEST);
   DrawCubes();
 
   m_context.SwapBuffers();
@@ -213,7 +204,7 @@ void ScreenDevice::DrawBackground(const Render::Color3f & color)
     return;
   m_gl.UseProgram(program.id);
   m_gl.Uniform3fv(program.color, 1, color.data());
-  glDrawArrays(GL_TRIANGLES, 0, 3);
+  m_gl.DrawArrays(GL_TRIANGLES, 0, 3);
 }
 
 void ScreenDevice::DrawRectangles()
@@ -225,7 +216,7 @@ void ScreenDevice::DrawRectangles()
       continue;
     m_gl.UseProgram(program.id);
     m_gl.Uniform4f(program.rect, rect.X(), rect.Y(), rect.Width(), rect.Height());
-    glDrawArrays(GL_TRIANGLES, 0, 6);
+    m_gl.DrawArrays(GL_TRIANGLES, 0, 6);
   }
 }
 
@@ -249,7 +240,7 @@ void ScreenDevice::DrawCubes()
     m_gl.UniformMatrix4fv(program.model, 1, GL_FALSE, cube.GetTransform().m);
     m_gl.UniformMatrix4fv(program.view, 1, GL_FALSE, view.m);
     m_gl.UniformMatrix4fv(program.projection, 1, GL_FALSE, projection.m);
-    glDrawArrays(GL_TRIANGLES, 0, 36);
+    m_gl.DrawArrays(GL_TRIANGLES, 0, 36);
   }
 }
 } // namespace RenderPluginGL

@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 
-#include "GLFunctions.hpp"
+#include <glad/gl.h>
 
 namespace RenderPluginGL
 {
@@ -31,7 +31,7 @@ struct Program
 class ProgramCache
 {
 public:
-  explicit ProgramCache(const GLFunctions & gl) noexcept;
+  explicit ProgramCache(const GladGLContext & gl) noexcept;
   const Program & Get(Primitive primitive, const std::filesystem::path & material = {});
   void Invalidate() noexcept;
   void ProcessRefresh() noexcept;
@@ -50,7 +50,7 @@ private:
   const Program & GetBuiltin(Primitive primitive, const std::filesystem::path & fragment);
   void Update(Entry & entry, Primitive primitive, const std::filesystem::path & fragment);
 
-  const GLFunctions & m_gl;
+  const GladGLContext & m_gl;
   std::chrono::steady_clock::time_point m_nextRefresh{};
   bool m_refreshRequested = false;
   std::map<std::pair<Primitive, std::filesystem::path>, Entry> m_builtins;

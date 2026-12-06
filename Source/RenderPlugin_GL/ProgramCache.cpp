@@ -47,7 +47,7 @@ std::filesystem::path MaterialFragment(const std::filesystem::path & material)
 struct TemporaryObject
 {
   GLuint id;
-  void(APIENTRY * destroy)(GLuint);
+  PFNGLDELETESHADERPROC destroy;
 
   ~TemporaryObject()
   {
@@ -70,7 +70,7 @@ std::optional<std::string> ReadShader(const std::filesystem::path & path)
   return source;
 }
 
-GLuint Compile(const GLFunctions & gl, const std::filesystem::path & path,
+GLuint Compile(const GladGLContext & gl, const std::filesystem::path & path,
                const std::string & source, GLenum stage)
 {
   TemporaryObject shader{gl.CreateShader(stage), gl.DeleteShader};
@@ -84,24 +84,24 @@ GLuint Compile(const GLFunctions & gl, const std::filesystem::path & path,
   gl.CompileShader(shader.id);
 
   GLint compiled = 0;
-  gl.GetShaderiv(shader.id, CompileStatus, &compiled);
+  gl.GetShaderiv(shader.id, GL_COMPILE_STATUS, &compiled);
   if (compiled)
     return std::exchange(shader.id, 0);
 
   GLint length = 0;
-  gl.GetShaderiv(shader.id, InfoLogLength, &length);
+  gl.GetShaderiv(shader.id, GL_INFO_LOG_LENGTH, &length);
   std::string message(std::max(length, 1), '\0');
   gl.GetShaderInfoLog(shader.id, static_cast<GLsizei>(message.size()), nullptr, message.data());
   Log(LogMessageType::Error, "OpenGL compilation failed for ", path, ": ", message.c_str());
   return 0;
 }
 
-Program Link(const GLFunctions & gl, const std::filesystem::path & vertexPath,
+Program Link(const GladGLContext & gl, const std::filesystem::path & vertexPath,
              const std::string & vertexSource, const std::filesystem::path & fragmentPath,
              const std::string & fragmentSource)
 {
-  TemporaryObject vertex{Compile(gl, vertexPath, vertexSource, VertexShader), gl.DeleteShader};
-  TemporaryObject fragment{Compile(gl, fragmentPath, fragmentSource, FragmentShader),
+  TemporaryObject vertex{Compile(gl, vertexPath, vertexSource, GL_VERTEX_SHADER), gl.DeleteShader};
+  TemporaryObject fragment{Compile(gl, fragmentPath, fragmentSource, GL_FRAGMENT_SHADER),
                            gl.DeleteShader};
   if (!vertex.id || !fragment.id)
     return {};
@@ -119,7 +119,7 @@ Program Link(const GLFunctions & gl, const std::filesystem::path & vertexPath,
   gl.DetachShader(program.id, fragment.id);
 
   GLint linked = 0;
-  gl.GetProgramiv(program.id, LinkStatus, &linked);
+  gl.GetProgramiv(program.id, GL_LINK_STATUS, &linked);
   if (linked)
   {
     const auto id = std::exchange(program.id, 0);
@@ -132,7 +132,7 @@ Program Link(const GLFunctions & gl, const std::filesystem::path & vertexPath,
   }
 
   GLint length = 0;
-  gl.GetProgramiv(program.id, InfoLogLength, &length);
+  gl.GetProgramiv(program.id, GL_INFO_LOG_LENGTH, &length);
   std::string message(std::max(length, 1), '\0');
   gl.GetProgramInfoLog(program.id, static_cast<GLsizei>(message.size()), nullptr, message.data());
   Log(LogMessageType::Error, "OpenGL link failed for ", vertexPath, " and ", fragmentPath, ": ",
@@ -143,7 +143,7 @@ Program Link(const GLFunctions & gl, const std::filesystem::path & vertexPath,
 
 namespace RenderPluginGL
 {
-ProgramCache::ProgramCache(const GLFunctions & gl) noexcept
+ProgramCache::ProgramCache(const GladGLContext & gl) noexcept
   : m_gl(gl)
 {
 }

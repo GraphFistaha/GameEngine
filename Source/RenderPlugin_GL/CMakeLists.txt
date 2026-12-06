@@ -1,17 +1,16 @@
 ﻿set(this_target "RenderPlugin_GL")
 
-find_package(OpenGL REQUIRED)
+find_package(glad CONFIG REQUIRED)
 
 add_library(${this_target} SHARED
   dllmain.cpp
-  GLFunctions.hpp
   ProgramCache.hpp
   ProgramCache.cpp
   ScreenDevice.hpp
   ScreenDevice.cpp
 )
 
-target_link_libraries(${this_target} PRIVATE GameFramework OpenGL::GL)
+target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
 target_compile_definitions(${this_target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 TARGET_ASSETS_DIRECTORY(
