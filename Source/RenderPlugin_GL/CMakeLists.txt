@@ -8,8 +8,10 @@ add_library(${this_target} SHARED
   Program.cpp
   Pipeline.hpp
   Pipeline.cpp
-  Scene.hpp
-  Scene.cpp
+  Scene2D.hpp
+  Scene2D.cpp
+  Scene3D.hpp
+  Scene3D.cpp
   ScreenDevice.hpp
   ScreenDevice.cpp
 )

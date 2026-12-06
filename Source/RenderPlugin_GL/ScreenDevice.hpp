@@ -3,7 +3,8 @@
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <PluginInterfaces/RenderPlugin.hpp>
 
-#include "Scene.hpp"
+#include "Scene2D.hpp"
+#include "Scene3D.hpp"
 
 namespace RenderPluginGL
 {
