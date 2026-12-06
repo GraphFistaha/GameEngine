@@ -1,10 +1,11 @@
-﻿#include "PipelineResources.hpp"
+﻿#include "ShaderReload.hpp"
 
 #include <span>
-#include <stdexcept>
 #include <utility>
 
 #include <GameFramework.hpp>
+
+#include "Program.hpp"
 
 namespace
 {
@@ -46,48 +47,20 @@ std::optional<std::string> ReadShader(const std::filesystem::path & path)
 
 namespace RenderPluginGL
 {
-PipelineResources::PipelineResources(const GladGLContext & gl, const char * vertexShader,
-                                     const char * fragmentShader, std::filesystem::path material)
-  : m_gl(gl)
-  , m_vertexPath(ShaderDirectory / vertexShader)
+ShaderReload::ShaderReload(const char * vertexShader, const char * fragmentShader,
+                           std::filesystem::path material)
+  : m_vertexPath(ShaderDirectory / vertexShader)
   , m_fragmentPath(ShaderDirectory / fragmentShader)
   , m_materialPath(std::move(material))
-  , m_program(gl)
 {
-  m_gl.GenVertexArrays(1, &m_vao);
-  if (!m_vao)
-    throw std::runtime_error("Cannot create OpenGL VAO for " + m_vertexPath.string());
 }
 
-PipelineResources::~PipelineResources()
-{
-  if (m_vao)
-    m_gl.DeleteVertexArrays(1, &m_vao);
-}
-
-void PipelineResources::Abandon() noexcept
-{
-  m_program.Abandon();
-  m_vao = 0;
-}
-
-void PipelineResources::Invalidate() noexcept
+void ShaderReload::Invalidate() noexcept
 {
   m_invalidated = true;
 }
 
-PipelineResources::BindResult PipelineResources::Bind()
-{
-  const bool relinked = Reload();
-  if (!m_program)
-    return BindResult::Unavailable;
-
-  m_gl.BindVertexArray(m_vao);
-  m_program.Bind();
-  return relinked ? BindResult::Relinked : BindResult::Bound;
-}
-
-bool PipelineResources::Reload()
+bool ShaderReload::AttachChangedShaders(Program & program)
 {
   const auto now = std::chrono::steady_clock::now();
   if (!m_invalidated || now < m_nextReload)
@@ -115,13 +88,8 @@ bool PipelineResources::Reload()
     return false;
   }
 
-  Program candidate(m_gl);
-  candidate.AttachShader(GL_VERTEX_SHADER, m_vertexPath, *current.vertex);
-  candidate.AttachShader(GL_FRAGMENT_SHADER, current.fragmentPath, *current.fragment);
-  if (!candidate.Link())
-    return false;
-
-  m_program = std::move(candidate);
+  program.AttachShader(GL_VERTEX_SHADER, m_vertexPath, *current.vertex);
+  program.AttachShader(GL_FRAGMENT_SHADER, current.fragmentPath, *current.fragment);
   return true;
 }
 } // namespace RenderPluginGL

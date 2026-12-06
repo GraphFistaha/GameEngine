@@ -1,17 +1,36 @@
 ﻿#include "Rect2DPipeline.hpp"
 
+#include <stdexcept>
+
 namespace RenderPluginGL
 {
 using namespace GameFramework;
 
 Rect2DPipeline::Rect2DPipeline(const GladGLContext & gl)
-  : m_resources(gl, "Rectangle.vert", "Fallback.frag")
+  : m_gl(gl)
+  , m_program(gl)
+  , m_shaders("Rectangle.vert", "Fallback.frag")
 {
+  m_gl.GenVertexArrays(1, &m_vao);
+  if (!m_vao)
+    throw std::runtime_error("Cannot create OpenGL VAO for Rect2DPipeline");
 }
 
-void Rect2DPipeline::UpdateUniforms(const Program & program) noexcept
+Rect2DPipeline::~Rect2DPipeline()
 {
-  m_rect = program.UniformLocation("uRect");
+  if (m_vao)
+    m_gl.DeleteVertexArrays(1, &m_vao);
+}
+
+void Rect2DPipeline::Abandon() noexcept
+{
+  m_program.Abandon();
+  m_vao = 0;
+}
+
+void Rect2DPipeline::UpdateUniforms() noexcept
+{
+  m_rect = m_program.UniformLocation("uRect");
 }
 
 void Rect2DPipeline::Draw(std::span<const Render::Rect2d> rectangles)
@@ -19,18 +38,18 @@ void Rect2DPipeline::Draw(std::span<const Render::Rect2d> rectangles)
   if (rectangles.empty())
     return;
 
-  const auto result = m_resources.Bind();
-  if (result == PipelineResources::BindResult::Unavailable)
+  if (m_shaders.AttachChangedShaders(m_program) && m_program.Link())
+    UpdateUniforms();
+  if (!m_program)
     return;
-  if (result == PipelineResources::BindResult::Relinked)
-    UpdateUniforms(m_resources.GetProgram());
 
-  const auto & gl = m_resources.GL();
-  gl.Disable(GL_DEPTH_TEST);
+  m_gl.BindVertexArray(m_vao);
+  m_program.Bind();
+  m_gl.Disable(GL_DEPTH_TEST);
   for (const auto & rect : rectangles)
   {
-    gl.Uniform4f(m_rect, rect.X(), rect.Y(), rect.Width(), rect.Height());
-    gl.DrawArrays(GL_TRIANGLES, 0, 6);
+    m_gl.Uniform4f(m_rect, rect.X(), rect.Y(), rect.Width(), rect.Height());
+    m_gl.DrawArrays(GL_TRIANGLES, 0, 6);
   }
 }
 } // namespace RenderPluginGL
