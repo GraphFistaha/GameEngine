@@ -1,4 +1,4 @@
-#include <cstdio>
+﻿#include <cstdio>
 #include <filesystem>
 #include <list>
 #include <memory>
@@ -6,6 +6,7 @@
 
 #include <Game/Time.hpp>
 #include <GameFramework.hpp>
+#include <PluginInterfaces/OpenGLContext.hpp>
 
 void RenderThread()
 {
@@ -56,30 +57,57 @@ int main(int argc, const char * argv[])
     dynamic_cast<GameFramework::WindowsPlugin *>(windowsPlugin->GetInstance());
   auto * renderManager = dynamic_cast<GameFramework::RenderPlugin *>(renderPlugin->GetInstance());
 
+  if (!gameInstance || !windowsManager || !renderManager)
+  {
+    std::fprintf(stderr, "A loaded plugin does not implement its required interface\n");
+    return -1;
+  }
+  const auto * glRequirements =
+    dynamic_cast<GameFramework::IOpenGLContextRequirements *>(renderManager);
+  auto * glWindows = dynamic_cast<GameFramework::IOpenGLWindowFactory *>(windowsManager);
+  if (glRequirements && !glWindows)
+  {
+    std::fprintf(stderr, "The selected window plugin cannot create OpenGL contexts\n");
+    return -1;
+  }
+
   GameFramework::InputQueue input;
   GameFramework::SignalsQueue signalsQueue;
 
   std::list<GameFramework::WindowUPtr> windows;
   std::list<GameFramework::ScreenDeviceUPtr> drawDevices;
   std::list<GameFramework::InputControllerUPtr> inputControllers;
-  for (auto && wndInfo : gameInstance->GetOutputConfiguration())
+  try
   {
-    using namespace GameFramework;
-    auto && wnd = windows.emplace_back(
-      windowsManager->NewWindow(wndInfo.id, wndInfo.title, wndInfo.width, wndInfo.height));
-    auto && controller =
-      inputControllers.emplace_back(GameFramework::CreateInputController(wnd->GetInput()));
-    controller->BindInputQueue(input);
-    auto && device = drawDevices.emplace_back(renderManager->CreateScreenDevice(*wnd));
-    wnd->SetResizeCallback([dcPtr = device.get()](int w, int h) { dcPtr->OnResize(w, h); });
-  }
-  gameInstance->ListenInputQueue(input);
-  gameInstance->BindSignalsQueue(signalsQueue);
+    for (auto && wndInfo : gameInstance->GetOutputConfiguration())
+    {
+      using namespace GameFramework;
+      auto && wnd = windows.emplace_back(
+        glRequirements
+          ? glWindows->NewOpenGLWindow(wndInfo.id, wndInfo.title, wndInfo.width, wndInfo.height,
+                                       glRequirements->GetOpenGLContextRequirements())
+          : windowsManager->NewWindow(wndInfo.id, wndInfo.title, wndInfo.width, wndInfo.height));
+      auto && controller =
+        inputControllers.emplace_back(GameFramework::CreateInputController(wnd->GetInput()));
+      controller->BindInputQueue(input);
+      auto && device = drawDevices.emplace_back(renderManager->CreateScreenDevice(*wnd));
+      if (!device)
+        throw std::runtime_error("Renderer failed to create a screen device");
+      wnd->SetResizeCallback([dcPtr = device.get()](int w, int h) { dcPtr->OnResize(w, h); });
+    }
+    gameInstance->ListenInputQueue(input);
+    gameInstance->BindSignalsQueue(signalsQueue);
 
-  // in the beginning we must read and update input configuration
-  signalsQueue.PushSignal(GameFramework::GameSignal::UpdateInputConfiguration);
-  // preload render resources
-  renderManager->PreloadResources();
+    // in the beginning we must read and update input configuration
+    signalsQueue.PushSignal(GameFramework::GameSignal::UpdateInputConfiguration);
+    // preload render resources
+    renderManager->PreloadResources();
+  }
+  catch (const std::exception & e)
+  {
+    std::fprintf(stderr, "%s\n", e.what());
+    return -1;
+  }
 
   while (std::all_of(windows.begin(), windows.end(),
                      [](const GameFramework::WindowUPtr & wnd) { return !wnd->ShouldClose(); }))

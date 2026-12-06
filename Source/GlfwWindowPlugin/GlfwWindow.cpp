@@ -1,4 +1,4 @@
-#include <array>
+﻿#include <array>
 #include <cassert>
 #include <optional>
 #include <stdexcept>
@@ -22,15 +22,38 @@ using namespace GameFramework;
 namespace GlfwWindowsPlugin
 {
 
-GlfwWindow::GlfwWindow(int id, const std::string & title, int width, int height)
+GlfwWindow::GlfwWindow(int id, const std::string & title, int width, int height,
+                       const OpenGLContextRequirements * requirements)
   : m_id(id)
 {
-  GetGlfwInstance().TrackWindow(this);
+  auto & glfw = GetGlfwInstance();
+  glfwDefaultWindowHints();
+  glfwWindowHint(GLFW_CLIENT_API, requirements ? GLFW_OPENGL_API : GLFW_NO_API);
+  if (requirements)
+  {
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, requirements->majorVersion);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, requirements->minorVersion);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_DEPTH_BITS, requirements->depthBits);
+  }
   // Create GLFW window
   GLFWwindow * window = glfwCreateWindow(width, height, title.c_str(), NULL, NULL);
   if (window == NULL)
   {
-    throw std::runtime_error("Failed to create GLFW window");
+    const auto context = requirements
+      ? " with OpenGL " + std::to_string(requirements->majorVersion) + "." +
+          std::to_string(requirements->minorVersion) + " core"
+      : "";
+    throw std::runtime_error("Failed to create GLFW window " + std::to_string(id) + context);
+  }
+  try
+  {
+    glfw.TrackWindow(this);
+  }
+  catch (...)
+  {
+    glfwDestroyWindow(window);
+    throw;
   }
   // set callback on resize
   glfwSetWindowUserPointer(window, this);
@@ -47,6 +70,31 @@ GlfwWindow::~GlfwWindow()
 {
   GetGlfwInstance().UntrackWindow(this);
   glfwDestroyWindow(m_window);
+}
+
+bool GlfwWindow::MakeCurrent() noexcept
+{
+  if (glfwGetWindowAttrib(m_window, GLFW_CLIENT_API) != GLFW_OPENGL_API)
+    return false;
+  glfwMakeContextCurrent(m_window);
+  return glfwGetCurrentContext() == m_window;
+}
+
+IOpenGLContext::Proc GlfwWindow::GetProcAddress(const char * name) const noexcept
+{
+  return glfwGetProcAddress(name);
+}
+
+std::pair<int, int> GlfwWindow::GetFramebufferSize() const noexcept
+{
+  int width, height;
+  glfwGetFramebufferSize(m_window, &width, &height);
+  return {width, height};
+}
+
+void GlfwWindow::SwapBuffers() noexcept
+{
+  glfwSwapBuffers(m_window);
 }
 
 SurfaceDescriptor GlfwWindow::GetSurface() const noexcept

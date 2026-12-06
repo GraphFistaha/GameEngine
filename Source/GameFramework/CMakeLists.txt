@@ -8,6 +8,7 @@ PUBLIC
 	"PluginInterfaces/GamePlugin.hpp"
 	"PluginInterfaces/RenderPlugin.hpp"
 	"PluginInterfaces/WindowsPlugin.hpp"
+	"PluginInterfaces/OpenGLContext.hpp"
 PRIVATE
 	"GameFramework_def.h"
 	"GameFramework.cpp"
