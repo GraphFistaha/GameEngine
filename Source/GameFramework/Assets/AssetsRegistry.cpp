@@ -9,6 +9,7 @@
 #include <Assets/Asset.hpp>
 #include <Assets/Utils.hpp>
 #include <Files/FileManager.hpp>
+#include <Files/FileStream.hpp>
 #include <GameFramework.hpp>
 #include <Utility/StringUtils.hpp>
 
@@ -82,8 +83,9 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
   }
 
   // read .assetList file (in csv format)
-  if (TextFileReaderUPtr reader = GetFileManager().OpenReadText(moduleFilename))
+  if (std::filesystem::is_regular_file(moduleFilename))
   {
+    TextFileReaderUPtr reader = OpenTextFileRead(moduleFilename);
     AssetsContainer assets;
 
     std::wstring header;

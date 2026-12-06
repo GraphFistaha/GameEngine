@@ -1,8 +1,9 @@
 #include "InputQueue.hpp"
 
+#include <new>
 #include <vector>
 
-#include <concurrent_queue.h>
+#include <concurrentqueue.h>
 #include <Input/Input.hpp>
 
 namespace GameFramework
@@ -11,7 +12,7 @@ namespace GameFramework
 
 struct InputQueue::Queue final
 {
-  Concurrency::concurrent_queue<GameInputEvent> impl;
+  moodycamel::ConcurrentQueue<GameInputEvent> impl;
 };
 
 InputQueue::InputQueue()
@@ -26,13 +27,14 @@ InputQueue::~InputQueue()
 
 void InputQueue::PushEvent(const GameInputEvent & event)
 {
-  m_queue->impl.push(event);
+  if (!m_queue->impl.enqueue(event))
+    throw std::bad_alloc();
 }
 
 std::optional<GameInputEvent> InputQueue::PopEvent()
 {
   GameInputEvent result;
-  return m_queue->impl.try_pop(result) ? std::make_optional(result) : std::nullopt;
+  return m_queue->impl.try_dequeue(result) ? std::make_optional(result) : std::nullopt;
 }
 
 struct details::InputsQueueList final
@@ -73,7 +75,7 @@ InputConsumer::~InputConsumer()
 
 std::optional<GameInputEvent> InputConsumer::ConsumeInputEvent()
 {
-  // î÷åíü ñïîðíî
+  // Ã®Ã·Ã¥Ã­Ã¼ Ã±Ã¯Ã®Ã°Ã­Ã®
   for (auto * queue : m_listenedInputs->impl)
   {
     auto evt = queue->PopEvent();

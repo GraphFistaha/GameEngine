@@ -3,9 +3,8 @@
 #include <cstdint>
 #include <vector>
 
-#include <concurrent_priority_queue.h>
-
-#include "Signal.hpp"
+#include <mutex>
+#include <queue>
 
 
 namespace GameFramework
@@ -17,7 +16,8 @@ constexpr uint32_t GetSignalPriority(GameSignal s) noexcept
 
 struct SignalsQueue::Queue final
 {
-  Concurrency::concurrent_priority_queue<GameSignal> impl;
+  std::mutex mutex;
+  std::priority_queue<GameSignal> impl;
 };
 
 SignalsQueue::SignalsQueue()
@@ -32,13 +32,19 @@ SignalsQueue::~SignalsQueue()
 
 void SignalsQueue::PushSignal(const GameSignal & signal)
 {
+  const std::lock_guard lock(m_queue->mutex);
   m_queue->impl.push(signal);
 }
 
 std::optional<GameSignal> SignalsQueue::PopSignal()
 {
-  GameSignal result;
-  return m_queue->impl.try_pop(result) ? std::make_optional(result) : std::nullopt;
+  const std::lock_guard lock(m_queue->mutex);
+  if (m_queue->impl.empty())
+    return std::nullopt;
+
+  const auto result = m_queue->impl.top();
+  m_queue->impl.pop();
+  return result;
 }
 
 struct details::SignalsQueueList final

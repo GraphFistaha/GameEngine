@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <type_traits>
 
 
@@ -12,7 +13,7 @@ template<typename... Ts>
 class type_table final
 {
   /// node of linked list
-  template<size_t Index, typename T, typename... Ts>
+  template<size_t Index, typename T, typename... RowTs>
   struct type_table_row;
 
   /// special structure to find type by index
