@@ -41,7 +41,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install build tools
-        run: python -m pip install "conan==2.24.0" "cmake>=3.25,<4" ninja
+        run: python -m pip install "conan==2.24.0" "cmake>=3.25,<4" ninja jinja2
 
       - name: Install Vulkan SDK
         uses: jakoch/install-vulkan-sdk-action@v1
@@ -52,10 +52,12 @@ jobs:
         run: conan profile detect
 
       - name: Install dependencies with Conan
+        shell: bash
         run: >-
           conan install . -of out/build/release/conan
           -s:h build_type=Release -s:h compiler.cppstd=20
           -c tools.cmake.cmaketoolchain:generator=Ninja
+          -c "glad/*:tools.cmake.cmaketoolchain:extra_variables=$(python -c 'import json, pathlib, sys; print(json.dumps({"Python_EXECUTABLE": pathlib.Path(sys.executable).as_posix()}))')"
           -c tools.system.package_manager:mode=install
           -c tools.system.package_manager:sudo=True
           --build=missing "--build=dylib/*"

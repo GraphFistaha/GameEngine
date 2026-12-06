@@ -1,10 +1,11 @@
-#include "GlfwInstance.hpp"
+﻿#include "GlfwInstance.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstdio>
 #include <ranges>
+#include <stdexcept>
 
 #include <GLFW/glfw3.h>
 #include <GlfwInput.hpp>
@@ -18,9 +19,9 @@ GlfwInstance::GlfwInstance()
   : m_joystickStates(JoystickCountLimit)
   , m_oldJoystickStates(JoystickCountLimit)
 {
-  glfwInit();
-  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
   glfwSetErrorCallback(GlfwInstance::OnGlfwError);
+  if (!glfwInit())
+    throw std::runtime_error("Failed to initialize GLFW");
   glfwSetJoystickCallback(GlfwInstance::OnJoystickConnected);
 
   // collect info about joysticks

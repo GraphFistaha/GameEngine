@@ -1,17 +1,20 @@
-#pragma once
+﻿#pragma once
 
 #include <unordered_map>
 
 #include <GameFramework.hpp>
+#include <PluginInterfaces/OpenGLContext.hpp>
 #include <GLFW/glfw3.h>
 
 namespace GlfwWindowsPlugin
 {
 
 struct GlfwWindow final : public GameFramework::IWindow,
-                          public GameFramework::InputBackend
+                          public GameFramework::InputBackend,
+                          public GameFramework::IOpenGLContext
 {
-  GlfwWindow(int id, const std::string & title, int width, int height);
+  GlfwWindow(int id, const std::string & title, int width, int height,
+             const GameFramework::OpenGLContextRequirements * requirements = nullptr);
   virtual ~GlfwWindow() override;
 
 public:
@@ -26,6 +29,11 @@ public:
   bool ShouldClose() const noexcept override;
   void SetResizeCallback(ResizeCallback && callback) override;
   virtual InputBackend & GetInput() & noexcept override;
+
+  bool MakeCurrent() noexcept override;
+  Proc GetProcAddress(const char * name) const noexcept override;
+  std::pair<int, int> GetFramebufferSize() const noexcept override;
+  void SwapBuffers() noexcept override;
 
 public: // InputBackend
   virtual void BindController(GameFramework::InputController * controller) override;

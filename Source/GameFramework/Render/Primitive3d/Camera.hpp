@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 #include <Game/Math.hpp>
 #include <Render/RenderPrimitive.hpp>
 
@@ -32,6 +32,8 @@ public:
 
   Mat4f GetViewMatrix() const noexcept;
   Mat4f GetProjectionMatrix() const noexcept;
+  /// @brief Reports whether the projection maps depth to zero through one.
+  bool HasZeroToOneDepth() const noexcept { return m_zeroToOneDepth; }
   Mat4f GetVP() const noexcept;
   //Vec3f GetRightVector() const noexcept;
   //Vec3f GetFrontVector() const noexcept;
@@ -40,7 +42,7 @@ public: // IHashable
   size_t Hash() const noexcept;
 
 private:
-  bool m_isPerspective = false;
+  bool m_zeroToOneDepth = false;
   Mat4f m_projMatrix;
   Mat4f m_viewMatrix;
 };

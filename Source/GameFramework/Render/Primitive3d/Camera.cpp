@@ -1,4 +1,4 @@
-#define USE_GLM
+﻿#define USE_GLM
 #define GLM_ENABLE_EXPERIMENTAL
 #include "Camera.hpp"
 
@@ -30,7 +30,7 @@ void Camera::SetPerspectiveSettings(const PerspectiveSettings & settings)
   glm::mat4 proj = glm::perspective(glm::radians(settings.fov), settings.aspectRatio,
                                     settings.zRange.x, settings.zRange.y);
   m_projMatrix = CastFromGLM(proj);
-  m_isPerspective = true;
+  m_zeroToOneDepth = false;
 }
 
 void Camera::SetOrthogonalSettings(const OrthogonalSettings & settings)
@@ -38,7 +38,7 @@ void Camera::SetOrthogonalSettings(const OrthogonalSettings & settings)
   glm::mat4 proj = glm::frustumZO(settings.xRange.x, settings.xRange.y, settings.yRange.x,
                                   settings.yRange.y, settings.zRange.x, settings.zRange.y);
   m_projMatrix = CastFromGLM(proj);
-  m_isPerspective = false;
+  m_zeroToOneDepth = true;
 }
 
 Mat4f Camera::GetViewMatrix() const noexcept

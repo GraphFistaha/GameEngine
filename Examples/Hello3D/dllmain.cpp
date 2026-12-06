@@ -1,4 +1,4 @@
-#include <cassert>
+﻿#include <cassert>
 #include <cmath>
 #include <iostream>
 #include <memory>
@@ -54,7 +54,7 @@ private:
 
 Hello3D::Hello3D(const std::filesystem::path & path)
 {
-  m_camera.SetPosition(Vec3f{0, 0, -10});
+  m_camera.SetPosition(Vec3f{0, 0, 10});
 
   GetAssetsRegistry().LoadDatabase(path / "Hello3D_Data");
   mat1 = GetAssetsRegistry().GetAsset("Materials/Cube1.mat")->GetUUID();
