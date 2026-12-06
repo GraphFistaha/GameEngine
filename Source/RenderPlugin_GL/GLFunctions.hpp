@@ -45,6 +45,7 @@ struct GLFunctions
     LOAD_GL(GetUniformLocation);
     LOAD_GL(Uniform3fv);
     LOAD_GL(Uniform4f);
+    LOAD_GL(UniformMatrix4fv);
     LOAD_GL(GenVertexArrays);
     LOAD_GL(BindVertexArray);
     LOAD_GL(DeleteVertexArrays);
@@ -68,6 +69,7 @@ struct GLFunctions
   GLint(APIENTRY * GetUniformLocation)(GLuint, const char *);
   void(APIENTRY * Uniform3fv)(GLint, GLsizei, const GLfloat *);
   void(APIENTRY * Uniform4f)(GLint, GLfloat, GLfloat, GLfloat, GLfloat);
+  void(APIENTRY * UniformMatrix4fv)(GLint, GLsizei, GLboolean, const GLfloat *);
   void(APIENTRY * GenVertexArrays)(GLsizei, GLuint *);
   void(APIENTRY * BindVertexArray)(GLuint);
   void(APIENTRY * DeleteVertexArrays)(GLsizei, const GLuint *);

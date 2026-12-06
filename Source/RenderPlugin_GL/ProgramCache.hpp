@@ -14,6 +14,7 @@ enum class Primitive
 {
   Background,
   Rectangle,
+  Cube,
 };
 
 struct Program
@@ -21,6 +22,9 @@ struct Program
   GLuint id = 0;
   GLint color = -1;
   GLint rect = -1;
+  GLint model = -1;
+  GLint view = -1;
+  GLint projection = -1;
 };
 
 /// @brief Owns linked programs for one screen device context.

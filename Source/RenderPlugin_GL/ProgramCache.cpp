@@ -22,6 +22,8 @@ std::filesystem::path VertexPath(Primitive primitive)
       return ShaderDirectory / "Background.vert";
     case Primitive::Rectangle:
       return ShaderDirectory / "Rectangle.vert";
+    case Primitive::Cube:
+      return ShaderDirectory / "Cube.vert";
   }
   return {};
 }
@@ -123,7 +125,10 @@ Program Link(const GLFunctions & gl, const std::filesystem::path & vertexPath,
     const auto id = std::exchange(program.id, 0);
     return {id,
             gl.GetUniformLocation(id, "uColor"),
-            gl.GetUniformLocation(id, "uRect")};
+            gl.GetUniformLocation(id, "uRect"),
+            gl.GetUniformLocation(id, "uModel"),
+            gl.GetUniformLocation(id, "uView"),
+            gl.GetUniformLocation(id, "uProjection")};
   }
 
   GLint length = 0;

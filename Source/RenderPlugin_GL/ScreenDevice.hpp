@@ -28,9 +28,11 @@ public:
 
 private:
   struct Scene2D;
+  struct Scene3D;
 
   void DrawBackground(const GameFramework::Render::Color3f & color);
   void DrawRectangles();
+  void DrawCubes();
 
   GameFramework::IWindow & m_window;
   GameFramework::IOpenGLContext & m_context;
@@ -40,6 +42,8 @@ private:
   float m_aspectRatio = 1.0f;
   bool m_frameActive = false;
   std::optional<GameFramework::Render::Color3f> m_background;
+  GameFramework::Render::Camera m_camera;
   std::vector<GameFramework::Render::Rect2d> m_rectangles;
+  std::vector<GameFramework::Render::Cube> m_cubes;
 };
 } // namespace RenderPluginGL

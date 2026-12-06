@@ -102,6 +102,20 @@ struct ScreenDevice::Scene2D final : Render::IRenderableScene2D
   std::optional<Render::Color3f> background;
 };
 
+struct ScreenDevice::Scene3D final : Render::IRenderableScene3D
+{
+  explicit Scene3D(ScreenDevice & device) noexcept
+    : device(device)
+  {
+  }
+
+  void AddCube(const Render::Cube & cube) override { device.m_cubes.push_back(cube); }
+
+  void SetCamera(const Render::Camera & camera) override { device.m_camera = camera; }
+
+  ScreenDevice & device;
+};
+
 ScreenDevice::ScreenDevice(IWindow & window)
   : m_window(window)
   , m_context(ActivateContext(window))
@@ -132,7 +146,9 @@ Render::Scene2DUPtr ScreenDevice::AcquireScene2D()
 
 Render::Scene3DUPtr ScreenDevice::AcquireScene3D()
 {
-  return {};
+  if (!m_frameActive)
+    return {};
+  return std::make_unique<Scene3D>(*this);
 }
 
 int ScreenDevice::GetOwnerId() const noexcept
@@ -161,6 +177,8 @@ bool ScreenDevice::BeginFrame()
   m_programs.ProcessRefresh();
   m_background.reset();
   m_rectangles.clear();
+  m_cubes.clear();
+  m_camera = {};
   glViewport(0, 0, width, height);
   return true;
 }
@@ -176,6 +194,9 @@ void ScreenDevice::EndFrame()
   if (m_background)
     DrawBackground(*m_background);
   DrawRectangles();
+
+  glEnable(GL_DEPTH_TEST);
+  DrawCubes();
 
   m_context.SwapBuffers();
 }
@@ -208,4 +229,27 @@ void ScreenDevice::DrawRectangles()
   }
 }
 
+void ScreenDevice::DrawCubes()
+{
+  const auto view = m_camera.GetViewMatrix();
+  auto projection = m_camera.GetProjectionMatrix();
+  if (m_camera.HasZeroToOneDepth())
+  {
+    // Remap the projection's clip depth to the OpenGL 3.3 range.
+    for (int column = 0; column < 16; column += 4)
+      projection.m[column + 2] = 2.0f * projection.m[column + 2] - projection.m[column + 3];
+  }
+
+  for (const auto & cube : m_cubes)
+  {
+    const auto & program = m_programs.Get(Primitive::Cube, MaterialPath(cube.GetMaterial()));
+    if (!program.id)
+      continue;
+    m_gl.UseProgram(program.id);
+    m_gl.UniformMatrix4fv(program.model, 1, GL_FALSE, cube.GetTransform().m);
+    m_gl.UniformMatrix4fv(program.view, 1, GL_FALSE, view.m);
+    m_gl.UniformMatrix4fv(program.projection, 1, GL_FALSE, projection.m);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+  }
+}
 } // namespace RenderPluginGL
