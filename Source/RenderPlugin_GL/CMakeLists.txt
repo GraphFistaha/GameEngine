@@ -6,8 +6,6 @@ add_library(${this_target} SHARED
   dllmain.cpp
   Program.hpp
   Program.cpp
-  ShaderReload.hpp
-  ShaderReload.cpp
   Render2D/BackgroundPipeline.hpp
   Render2D/BackgroundPipeline.cpp
   Render2D/Rect2DPipeline.hpp

@@ -3,7 +3,6 @@
 #include <Render/Primitive3d/Cube.hpp>
 
 #include "../Program.hpp"
-#include "../ShaderReload.hpp"
 
 namespace RenderPluginGL
 {
@@ -19,18 +18,18 @@ public:
   bool Draw(const GameFramework::Render::Cube & cube, const GameFramework::Mat4f & view,
             const GameFramework::Mat4f & projection);
 
-  /// @brief Schedules a shader source check before a later draw.
-  void Invalidate() noexcept { m_shaders.Invalidate(); }
+  /// @brief Reloads changed shaders while the owning GL context is current.
+  void Invalidate();
   /// @brief Drops the GL handles when the owning context is unavailable.
   void Abandon() noexcept;
 
 private:
-  /// @brief Refreshes uniform locations after successful program relinking.
-  void UpdateUniforms() noexcept;
+  /// @brief Loads and links the pipeline shaders and refreshes the uniform locations.
+  void InitShaders();
 
   const GladGLContext & m_gl;
   Program m_program;
-  ShaderReload m_shaders;
+  const std::filesystem::path m_materialPath;
   GLuint m_vao = 0;
   GLint m_model = -1;
   GLint m_view = -1;

@@ -1,6 +1,7 @@
 ﻿#include "Program.hpp"
 
 #include <algorithm>
+#include <span>
 #include <utility>
 
 #include <GameFramework.hpp>
@@ -62,6 +63,7 @@ Program::Program(Program && other) noexcept
   : m_gl(other.m_gl)
   , m_id(std::exchange(other.m_id, 0))
   , m_sources(std::move(other.m_sources))
+  , m_lastAttempt(std::move(other.m_lastAttempt))
 {
 }
 
@@ -73,6 +75,7 @@ Program & Program::operator=(Program && other) noexcept
     m_gl = other.m_gl;
     m_id = std::exchange(other.m_id, 0);
     m_sources = std::move(other.m_sources);
+    m_lastAttempt = std::move(other.m_lastAttempt);
   }
   return *this;
 }
@@ -82,15 +85,35 @@ Program::~Program()
   Release();
 }
 
-void Program::AttachShader(GLenum stage, const std::filesystem::path & path,
-                           const std::string & source)
+void Program::AttachShader(GLenum stage, const std::filesystem::path & path)
 {
-  m_sources.push_back({stage, path, source});
+  ShaderSource source{stage, path, std::nullopt};
+  if (const auto file = GetFileManager().OpenReadBinary(path))
+  {
+    auto & text = source.text.emplace(file->Size(), '\0');
+    text.resize(file->Read(std::as_writable_bytes(std::span(text.data(), text.size()))));
+    if (text.starts_with("\xEF\xBB\xBF"))
+      text.erase(0, 3);
+  }
+  m_sources.push_back(std::move(source));
 }
 
 bool Program::Link()
 {
-  const auto sources = std::exchange(m_sources, {});
+  auto sources = std::exchange(m_sources, {});
+  if (sources == m_lastAttempt)
+    return false;
+  m_lastAttempt = std::move(sources);
+
+  for (const auto & source : m_lastAttempt)
+  {
+    if (!source.text)
+    {
+      Log(LogMessageType::Error, "OpenGL shader is missing: ", source.path);
+      return false;
+    }
+  }
+
   const auto & gl = *m_gl;
   TemporaryObject candidate{gl.CreateProgram(), gl.DeleteProgram};
   if (!candidate.id)
@@ -100,10 +123,10 @@ bool Program::Link()
   }
 
   std::vector<GLuint> shaders;
-  shaders.reserve(sources.size());
-  for (const auto & source : sources)
+  shaders.reserve(m_lastAttempt.size());
+  for (const auto & source : m_lastAttempt)
   {
-    TemporaryObject shader{CompileShader(gl, source.stage, source.path, source.text),
+    TemporaryObject shader{CompileShader(gl, source.stage, source.path, *source.text),
                            gl.DeleteShader};
     if (!shader.id)
       return false;
@@ -124,7 +147,7 @@ bool Program::Link()
     std::string message(std::max(length, 1), '\0');
     gl.GetProgramInfoLog(candidate.id, static_cast<GLsizei>(message.size()), nullptr,
                          message.data());
-    for (const auto & source : sources)
+    for (const auto & source : m_lastAttempt)
       Log(LogMessageType::Error, "OpenGL program shader: ", source.path);
     Log(LogMessageType::Error, "OpenGL link failed: ", message.c_str());
     return false;

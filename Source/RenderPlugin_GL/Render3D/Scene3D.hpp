@@ -22,8 +22,8 @@ public:
   void BeginFrame() noexcept;
   /// @brief Executes the scene's pipelines in draw order with its context current.
   void Draw();
-  /// @brief Requests a deferred shader refresh for the scene's pipelines.
-  void Invalidate() noexcept;
+  /// @brief Reloads the scene's pipeline shaders while its GL context is current.
+  void Invalidate();
   /// @brief Discards pipeline handles when the owning context is unavailable.
   void Abandon() noexcept;
 

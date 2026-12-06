@@ -9,8 +9,8 @@ using namespace GameFramework;
 Rect2DPipeline::Rect2DPipeline(const GladGLContext & gl)
   : m_gl(gl)
   , m_program(gl)
-  , m_shaders("Rectangle.vert", "Fallback.frag")
 {
+  InitShaders();
   m_gl.GenVertexArrays(1, &m_vao);
   if (!m_vao)
     throw std::runtime_error("Cannot create OpenGL VAO for Rect2DPipeline");
@@ -28,8 +28,18 @@ void Rect2DPipeline::Abandon() noexcept
   m_vao = 0;
 }
 
-void Rect2DPipeline::UpdateUniforms() noexcept
+void Rect2DPipeline::Invalidate()
 {
+  InitShaders();
+}
+
+void Rect2DPipeline::InitShaders()
+{
+  m_program.AttachShader(GL_VERTEX_SHADER, "RenderPluginGLData/Shaders/Rectangle.vert");
+  m_program.AttachShader(GL_FRAGMENT_SHADER, "RenderPluginGLData/Shaders/Fallback.frag");
+  if (!m_program.Link())
+    return;
+
   m_rect = m_program.UniformLocation("uRect");
 }
 
@@ -38,8 +48,6 @@ void Rect2DPipeline::Draw(std::span<const Render::Rect2d> rectangles)
   if (rectangles.empty())
     return;
 
-  if (m_shaders.AttachChangedShaders(m_program) && m_program.Link())
-    UpdateUniforms();
   if (!m_program)
     return;
 

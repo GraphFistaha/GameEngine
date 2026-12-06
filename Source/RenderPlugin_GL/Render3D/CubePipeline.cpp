@@ -3,6 +3,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include <GameFramework.hpp>
+
 namespace RenderPluginGL
 {
 using namespace GameFramework;
@@ -10,8 +12,9 @@ using namespace GameFramework;
 CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path material)
   : m_gl(gl)
   , m_program(gl)
-  , m_shaders("Cube.vert", "Fallback.frag", std::move(material))
+  , m_materialPath(std::move(material))
 {
+  InitShaders();
   m_gl.GenVertexArrays(1, &m_vao);
   if (!m_vao)
     throw std::runtime_error("Cannot create OpenGL VAO for CubePipeline");
@@ -29,8 +32,32 @@ void CubePipeline::Abandon() noexcept
   m_vao = 0;
 }
 
-void CubePipeline::UpdateUniforms() noexcept
+void CubePipeline::Invalidate()
 {
+  InitShaders();
+}
+
+void CubePipeline::InitShaders()
+{
+  std::filesystem::path fragment = "RenderPluginGLData/Shaders/Fallback.frag";
+  if (!m_materialPath.empty())
+  {
+    const auto file = GetFileManager().OpenReadText(m_materialPath);
+    std::wstring source;
+    if (!file || !file->ReadLine(source))
+    {
+      Log(LogMessageType::Error, "Cannot read OpenGL material ", m_materialPath);
+      return;
+    }
+    fragment = source;
+    fragment.replace_extension(".gl.frag");
+  }
+
+  m_program.AttachShader(GL_VERTEX_SHADER, "RenderPluginGLData/Shaders/Cube.vert");
+  m_program.AttachShader(GL_FRAGMENT_SHADER, fragment);
+  if (!m_program.Link())
+    return;
+
   m_model = m_program.UniformLocation("uModel");
   m_view = m_program.UniformLocation("uView");
   m_projection = m_program.UniformLocation("uProjection");
@@ -38,8 +65,6 @@ void CubePipeline::UpdateUniforms() noexcept
 
 bool CubePipeline::Draw(const Render::Cube & cube, const Mat4f & view, const Mat4f & projection)
 {
-  if (m_shaders.AttachChangedShaders(m_program) && m_program.Link())
-    UpdateUniforms();
   if (!m_program)
     return false;
 

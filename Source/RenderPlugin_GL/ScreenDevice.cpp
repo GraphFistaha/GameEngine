@@ -10,6 +10,8 @@ namespace
 {
 using namespace GameFramework;
 
+constexpr auto ShaderRefreshInterval = std::chrono::milliseconds(250);
+
 #ifndef NDEBUG
 void GLAD_API_PTR LogGLMessage(GLenum, GLenum type, GLuint id, GLenum, GLsizei,
                                const char * message, const void *) noexcept
@@ -121,6 +123,7 @@ bool ScreenDevice::BeginFrame()
   if (width <= 0 || height <= 0 || !m_context.MakeCurrent())
     return false;
 
+  RefreshShaders();
   m_aspectRatio = static_cast<float>(width) / static_cast<float>(height);
   m_frameActive = true;
   m_scene2D.BeginFrame();
@@ -141,6 +144,19 @@ void ScreenDevice::EndFrame()
 
 void ScreenDevice::Refresh()
 {
+  m_refreshRequested = true;
+}
+
+void ScreenDevice::RefreshShaders()
+{
+  if (!m_refreshRequested)
+    return;
+  const auto now = std::chrono::steady_clock::now();
+  if (now < m_nextRefresh)
+    return;
+
+  m_refreshRequested = false;
+  m_nextRefresh = now + ShaderRefreshInterval;
   m_scene2D.Invalidate();
   m_scene3D.Invalidate();
 }

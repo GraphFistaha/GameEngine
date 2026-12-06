@@ -9,8 +9,8 @@ using namespace GameFramework;
 BackgroundPipeline::BackgroundPipeline(const GladGLContext & gl)
   : m_gl(gl)
   , m_program(gl)
-  , m_shaders("Background.vert", "Background.frag")
 {
+  InitShaders();
   m_gl.GenVertexArrays(1, &m_vao);
   if (!m_vao)
     throw std::runtime_error("Cannot create OpenGL VAO for BackgroundPipeline");
@@ -28,15 +28,23 @@ void BackgroundPipeline::Abandon() noexcept
   m_vao = 0;
 }
 
-void BackgroundPipeline::UpdateUniforms() noexcept
+void BackgroundPipeline::Invalidate()
 {
+  InitShaders();
+}
+
+void BackgroundPipeline::InitShaders()
+{
+  m_program.AttachShader(GL_VERTEX_SHADER, "RenderPluginGLData/Shaders/Background.vert");
+  m_program.AttachShader(GL_FRAGMENT_SHADER, "RenderPluginGLData/Shaders/Background.frag");
+  if (!m_program.Link())
+    return;
+
   m_color = m_program.UniformLocation("uColor");
 }
 
 void BackgroundPipeline::Draw(const Render::Color3f & color)
 {
-  if (m_shaders.AttachChangedShaders(m_program) && m_program.Link())
-    UpdateUniforms();
   if (!m_program)
     return;
 

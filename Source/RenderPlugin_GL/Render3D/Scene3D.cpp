@@ -47,7 +47,7 @@ void Scene3D::Draw()
   }
 }
 
-void Scene3D::Invalidate() noexcept
+void Scene3D::Invalidate()
 {
   m_defaultPipeline.Invalidate();
   for (auto & [path, pipeline] : m_materialPipelines)
