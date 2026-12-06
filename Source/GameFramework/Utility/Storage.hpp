@@ -1,10 +1,13 @@
 #pragma once
+#include <array>
 #include <cassert>
 #include <list>
 #include <memory_resource>
 #include <numeric>
 #include <optional>
+#include <stdexcept>
 #include <type_traits>
+#include <utility>
 #include <variant>
 
 #include <Utility/TypeMapping.hpp>
@@ -269,14 +272,14 @@ struct TypedView final
   {
   }
 
-  constexpr decltype(auto) begin() noexcept { return storage.begin<ObjT>(); }
-  constexpr decltype(auto) end() noexcept { return storage.end<ObjT>(); }
-  constexpr decltype(auto) cbegin() const noexcept { return storage.cbegin<ObjT>(); }
-  constexpr decltype(auto) cend() const noexcept { return storage.cend<ObjT>(); }
-  constexpr decltype(auto) rbegin() noexcept { return storage.rbegin<ObjT>(); }
-  constexpr decltype(auto) rend() noexcept { return storage.rend<ObjT>(); }
-  constexpr decltype(auto) crbegin() const noexcept { return storage.crbegin<ObjT>(); }
-  constexpr decltype(auto) crend() const noexcept { return storage.rend<ObjT>(); }
+  constexpr decltype(auto) begin() noexcept { return storage.template begin<ObjT>(); }
+  constexpr decltype(auto) end() noexcept { return storage.template end<ObjT>(); }
+  constexpr decltype(auto) cbegin() const noexcept { return storage.template cbegin<ObjT>(); }
+  constexpr decltype(auto) cend() const noexcept { return storage.template cend<ObjT>(); }
+  constexpr decltype(auto) rbegin() noexcept { return storage.template rbegin<ObjT>(); }
+  constexpr decltype(auto) rend() noexcept { return storage.template rend<ObjT>(); }
+  constexpr decltype(auto) crbegin() const noexcept { return storage.template crbegin<ObjT>(); }
+  constexpr decltype(auto) crend() const noexcept { return storage.template rend<ObjT>(); }
 };
 
 /*
