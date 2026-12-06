@@ -6,12 +6,22 @@ add_library(${this_target} SHARED
   dllmain.cpp
   Program.hpp
   Program.cpp
-  Pipeline.hpp
-  Pipeline.cpp
-  Scene2D.hpp
-  Scene2D.cpp
-  Scene3D.hpp
-  Scene3D.cpp
+  PipelineResources.hpp
+  PipelineResources.cpp
+  Render2D/BackgroundPipeline.hpp
+  Render2D/BackgroundPipeline.cpp
+  Render2D/Rect2DPipeline.hpp
+  Render2D/Rect2DPipeline.cpp
+  Render2D/Scene2D.hpp
+  Render2D/Scene2D.cpp
+  Render2D/Scene2DSubmission.hpp
+  Render2D/Scene2DSubmission.cpp
+  Render3D/CubePipeline.hpp
+  Render3D/CubePipeline.cpp
+  Render3D/Scene3D.hpp
+  Render3D/Scene3D.cpp
+  Render3D/Scene3DSubmission.hpp
+  Render3D/Scene3DSubmission.cpp
   ScreenDevice.hpp
   ScreenDevice.cpp
 )

@@ -63,7 +63,7 @@ GPU calls run on the launcher thread. Windows render one at a time with the appr
 | `Scene2D` | Draws the background with `BackgroundPipeline` and then the submitted rectangles with `Rect2DPipeline`. |
 | `Scene3D` | Prepares view and projection matrices once per frame, then draws cubes in submission order. It owns a default `CubePipeline` and creates an additional cube pipeline for each material used. |
 
-The scene objects persist across frames. The framework scene handles record into those objects for the current frame. The 3D scene remaps zero-to-one projection depth to the OpenGL 3.3 clip range before passing matrices to its pipelines.
+The scene objects persist across frames. The framework scene handles record into those objects for the current frame. The scenes, submissions, and concrete pipelines have separate files grouped under Render2D and Render3D. The 3D scene remaps zero-to-one projection depth to the OpenGL 3.3 clip range before passing matrices to its pipelines.
 
 Each pipeline owns its VAO and its drawing state. The current primitives generate their geometry in their vertex shaders. If 3D gains multiple passes that draw the same cached geometry, geometry ownership can move into a dedicated cache shared by the affected pipelines.
 
@@ -73,7 +73,7 @@ The renderer owns its desktop GLSL background, rectangle, cube, and fallback sha
 
 Game materials keep their existing UUIDs and one-line `.mat` format. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
-Each [pipeline](../../Source/RenderPlugin_GL/Pipeline.cpp) owns a [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader()` records a stage and its source. `Program::Link()` compiles those stages and links them, with temporary GL objects released on success and failure. Concrete pipelines choose the shaders and bind their own uniforms.
+Each concrete pipeline owns a [resource member](../../Source/RenderPlugin_GL/PipelineResources.hpp) that manages its VAO and [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader()` records a stage and its source. `Program::Link()` compiles those stages and links them, with temporary GL objects released on success and failure. Concrete pipelines choose the shaders and bind their own uniforms.
 
 `Refresh()` is forwarded through the scenes to their pipelines. Each invalidated pipeline checks its shader sources before its next draw, coalescing repeated requests to at most one check every 250 milliseconds. Unchanged source keeps its linked program. A successful reload replaces the program, and a failed reload leaves the last working program in use. When a custom cube pipeline has never linked, `Scene3D` draws that cube through its default pipeline.
 

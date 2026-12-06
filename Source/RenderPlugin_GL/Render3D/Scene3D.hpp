@@ -6,7 +6,7 @@
 
 #include <Render/Scene3d.hpp>
 
-#include "Pipeline.hpp"
+#include "CubePipeline.hpp"
 
 namespace RenderPluginGL
 {
@@ -14,11 +14,17 @@ namespace RenderPluginGL
 class Scene3D
 {
 public:
+  /// @brief Creates the scene and its default pipelines on the current context.
   explicit Scene3D(const GladGLContext & gl);
+  /// @brief Returns a game-facing submission handle for the current frame.
   GameFramework::Render::Scene3DUPtr Acquire();
+  /// @brief Clears the previous frame's recorded scene data.
   void BeginFrame() noexcept;
+  /// @brief Executes the scene's pipelines in draw order with its context current.
   void Draw();
+  /// @brief Requests a deferred shader refresh for the scene's pipelines.
   void Invalidate() noexcept;
+  /// @brief Discards pipeline handles when the owning context is unavailable.
   void Abandon() noexcept;
 
 private:

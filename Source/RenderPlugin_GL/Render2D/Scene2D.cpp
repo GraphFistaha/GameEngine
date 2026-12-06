@@ -1,31 +1,10 @@
 ﻿#include "Scene2D.hpp"
 
+#include "Scene2DSubmission.hpp"
+
 namespace RenderPluginGL
 {
 using namespace GameFramework;
-
-struct Scene2D::Submission final : Render::IRenderableScene2D
-{
-  explicit Submission(Scene2D & scene) noexcept
-    : scene(scene)
-  {
-  }
-
-  ~Submission() override
-  {
-    if (background)
-      scene.m_background = background;
-  }
-
-  void SetBackground(const Render::Color3f & color) override { background = color; }
-  void AddRect(const Render::Rect2d & rectangle) override
-  {
-    scene.m_rectangles.push_back(rectangle);
-  }
-
-  Scene2D & scene;
-  std::optional<Render::Color3f> background;
-};
 
 Scene2D::Scene2D(const GladGLContext & gl)
   : m_backgroundPipeline(gl)

@@ -1,21 +1,10 @@
 ﻿#include "Scene3D.hpp"
 
+#include "Scene3DSubmission.hpp"
+
 namespace RenderPluginGL
 {
 using namespace GameFramework;
-
-struct Scene3D::Submission final : Render::IRenderableScene3D
-{
-  explicit Submission(Scene3D & scene) noexcept
-    : scene(scene)
-  {
-  }
-
-  void AddCube(const Render::Cube & cube) override { scene.m_cubes.push_back(cube); }
-  void SetCamera(const Render::Camera & camera) override { scene.m_camera = camera; }
-
-  Scene3D & scene;
-};
 
 Scene3D::Scene3D(const GladGLContext & gl)
   : m_gl(gl)

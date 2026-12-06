@@ -1,5 +1,6 @@
-﻿#include "Pipeline.hpp"
+﻿#include "PipelineResources.hpp"
 
+#include <span>
 #include <stdexcept>
 #include <utility>
 
@@ -12,6 +13,7 @@ using namespace GameFramework;
 const std::filesystem::path ShaderDirectory = "RenderPluginGLData/Shaders";
 constexpr auto ShaderRefreshInterval = std::chrono::milliseconds(250);
 
+/// @brief Resolves a material's fragment reference to the GL shader variant.
 std::filesystem::path ReadMaterialFragment(const std::filesystem::path & material)
 {
   const auto file = GetFileManager().OpenReadText(material);
@@ -24,6 +26,7 @@ std::filesystem::path ReadMaterialFragment(const std::filesystem::path & materia
   return variant;
 }
 
+/// @brief Reads GLSL from the virtual file system and strips a UTF-8 BOM.
 std::optional<std::string> ReadShader(const std::filesystem::path & path)
 {
   if (path.empty())
@@ -43,8 +46,8 @@ std::optional<std::string> ReadShader(const std::filesystem::path & path)
 
 namespace RenderPluginGL
 {
-Pipeline::Pipeline(const GladGLContext & gl, const char * vertexShader, const char * fragmentShader,
-                   std::filesystem::path material)
+PipelineResources::PipelineResources(const GladGLContext & gl, const char * vertexShader,
+                                     const char * fragmentShader, std::filesystem::path material)
   : m_gl(gl)
   , m_vertexPath(ShaderDirectory / vertexShader)
   , m_fragmentPath(ShaderDirectory / fragmentShader)
@@ -56,39 +59,39 @@ Pipeline::Pipeline(const GladGLContext & gl, const char * vertexShader, const ch
     throw std::runtime_error("Cannot create OpenGL VAO for " + m_vertexPath.string());
 }
 
-Pipeline::~Pipeline()
+PipelineResources::~PipelineResources()
 {
   if (m_vao)
     m_gl.DeleteVertexArrays(1, &m_vao);
 }
 
-void Pipeline::Abandon() noexcept
+void PipelineResources::Abandon() noexcept
 {
   m_program.Abandon();
   m_vao = 0;
 }
 
-void Pipeline::Invalidate() noexcept
+void PipelineResources::Invalidate() noexcept
 {
   m_invalidated = true;
 }
 
-bool Pipeline::Bind()
+PipelineResources::BindResult PipelineResources::Bind()
 {
-  Reload();
+  const bool relinked = Reload();
   if (!m_program)
-    return false;
+    return BindResult::Unavailable;
 
   m_gl.BindVertexArray(m_vao);
   m_program.Bind();
-  return true;
+  return relinked ? BindResult::Relinked : BindResult::Bound;
 }
 
-void Pipeline::Reload()
+bool PipelineResources::Reload()
 {
   const auto now = std::chrono::steady_clock::now();
   if (!m_invalidated || now < m_nextReload)
-    return;
+    return false;
 
   m_invalidated = false;
   m_nextReload = now + ShaderRefreshInterval;
@@ -97,99 +100,28 @@ void Pipeline::Reload()
                                                    : ReadMaterialFragment(m_materialPath);
   Sources sources{fragmentPath, ReadShader(m_vertexPath), ReadShader(fragmentPath)};
   if (m_lastSources == sources)
-    return;
+    return false;
 
   const auto & current = m_lastSources.emplace(std::move(sources));
   if (current.fragmentPath.empty())
   {
     Log(LogMessageType::Error, "Cannot read OpenGL material ", m_materialPath);
-    return;
+    return false;
   }
   if (!current.vertex || !current.fragment)
   {
     Log(LogMessageType::Error,
         "OpenGL shader is missing: ", current.vertex ? current.fragmentPath : m_vertexPath);
-    return;
+    return false;
   }
 
   Program candidate(m_gl);
   candidate.AttachShader(GL_VERTEX_SHADER, m_vertexPath, *current.vertex);
   candidate.AttachShader(GL_FRAGMENT_SHADER, current.fragmentPath, *current.fragment);
   if (!candidate.Link())
-    return;
-
-  m_program = std::move(candidate);
-  UpdateUniforms(m_program);
-}
-
-BackgroundPipeline::BackgroundPipeline(const GladGLContext & gl)
-  : Pipeline(gl, "Background.vert", "Background.frag")
-{
-}
-
-void BackgroundPipeline::UpdateUniforms(const Program & program) noexcept
-{
-  m_color = program.UniformLocation("uColor");
-}
-
-void BackgroundPipeline::Draw(const Render::Color3f & color)
-{
-  if (!Bind())
-    return;
-
-  const auto & gl = GL();
-  gl.Disable(GL_DEPTH_TEST);
-  gl.Uniform3fv(m_color, 1, color.data());
-  gl.DrawArrays(GL_TRIANGLES, 0, 3);
-}
-
-Rect2DPipeline::Rect2DPipeline(const GladGLContext & gl)
-  : Pipeline(gl, "Rectangle.vert", "Fallback.frag")
-{
-}
-
-void Rect2DPipeline::UpdateUniforms(const Program & program) noexcept
-{
-  m_rect = program.UniformLocation("uRect");
-}
-
-void Rect2DPipeline::Draw(std::span<const Render::Rect2d> rectangles)
-{
-  if (rectangles.empty() || !Bind())
-    return;
-
-  const auto & gl = GL();
-  gl.Disable(GL_DEPTH_TEST);
-  for (const auto & rect : rectangles)
-  {
-    gl.Uniform4f(m_rect, rect.X(), rect.Y(), rect.Width(), rect.Height());
-    gl.DrawArrays(GL_TRIANGLES, 0, 6);
-  }
-}
-
-CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path material)
-  : Pipeline(gl, "Cube.vert", "Fallback.frag", std::move(material))
-{
-}
-
-void CubePipeline::UpdateUniforms(const Program & program) noexcept
-{
-  m_model = program.UniformLocation("uModel");
-  m_view = program.UniformLocation("uView");
-  m_projection = program.UniformLocation("uProjection");
-}
-
-bool CubePipeline::Draw(const Render::Cube & cube, const Mat4f & view, const Mat4f & projection)
-{
-  if (!Bind())
     return false;
 
-  const auto & gl = GL();
-  gl.Enable(GL_DEPTH_TEST);
-  gl.UniformMatrix4fv(m_model, 1, GL_FALSE, cube.GetTransform().m);
-  gl.UniformMatrix4fv(m_view, 1, GL_FALSE, view.m);
-  gl.UniformMatrix4fv(m_projection, 1, GL_FALSE, projection.m);
-  gl.DrawArrays(GL_TRIANGLES, 0, 36);
+  m_program = std::move(candidate);
   return true;
 }
 } // namespace RenderPluginGL

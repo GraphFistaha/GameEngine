@@ -14,6 +14,7 @@ struct TemporaryObject
   GLuint id;
   PFNGLDELETESHADERPROC destroy;
 
+  /// @brief Releases the temporary GL object unless ownership was transferred.
   ~TemporaryObject()
   {
     if (id)
@@ -21,6 +22,7 @@ struct TemporaryObject
   }
 };
 
+/// @brief Compiles one shader stage and reports failures against its source path.
 GLuint CompileShader(const GladGLContext & gl, GLenum stage, const std::filesystem::path & path,
                      const std::string & source)
 {
