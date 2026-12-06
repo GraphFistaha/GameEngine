@@ -1,6 +1,7 @@
 ﻿#include "Rect2DPipeline.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 namespace RenderPluginGL
 {
@@ -35,10 +36,13 @@ void Rect2DPipeline::Invalidate()
 
 void Rect2DPipeline::InitShaders()
 {
-  m_program.AttachShader(GL_VERTEX_SHADER, "RenderPluginGLData/Shaders/Rectangle.vert");
-  m_program.AttachShader(GL_FRAGMENT_SHADER, "RenderPluginGLData/Shaders/Fallback.frag");
-  if (!m_program.Link())
+  Program candidate(m_gl);
+  if (!candidate.AttachShader("RenderPluginGLData/Shaders/Rectangle.vert")
+         .AttachShader("RenderPluginGLData/Shaders/Fallback.frag")
+         .Link())
     return;
+
+  m_program = std::move(candidate);
 
   m_rect = m_program.UniformLocation("uRect");
 }

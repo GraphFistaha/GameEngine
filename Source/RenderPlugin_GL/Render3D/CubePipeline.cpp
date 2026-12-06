@@ -53,10 +53,11 @@ void CubePipeline::InitShaders()
     fragment.replace_extension(".gl.frag");
   }
 
-  m_program.AttachShader(GL_VERTEX_SHADER, "RenderPluginGLData/Shaders/Cube.vert");
-  m_program.AttachShader(GL_FRAGMENT_SHADER, fragment);
-  if (!m_program.Link())
+  Program candidate(m_gl);
+  if (!candidate.AttachShader("RenderPluginGLData/Shaders/Cube.vert").AttachShader(fragment).Link())
     return;
+
+  m_program = std::move(candidate);
 
   m_model = m_program.UniformLocation("uModel");
   m_view = m_program.UniformLocation("uView");

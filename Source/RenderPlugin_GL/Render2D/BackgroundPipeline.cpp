@@ -1,6 +1,7 @@
 ﻿#include "BackgroundPipeline.hpp"
 
 #include <stdexcept>
+#include <utility>
 
 namespace RenderPluginGL
 {
@@ -35,10 +36,13 @@ void BackgroundPipeline::Invalidate()
 
 void BackgroundPipeline::InitShaders()
 {
-  m_program.AttachShader(GL_VERTEX_SHADER, "RenderPluginGLData/Shaders/Background.vert");
-  m_program.AttachShader(GL_FRAGMENT_SHADER, "RenderPluginGLData/Shaders/Background.frag");
-  if (!m_program.Link())
+  Program candidate(m_gl);
+  if (!candidate.AttachShader("RenderPluginGLData/Shaders/Background.vert")
+         .AttachShader("RenderPluginGLData/Shaders/Background.frag")
+         .Link())
     return;
+
+  m_program = std::move(candidate);
 
   m_color = m_program.UniformLocation("uColor");
 }

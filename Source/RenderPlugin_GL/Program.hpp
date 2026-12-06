@@ -22,9 +22,9 @@ public:
   /// @brief Deletes the linked program while its GL context is current.
   ~Program();
 
-  /// @brief Reads a shader file and queues its source and path for the next link attempt.
-  void AttachShader(GLenum stage, const std::filesystem::path & path);
-  /// @brief Replaces the handle after a successful link of changed sources and reports whether it changed.
+  /// @brief Queues a shader file for linking and returns this builder for chaining.
+  Program & AttachShader(const std::filesystem::path & path);
+  /// @brief Consumes the queued shader sources and creates a linked program.
   bool Link();
   /// @brief Reports whether the object owns a linked program.
   explicit operator bool() const noexcept { return m_id != 0; }
@@ -41,9 +41,6 @@ private:
     GLenum stage;
     std::filesystem::path path;
     std::optional<std::string> text;
-
-    /// @brief Compares the stage, file path, and source against a previous link attempt.
-    bool operator==(const ShaderSource &) const = default;
   };
 
   /// @brief Deletes the linked handle and clears its ID.
@@ -52,6 +49,5 @@ private:
   const GladGLContext * m_gl;
   GLuint m_id = 0;
   std::vector<ShaderSource> m_sources;
-  std::vector<ShaderSource> m_lastAttempt;
 };
 } // namespace RenderPluginGL

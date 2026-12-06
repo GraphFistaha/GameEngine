@@ -23,6 +23,19 @@ struct TemporaryObject
   }
 };
 
+/// @brief Identifies the OpenGL 3.3 stage from the shader file extension.
+GLenum ShaderStage(const std::filesystem::path & path)
+{
+  const auto extension = path.extension();
+  if (extension == ".vert")
+    return GL_VERTEX_SHADER;
+  if (extension == ".frag")
+    return GL_FRAGMENT_SHADER;
+  if (extension == ".geom")
+    return GL_GEOMETRY_SHADER;
+  return GL_NONE;
+}
+
 /// @brief Compiles one shader stage and reports failures against its source path.
 GLuint CompileShader(const GladGLContext & gl, GLenum stage, const std::filesystem::path & path,
                      const std::string & source)
@@ -63,7 +76,6 @@ Program::Program(Program && other) noexcept
   : m_gl(other.m_gl)
   , m_id(std::exchange(other.m_id, 0))
   , m_sources(std::move(other.m_sources))
-  , m_lastAttempt(std::move(other.m_lastAttempt))
 {
 }
 
@@ -75,7 +87,6 @@ Program & Program::operator=(Program && other) noexcept
     m_gl = other.m_gl;
     m_id = std::exchange(other.m_id, 0);
     m_sources = std::move(other.m_sources);
-    m_lastAttempt = std::move(other.m_lastAttempt);
   }
   return *this;
 }
@@ -85,9 +96,12 @@ Program::~Program()
   Release();
 }
 
-void Program::AttachShader(GLenum stage, const std::filesystem::path & path)
+Program & Program::AttachShader(const std::filesystem::path & path)
 {
-  ShaderSource source{stage, path, std::nullopt};
+  if (m_id)
+    return *this;
+
+  ShaderSource source{ShaderStage(path), path, std::nullopt};
   if (const auto file = GetFileManager().OpenReadBinary(path))
   {
     auto & text = source.text.emplace(file->Size(), '\0');
@@ -96,17 +110,22 @@ void Program::AttachShader(GLenum stage, const std::filesystem::path & path)
       text.erase(0, 3);
   }
   m_sources.push_back(std::move(source));
+  return *this;
 }
 
 bool Program::Link()
 {
-  auto sources = std::exchange(m_sources, {});
-  if (sources == m_lastAttempt)
+  const auto sources = std::exchange(m_sources, {});
+  if (m_id || sources.empty())
     return false;
-  m_lastAttempt = std::move(sources);
 
-  for (const auto & source : m_lastAttempt)
+  for (const auto & source : sources)
   {
+    if (source.stage == GL_NONE)
+    {
+      Log(LogMessageType::Error, "Unsupported OpenGL shader extension: ", source.path);
+      return false;
+    }
     if (!source.text)
     {
       Log(LogMessageType::Error, "OpenGL shader is missing: ", source.path);
@@ -123,8 +142,8 @@ bool Program::Link()
   }
 
   std::vector<GLuint> shaders;
-  shaders.reserve(m_lastAttempt.size());
-  for (const auto & source : m_lastAttempt)
+  shaders.reserve(sources.size());
+  for (const auto & source : sources)
   {
     TemporaryObject shader{CompileShader(gl, source.stage, source.path, *source.text),
                            gl.DeleteShader};
@@ -147,13 +166,12 @@ bool Program::Link()
     std::string message(std::max(length, 1), '\0');
     gl.GetProgramInfoLog(candidate.id, static_cast<GLsizei>(message.size()), nullptr,
                          message.data());
-    for (const auto & source : m_lastAttempt)
+    for (const auto & source : sources)
       Log(LogMessageType::Error, "OpenGL program shader: ", source.path);
     Log(LogMessageType::Error, "OpenGL link failed: ", message.c_str());
     return false;
   }
 
-  Release();
   m_id = std::exchange(candidate.id, 0);
   return true;
 }
