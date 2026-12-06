@@ -33,6 +33,16 @@ Use the framework's file manager, asset registry, and cache abstractions for ass
 - For rendering changes, check frame and resize behavior, resource lifetime through GPU completion, transfer visibility, and host synchronization. Use the renderer's resource cleanup and transfer mechanisms and the narrowest synchronization that satisfies the operation. State required GPU capabilities and how unsupported configurations are handled.
 - Start by identifying the modules and contracts affected. For larger tasks, break the work into independently reviewable changes. Review code changes for correctness and style, and review rendering changes for GPU synchronization and performance.
 
+## Source organization and documentation
+
+- Give each class with out-of-line methods its own matching `.hpp` and `.cpp` files, named after the class. Put substantial adapters and submission classes in their own file pairs, even when they serve one owner. Keep small implementation-only helpers in the `.cpp` file that uses them.
+- Group related files in directories that reflect their responsibilities. For rendering code, use `Render2D/` and `Render3D/` for the corresponding scenes, submissions, and concrete pipelines.
+- Prefer composition for shared behavior. Introduce a base class when callers need a common interface or polymorphic behavior. Keep ownership visible in the class responsible for the resource, and extract helpers when they have a clear responsibility of their own.
+- Add an English Doxygen `@brief` comment to every class and method, including private methods, constructors, destructors, and operators. Put the comment at the declaration or at the definition for methods defined only in a `.cpp` file. Explain the contract, including ownership, lifetime, ordering, thread or context requirements, and failure behavior where relevant. Keep each comment in one place.
+- Write or update Markdown documentation under `Docs/` when a change establishes or alters an architecture, workflow, or design decision that future contributors need to understand. Use the relevant subsystem directory, such as `Docs/Render/`. Record how the components fit together, why important decisions were made, how to build or verify the change, and any known limits.
+- Keep documentation aligned with the implementation. When moving or replacing files, update their references and verify the links. Distinguish implemented behavior from deferred work and report which validation checks actually ran.
+- Split larger changes into small, independently buildable commits. Keep source moves and formatting changes focused so behavior changes are easy to review.
+
 ## Build and validation
 
 - The top-level CMake configure runs Conan using `conanfile.txt`. Select the build configuration for your generator. `BUILD_EXAMPLES` defaults to `ON`.
