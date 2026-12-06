@@ -24,7 +24,8 @@ Each [screen device](../../Source/RenderPlugin_GL/ScreenDevice.cpp) makes its wi
 | --- | --- |
 | Native OpenGL context | The GLFW window owns it. |
 | `GladGLContext` dispatch table | The screen device stores it by value. |
-| Linked programs and VAO | The screen device owns them. Its program cache borrows the dispatch table through a const reference. |
+| Scenes | The screen device owns one 2D scene and one 3D scene. |
+| Programs and VAOs | Each scene owns its pipelines. Each pipeline owns one linked program and one VAO and borrows the dispatch table. |
 
 Objects can borrow the same dispatch table within the screen device's lifetime. A `shared_ptr` would extend the lifetime of the table, but GL calls still require a live, current native context on the calling thread. If a future object or queued task can outlive the device, its lifetime and cleanup need to be tied to the native context.
 
@@ -50,10 +51,21 @@ All seven options remain explicit in [conanfile.txt](../../conanfile.txt). Debug
 
 1. `BeginFrame()` queries framebuffer dimensions in pixels. It skips a zero-sized framebuffer or a context that cannot be made current. On success it starts a fresh submission and updates the viewport and device aspect ratio.
 2. The game acquires 2D and 3D scenes through the framework interfaces. The GL scene wrappers record background, rectangle, camera, and cube data on the CPU.
-3. `EndFrame()` clears the default framebuffer, draws the background and rectangles, enables depth testing for the cubes, and swaps the window's buffers. The renderer adapts zero-to-one projection depth to the OpenGL 3.3 clip range at upload.
-4. The launcher destroys screen devices before their windows. Each GL device makes its context current before deleting programs and its VAO.
+3. `EndFrame()` clears the default framebuffer, hands drawing to `Scene2D` and then `Scene3D`, and swaps the window's buffers. Each scene selects and orders its own pipelines.
+4. The launcher destroys screen devices before their windows. Each device activates its context before scene and pipeline teardown. If activation fails, the pipelines discard their GL handles and window destruction reclaims the resources.
 
 GPU calls run on the launcher thread. Windows render one at a time with the appropriate context current.
+
+## Scenes and pipelines
+
+| Scene | Pipelines and draw order |
+| --- | --- |
+| `Scene2D` | Draws the background with `BackgroundPipeline` and then the submitted rectangles with `Rect2DPipeline`. |
+| `Scene3D` | Prepares view and projection matrices once per frame, then draws cubes in submission order. It owns a default `CubePipeline` and creates an additional cube pipeline for each material used. |
+
+The scene objects persist across frames. The framework scene handles record into those objects for the current frame. The 3D scene remaps zero-to-one projection depth to the OpenGL 3.3 clip range before passing matrices to its pipelines.
+
+Each pipeline owns its VAO and its drawing state. The current primitives generate their geometry in their vertex shaders. If 3D gains multiple passes that draw the same cached geometry, geometry ownership can move into a dedicated cache shared by the affected pipelines.
 
 ## Shaders, materials, and reload
 
@@ -61,7 +73,9 @@ The renderer owns its desktop GLSL background, rectangle, cube, and fallback sha
 
 Game materials keep their existing UUIDs and one-line `.mat` format. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
-The [program cache](../../Source/RenderPlugin_GL/ProgramCache.cpp) stores linked programs per context. `Refresh()` requests a check on a valid frame. Checks are coalesced to at most one every 250 milliseconds per context because the examples issue invalidation every tick. Unchanged source keeps its linked program. A successful reload replaces the program, and a failed reload leaves the last working program in use.
+Each [pipeline](../../Source/RenderPlugin_GL/Pipeline.cpp) owns a [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader()` records a stage and its source. `Program::Link()` compiles those stages and links them, with temporary GL objects released on success and failure. Concrete pipelines choose the shaders and bind their own uniforms.
+
+`Refresh()` is forwarded through the scenes to their pipelines. Each invalidated pipeline checks its shader sources before its next draw, coalescing repeated requests to at most one check every 250 milliseconds. Unchanged source keeps its linked program. A successful reload replaces the program, and a failed reload leaves the last working program in use. When a custom cube pipeline has never linked, `Scene3D` draws that cube through its default pipeline.
 
 ## Build and verification
 
@@ -73,6 +87,8 @@ Follow the repository's [build instructions](../../README.md) to install Conan d
 ```
 
 The Windows Debug framework suite passed 19 assertions in 8 cases during the original integration. After the GLAD change, the installed binaries passed the two-window rendering, resize, minimize and restore, and shutdown checks. The `Hello3D` material changed on reload, retained its last working appearance after an intentional compile error, and recovered after shader repair. Its starting camera was moved during integration so the cubes are visible at launch. Both RHI examples launched and exited, with Vulkan render-pass and subpass validation errors also observed before the GLAD migration.
+
+After the scene and pipeline refactor, the installed Windows Debug examples passed the two-window and shader reload checks again. With the custom GL shader missing, both cubes rendered through the default pipeline. The RHI examples still launched and exited.
 
 High-DPI behavior and unsupported-context handling were not exercised on the validation machine. MSAA parity is deferred. Resource sharing between windows is a potential extension.
 
