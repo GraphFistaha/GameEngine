@@ -1,12 +1,9 @@
 ﻿#pragma once
 
-#include <optional>
-#include <vector>
-
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <PluginInterfaces/RenderPlugin.hpp>
 
-#include "ProgramCache.hpp"
+#include "Scene.hpp"
 
 namespace RenderPluginGL
 {
@@ -28,23 +25,12 @@ public:
   const GameFramework::IWindow & GetWindow() const & noexcept override;
 
 private:
-  struct Scene2D;
-  struct Scene3D;
-
-  void DrawBackground(const GameFramework::Render::Color3f & color);
-  void DrawRectangles();
-  void DrawCubes();
-
   GameFramework::IWindow & m_window;
   GameFramework::IOpenGLContext & m_context;
   GladGLContext m_gl;
-  ProgramCache m_programs;
-  GLuint m_vao = 0;
+  Scene2D m_scene2D;
+  Scene3D m_scene3D;
   float m_aspectRatio = 1.0f;
   bool m_frameActive = false;
-  std::optional<GameFramework::Render::Color3f> m_background;
-  GameFramework::Render::Camera m_camera;
-  std::vector<GameFramework::Render::Rect2d> m_rectangles;
-  std::vector<GameFramework::Render::Cube> m_cubes;
 };
 } // namespace RenderPluginGL

@@ -6,8 +6,10 @@ add_library(${this_target} SHARED
   dllmain.cpp
   Program.hpp
   Program.cpp
-  ProgramCache.hpp
-  ProgramCache.cpp
+  Pipeline.hpp
+  Pipeline.cpp
+  Scene.hpp
+  Scene.cpp
   ScreenDevice.hpp
   ScreenDevice.cpp
 )
