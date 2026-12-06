@@ -8,6 +8,7 @@ glm/1.0.1
 catch2/3.12.0
 glfw/3.4
 glad/2.0.8
+stb/cci.20240531
 vulkan-headers/1.4.313.0
 vulkan-loader/1.4.313.0
 vulkan-memory-allocator/3.3.0
@@ -18,7 +19,7 @@ glad/*:gl_profile=core
 glad/*:gl_version=3.3
 glad/*:multicontext=True
 glad/*:no_loader=True
-glad/*:extensions=GL_KHR_debug
+glad/*:extensions=GL_KHR_debug,GL_ARB_bindless_texture
 glad/*:debug_layer=False
 
 [generators]

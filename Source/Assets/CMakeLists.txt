@@ -1,0 +1,15 @@
+﻿find_package(stb CONFIG REQUIRED)
+
+add_library(Assets SHARED TextureAsset.hpp TextureAsset.cpp
+                         TextureAssetCache.hpp TextureAssetCache.cpp)
+include(GenerateExportHeader)
+generate_export_header(Assets)
+target_include_directories(Assets PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/.." "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_definitions(Assets PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_link_libraries(Assets PUBLIC GameFramework PRIVATE stb::stb)
+
+install(TARGETS Assets
+  RUNTIME DESTINATION Bin
+  LIBRARY DESTINATION Lib
+  ARCHIVE DESTINATION Lib
+)
