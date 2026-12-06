@@ -42,7 +42,7 @@ These options control the GLAD source Conan generates. At runtime, the loader fi
 | `gl_version=3.3` | Matches the renderer baseline. The pinned recipe already defaults to 3.3. |
 | `multicontext=True` | Generates the per-context dispatch table and loading API. |
 | `no_loader=True` | Omits GLAD's built-in platform loader because GLFW resolves the functions. |
-| `extensions=GL_KHR_debug` | Limits extension generation to the debug extension. An empty extension list in the recipe includes all extensions. |
+| `extensions=GL_KHR_debug,GL_ARB_bindless_texture` | Generates debug and bindless texture entry points. Bindless textures are selected at runtime when supported. |
 | `debug_layer=False` | Disables GLAD's call wrappers, which are incompatible with multi-context mode. The recipe otherwise enables them in Debug builds. |
 
 All seven options remain explicit in [conanfile.txt](../../conanfile.txt). Debug builds register a driver debug callback when the current context supports it and GLAD loads the callback entry point.
@@ -93,3 +93,7 @@ After the scene and pipeline refactor, the installed Windows Debug examples pass
 High-DPI behavior and unsupported-context handling were not exercised on the validation machine. MSAA parity is deferred. Resource sharing between windows is a potential extension.
 
 The implementation landed as separate commits for context negotiation, 2D rendering, 3D rendering, and the `Hello3D` assets. The GLAD migration followed in commit `3c978bb`.
+
+## Texture assets
+
+See [texture palettes](TexturePalette.md) for decoded asset ownership, per-context storage, and the Hello3D textured material.
