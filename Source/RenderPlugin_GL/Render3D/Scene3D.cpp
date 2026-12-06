@@ -8,6 +8,7 @@ using namespace GameFramework;
 
 Scene3D::Scene3D(const GladGLContext & gl)
   : m_gl(gl)
+  , m_texturePalette(CreateTexturePalette(gl, m_contextAlive))
   , m_defaultPipeline(gl)
 {
 }
@@ -39,7 +40,8 @@ void Scene3D::Draw()
     if (const auto * material = cube.GetMaterial())
     {
       const auto & path = material->GetPath();
-      auto pipeline = m_materialPipelines.try_emplace(path, m_gl, path).first;
+      auto pipeline = m_materialPipelines.try_emplace(
+        path, m_gl, path, m_texturePalette.palette.get(), m_texturePalette.bindless).first;
       if (pipeline->second.Draw(cube, view, projection))
         continue;
     }
@@ -56,6 +58,7 @@ void Scene3D::Invalidate()
 
 void Scene3D::Abandon() noexcept
 {
+  m_contextAlive = false;
   m_defaultPipeline.Abandon();
   for (auto & [path, pipeline] : m_materialPipelines)
     pipeline.Abandon();

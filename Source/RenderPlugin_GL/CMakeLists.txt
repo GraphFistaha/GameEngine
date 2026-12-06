@@ -20,11 +20,20 @@ add_library(${this_target} SHARED
   Render3D/Scene3D.cpp
   Render3D/Scene3DSubmission.hpp
   Render3D/Scene3DSubmission.cpp
+  Textures/ArrayTexturePalette.hpp
+  Textures/ArrayTexturePalette.cpp
+  Textures/BindlessTexturePalette.hpp
+  Textures/BindlessTexturePalette.cpp
+  Textures/TextureKeys.hpp
+  Textures/TexturePaletteGL.hpp
+  Textures/TexturePaletteGL.cpp
+  Textures/TextureUploadState.hpp
+  Textures/TextureUploadState.cpp
   ScreenDevice.hpp
   ScreenDevice.cpp
 )
 
-target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
+target_link_libraries(${this_target} PRIVATE GameFramework Assets glad::glad)
 target_compile_definitions(${this_target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 TARGET_ASSETS_DIRECTORY(

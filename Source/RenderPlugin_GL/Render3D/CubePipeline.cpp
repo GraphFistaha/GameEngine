@@ -3,16 +3,20 @@
 #include <stdexcept>
 #include <utility>
 
+#include <Assets/TextureAssetCache.hpp>
 #include <GameFramework.hpp>
 
 namespace RenderPluginGL
 {
 using namespace GameFramework;
 
-CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path material)
+CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path material,
+                           Render::TexturePalette * palette, bool bindless)
   : m_gl(gl)
   , m_program(gl)
   , m_materialPath(std::move(material))
+  , m_palette(palette)
+  , m_bindless(bindless)
 {
   InitShaders();
   m_gl.GenVertexArrays(1, &m_vao);
@@ -40,6 +44,7 @@ void CubePipeline::Invalidate()
 void CubePipeline::InitShaders()
 {
   std::filesystem::path fragment = "RenderPluginGLData/Shaders/Fallback.frag";
+  std::filesystem::path texturePath;
   if (!m_materialPath.empty())
   {
     const auto file = GetFileManager().OpenReadText(m_materialPath);
@@ -50,7 +55,13 @@ void CubePipeline::InitShaders()
       return;
     }
     fragment = source;
-    fragment.replace_extension(".gl.frag");
+    std::wstring texture;
+    if (file->ReadLine(texture))
+      texturePath = texture;
+    if (texturePath.empty())
+      fragment.replace_extension(".gl.frag");
+    else
+      fragment.replace_extension(m_bindless ? ".bindless.gl.frag" : ".array.gl.frag");
   }
 
   Program candidate(m_gl);
@@ -59,14 +70,49 @@ void CubePipeline::InitShaders()
 
   m_program = std::move(candidate);
 
+  if (texturePath != m_texturePath)
+    m_textureId.reset();
+  m_texturePath = std::move(texturePath);
+  m_textureUniform = m_program.UniformLocation("uTextureId");
   m_model = m_program.UniformLocation("uModel");
   m_view = m_program.UniformLocation("uView");
   m_projection = m_program.UniformLocation("uProjection");
 }
 
+bool CubePipeline::BindTexture()
+{
+  if (!m_palette)
+    return false;
+
+  if (!m_textureId)
+  {
+    const auto * asset = GetAssetsRegistry().GetAsset(m_texturePath);
+    if (asset)
+      m_textureId = m_palette->GetTextureId(asset->GetUUID());
+    if (!m_textureId)
+    {
+      auto * textureCache = GetAssetCacheRegistry().Get<Assets::TextureAssetCache>();
+      const auto image = asset && textureCache
+                           ? textureCache->Load<Assets::TextureAsset>(asset)
+                           : Assets::TextureAsset::Read(m_texturePath);
+      if (!image)
+        return false;
+      const Render::TexturePalette::TextureData data{image->Width(), image->Height(),
+                                                    image->Pixels()};
+      m_textureId = asset ? m_palette->UploadTexture(asset->GetUUID(), data)
+                          : m_palette->UploadTexture(m_texturePath, data);
+    }
+  }
+  if (!m_textureId || !m_palette->BindToPipeline(m_program, {"uPalette", 0, m_textureId}))
+    return false;
+  if (!m_bindless)
+    m_gl.Uniform1ui(m_textureUniform, static_cast<GLuint>(*m_textureId));
+  return true;
+}
+
 bool CubePipeline::Draw(const Render::Cube & cube, const Mat4f & view, const Mat4f & projection)
 {
-  if (!m_program)
+  if (!m_program || (!m_texturePath.empty() && !BindTexture()))
     return false;
 
   m_gl.BindVertexArray(m_vao);

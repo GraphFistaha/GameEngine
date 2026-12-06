@@ -5,12 +5,13 @@
 #include <string>
 #include <vector>
 
+#include <Render/Internal/RenderPipeline.hpp>
 #include <glad/gl.h>
 
 namespace RenderPluginGL
 {
 /// @brief Owns a linked program. GL operations require its context to be current.
-class Program
+class Program : public GameFramework::Render::RenderPipeline
 {
 public:
   /// @brief Starts an empty program associated with the dispatch table.
@@ -20,7 +21,7 @@ public:
   /// @brief Releases the old handle and takes ownership of the replacement.
   Program & operator=(Program && other) noexcept;
   /// @brief Deletes the linked program while its GL context is current.
-  ~Program();
+  ~Program() override;
 
   /// @brief Queues a shader file for linking and returns this builder for chaining.
   Program & AttachShader(const std::filesystem::path & path);
@@ -34,6 +35,8 @@ public:
   GLint UniformLocation(const char * name) const noexcept;
   /// @brief Drops the handle when its GL context is unavailable.
   void Abandon() noexcept;
+  /// @brief Returns the owning GL dispatch table for pipeline compatibility checks.
+  const GladGLContext & Context() const noexcept { return *m_gl; }
 
 private:
   struct ShaderSource

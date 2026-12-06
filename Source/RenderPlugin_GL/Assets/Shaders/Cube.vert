@@ -1,5 +1,12 @@
 ﻿#version 330 core
 
+out vec2 vUV;
+
+const vec2 faceUV[6] = vec2[](
+    vec2(0, 1), vec2(1, 1), vec2(1, 0),
+    vec2(0, 1), vec2(1, 0), vec2(0, 0)
+);
+
 uniform mat4 uModel;
 uniform mat4 uView;
 uniform mat4 uProjection;
@@ -23,5 +30,6 @@ const int triangles[36] = int[](
 void main()
 {
     vec4 clip = uProjection * uView * uModel * vec4(corners[triangles[gl_VertexID]], 1);
+    vUV = faceUV[gl_VertexID % 6];
     gl_Position = vec4(clip.x, -clip.y, clip.zw);
 }
