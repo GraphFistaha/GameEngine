@@ -1,0 +1,79 @@
+﻿# OpenGL rendering
+
+`RenderPlugin_GL` is a sibling of `RenderPlugin_RHI`. The launcher selects the renderer through its existing third plugin argument. The GL backend implements the same screen device and scene interfaces, targets OpenGL 3.3 core, and ships its own desktop GLSL shaders.
+
+## Window and context setup
+
+GLFW needs the context requirements before it creates a window. The launcher loads the plugins first and negotiates window creation through the optional interfaces in [OpenGLContext.hpp](../../Source/GameFramework/PluginInterfaces/OpenGLContext.hpp).
+
+| Interface | Responsibility |
+| --- | --- |
+| `IOpenGLContextRequirements` | The renderer requests an OpenGL 3.3 core context and a 24-bit depth buffer. |
+| `IOpenGLWindowFactory` | The window plugin accepts the request and sets GLFW creation hints per window. |
+| `IOpenGLContext` | The window can make its context current, resolve entry points, report framebuffer dimensions in pixels, and swap buffers. |
+
+The launcher reports an incompatible window plugin before creating windows. Device creation reports a failure if the context cannot be activated or loaded, or if it fails the version or profile check. RHI continues through `GLFW_NO_API` and the existing native surface handoff. The plugin factories and existing plugin virtual tables were preserved.
+
+## GLAD and ownership
+
+The initial renderer used a handwritten function table. GLEW was considered because it removes the handwritten loader and exposes direct `gl*` calls. GLAD 2 was chosen because its multi-context mode generates a separate dispatch table for each OpenGL context.
+
+Each [screen device](../../Source/RenderPlugin_GL/ScreenDevice.cpp) makes its window's context current and fills a `GladGLContext` using `gladLoadGLContextUserPtr()`. The loader delegates function resolution to GLFW through `IOpenGLContext::GetProcAddress()`. GLAD is a private, static dependency of the renderer.
+
+| Object | Owner and lifetime |
+| --- | --- |
+| Native OpenGL context | The GLFW window owns it. |
+| `GladGLContext` dispatch table | The screen device stores it by value. |
+| Linked programs and VAO | The screen device owns them. Its program cache borrows the dispatch table through a const reference. |
+
+Objects can borrow the same dispatch table within the screen device's lifetime. A `shared_ptr` would extend the lifetime of the table, but GL calls still require a live, current native context on the calling thread. If a future object or queued task can outlive the device, its lifetime and cleanup need to be tied to the native context.
+
+Today each output has an independent OpenGL context. If GLFW resource sharing is added, each window will still have its own context and dispatch table, even when the tables contain identical addresses. Shareable resources such as textures and buffers can then be shared across contexts. VAOs remain context-local.
+
+### Conan options
+
+These options control the GLAD source Conan generates. At runtime, the loader fills the generated table with entry points from the current context.
+
+| Option | Reason |
+| --- | --- |
+| `shared=False` | Links GLAD statically into the renderer. The pinned recipe already defaults to this. |
+| `gl_profile=core` | Generates the core-profile API. |
+| `gl_version=3.3` | Matches the renderer baseline. The pinned recipe already defaults to 3.3. |
+| `multicontext=True` | Generates the per-context dispatch table and loading API. |
+| `no_loader=True` | Omits GLAD's built-in platform loader because GLFW resolves the functions. |
+| `extensions=GL_KHR_debug` | Limits extension generation to the debug extension. An empty extension list in the recipe includes all extensions. |
+| `debug_layer=False` | Disables GLAD's call wrappers, which are incompatible with multi-context mode. The recipe otherwise enables them in Debug builds. |
+
+All seven options remain explicit in [conanfile.txt](../../conanfile.txt). Debug builds register a driver debug callback when the current context supports it and GLAD loads the callback entry point.
+
+## Frame lifecycle
+
+1. `BeginFrame()` queries framebuffer dimensions in pixels. It skips a zero-sized framebuffer or a context that cannot be made current. On success it starts a fresh submission and updates the viewport and device aspect ratio.
+2. The game acquires 2D and 3D scenes through the framework interfaces. The GL scene wrappers record background, rectangle, camera, and cube data on the CPU.
+3. `EndFrame()` clears the default framebuffer, draws the background and rectangles, enables depth testing for the cubes, and swaps the window's buffers. The renderer adapts zero-to-one projection depth to the OpenGL 3.3 clip range at upload.
+4. The launcher destroys screen devices before their windows. Each GL device makes its context current before deleting programs and its VAO.
+
+GPU calls run on the launcher thread. Windows render one at a time with the appropriate context current.
+
+## Shaders, materials, and reload
+
+The renderer owns its desktop GLSL background, rectangle, cube, and fallback shaders under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
+
+Game materials keep their existing UUIDs and one-line `.mat` format. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
+
+The [program cache](../../Source/RenderPlugin_GL/ProgramCache.cpp) stores linked programs per context. `Refresh()` requests a check on a valid frame. Checks are coalesced to at most one every 250 milliseconds per context because the examples issue invalidation every tick. Unchanged source keeps its linked program. A successful reload replaces the program, and a failed reload leaves the last working program in use.
+
+## Build and verification
+
+Follow the repository's [build instructions](../../README.md) to install Conan dependencies, configure, build, and stage the targets. If the build directory predates the GLAD dependency, rerun Conan before configuring. Run the installed examples from `Bin`.
+
+```powershell
+.\Launcher.exe .\Examples\SimpleGame .\GlfwWindowPlugin .\RenderPlugin_GL
+.\Launcher.exe .\Examples\Hello3D .\GlfwWindowPlugin .\RenderPlugin_GL
+```
+
+The Windows Debug framework suite passed 19 assertions in 8 cases during the original integration. After the GLAD change, the installed binaries passed the two-window rendering, resize, minimize and restore, and shutdown checks. The `Hello3D` material changed on reload, retained its last working appearance after an intentional compile error, and recovered after shader repair. Its starting camera was moved during integration so the cubes are visible at launch. Both RHI examples launched and exited, with Vulkan render-pass and subpass validation errors also observed before the GLAD migration.
+
+High-DPI behavior and unsupported-context handling were not exercised on the validation machine. MSAA parity is deferred. Resource sharing between windows is a potential extension.
+
+The implementation landed as separate commits for context negotiation, 2D rendering, 3D rendering, and the `Hello3D` assets. The GLAD migration followed in commit `3c978bb`.
