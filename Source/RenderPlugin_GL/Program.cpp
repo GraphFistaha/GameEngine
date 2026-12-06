@@ -1,0 +1,156 @@
+﻿#include "Program.hpp"
+
+#include <algorithm>
+#include <utility>
+
+#include <GameFramework.hpp>
+
+namespace
+{
+using namespace GameFramework;
+
+struct TemporaryObject
+{
+  GLuint id;
+  PFNGLDELETESHADERPROC destroy;
+
+  ~TemporaryObject()
+  {
+    if (id)
+      destroy(id);
+  }
+};
+
+GLuint CompileShader(const GladGLContext & gl, GLenum stage, const std::filesystem::path & path,
+                     const std::string & source)
+{
+  TemporaryObject shader{gl.CreateShader(stage), gl.DeleteShader};
+  if (!shader.id)
+  {
+    Log(LogMessageType::Error, "Cannot create OpenGL shader ", path);
+    return 0;
+  }
+
+  const char * text = source.c_str();
+  gl.ShaderSource(shader.id, 1, &text, nullptr);
+  gl.CompileShader(shader.id);
+
+  GLint compiled = 0;
+  gl.GetShaderiv(shader.id, GL_COMPILE_STATUS, &compiled);
+  if (compiled)
+    return std::exchange(shader.id, 0);
+
+  GLint length = 0;
+  gl.GetShaderiv(shader.id, GL_INFO_LOG_LENGTH, &length);
+  std::string message(std::max(length, 1), '\0');
+  gl.GetShaderInfoLog(shader.id, static_cast<GLsizei>(message.size()), nullptr, message.data());
+  Log(LogMessageType::Error, "OpenGL compilation failed for ", path, ": ", message.c_str());
+  return 0;
+}
+} // namespace
+
+namespace RenderPluginGL
+{
+Program::Program(const GladGLContext & gl) noexcept
+  : m_gl(&gl)
+{
+}
+
+Program::Program(Program && other) noexcept
+  : m_gl(other.m_gl)
+  , m_id(std::exchange(other.m_id, 0))
+  , m_sources(std::move(other.m_sources))
+{
+}
+
+Program & Program::operator=(Program && other) noexcept
+{
+  if (this != &other)
+  {
+    Release();
+    m_gl = other.m_gl;
+    m_id = std::exchange(other.m_id, 0);
+    m_sources = std::move(other.m_sources);
+  }
+  return *this;
+}
+
+Program::~Program()
+{
+  Release();
+}
+
+void Program::AttachShader(GLenum stage, const std::filesystem::path & path,
+                           const std::string & source)
+{
+  m_sources.push_back({stage, path, source});
+}
+
+bool Program::Link()
+{
+  const auto sources = std::exchange(m_sources, {});
+  const auto & gl = *m_gl;
+  TemporaryObject candidate{gl.CreateProgram(), gl.DeleteProgram};
+  if (!candidate.id)
+  {
+    Log(LogMessageType::Error, "Cannot create OpenGL program");
+    return false;
+  }
+
+  std::vector<GLuint> shaders;
+  shaders.reserve(sources.size());
+  for (const auto & source : sources)
+  {
+    TemporaryObject shader{CompileShader(gl, source.stage, source.path, source.text),
+                           gl.DeleteShader};
+    if (!shader.id)
+      return false;
+    gl.AttachShader(candidate.id, shader.id);
+    shaders.push_back(shader.id);
+  }
+
+  gl.LinkProgram(candidate.id);
+  for (const auto shader : shaders)
+    gl.DetachShader(candidate.id, shader);
+
+  GLint linked = 0;
+  gl.GetProgramiv(candidate.id, GL_LINK_STATUS, &linked);
+  if (!linked)
+  {
+    GLint length = 0;
+    gl.GetProgramiv(candidate.id, GL_INFO_LOG_LENGTH, &length);
+    std::string message(std::max(length, 1), '\0');
+    gl.GetProgramInfoLog(candidate.id, static_cast<GLsizei>(message.size()), nullptr,
+                         message.data());
+    for (const auto & source : sources)
+      Log(LogMessageType::Error, "OpenGL program shader: ", source.path);
+    Log(LogMessageType::Error, "OpenGL link failed: ", message.c_str());
+    return false;
+  }
+
+  Release();
+  m_id = std::exchange(candidate.id, 0);
+  return true;
+}
+
+void Program::Bind() const noexcept
+{
+  m_gl->UseProgram(m_id);
+}
+
+GLint Program::UniformLocation(const char * name) const noexcept
+{
+  return m_gl->GetUniformLocation(m_id, name);
+}
+
+void Program::Abandon() noexcept
+{
+  m_id = 0;
+}
+
+void Program::Release() noexcept
+{
+  if (m_id)
+    m_gl->DeleteProgram(std::exchange(m_id, 0));
+}
+} // namespace RenderPluginGL

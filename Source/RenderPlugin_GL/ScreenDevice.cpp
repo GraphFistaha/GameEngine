@@ -120,12 +120,13 @@ ScreenDevice::ScreenDevice(IWindow & window)
 
 ScreenDevice::~ScreenDevice()
 {
-  if (m_context.MakeCurrent())
+  const bool contextCurrent = m_context.MakeCurrent();
+  if (contextCurrent)
   {
     m_gl.UseProgram(0);
-    m_programs.Release();
     m_gl.DeleteVertexArrays(1, &m_vao);
   }
+  m_programs.Release(contextCurrent);
 }
 
 Render::Scene2DUPtr ScreenDevice::AcquireScene2D()
@@ -200,9 +201,9 @@ void ScreenDevice::Refresh()
 void ScreenDevice::DrawBackground(const Render::Color3f & color)
 {
   const auto & program = m_programs.Get(Primitive::Background);
-  if (!program.id)
+  if (!program.program)
     return;
-  m_gl.UseProgram(program.id);
+  program.program->Bind();
   m_gl.Uniform3fv(program.color, 1, color.data());
   m_gl.DrawArrays(GL_TRIANGLES, 0, 3);
 }
@@ -212,9 +213,9 @@ void ScreenDevice::DrawRectangles()
   for (const auto & rect : m_rectangles)
   {
     const auto & program = m_programs.Get(Primitive::Rectangle, MaterialPath(rect.GetMaterial()));
-    if (!program.id)
+    if (!program.program)
       continue;
-    m_gl.UseProgram(program.id);
+    program.program->Bind();
     m_gl.Uniform4f(program.rect, rect.X(), rect.Y(), rect.Width(), rect.Height());
     m_gl.DrawArrays(GL_TRIANGLES, 0, 6);
   }
@@ -234,9 +235,9 @@ void ScreenDevice::DrawCubes()
   for (const auto & cube : m_cubes)
   {
     const auto & program = m_programs.Get(Primitive::Cube, MaterialPath(cube.GetMaterial()));
-    if (!program.id)
+    if (!program.program)
       continue;
-    m_gl.UseProgram(program.id);
+    program.program->Bind();
     m_gl.UniformMatrix4fv(program.model, 1, GL_FALSE, cube.GetTransform().m);
     m_gl.UniformMatrix4fv(program.view, 1, GL_FALSE, view.m);
     m_gl.UniformMatrix4fv(program.projection, 1, GL_FALSE, projection.m);

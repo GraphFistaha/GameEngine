@@ -4,6 +4,8 @@ find_package(glad CONFIG REQUIRED)
 
 add_library(${this_target} SHARED
   dllmain.cpp
+  Program.hpp
+  Program.cpp
   ProgramCache.hpp
   ProgramCache.cpp
   ScreenDevice.hpp

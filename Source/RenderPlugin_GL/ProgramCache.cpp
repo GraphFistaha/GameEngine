@@ -43,19 +43,6 @@ std::filesystem::path MaterialFragment(const std::filesystem::path & material)
   return variant;
 }
 
-/// @brief Deletes an intermediate shader or program if compilation fails.
-struct TemporaryObject
-{
-  GLuint id;
-  PFNGLDELETESHADERPROC destroy;
-
-  ~TemporaryObject()
-  {
-    if (id)
-      destroy(id);
-  }
-};
-
 std::optional<std::string> ReadShader(const std::filesystem::path & path)
 {
   auto file = GetFileManager().OpenReadBinary(path);
@@ -70,75 +57,6 @@ std::optional<std::string> ReadShader(const std::filesystem::path & path)
   return source;
 }
 
-GLuint Compile(const GladGLContext & gl, const std::filesystem::path & path,
-               const std::string & source, GLenum stage)
-{
-  TemporaryObject shader{gl.CreateShader(stage), gl.DeleteShader};
-  if (!shader.id)
-  {
-    Log(LogMessageType::Error, "Cannot create OpenGL shader ", path);
-    return 0;
-  }
-  const char * text = source.c_str();
-  gl.ShaderSource(shader.id, 1, &text, nullptr);
-  gl.CompileShader(shader.id);
-
-  GLint compiled = 0;
-  gl.GetShaderiv(shader.id, GL_COMPILE_STATUS, &compiled);
-  if (compiled)
-    return std::exchange(shader.id, 0);
-
-  GLint length = 0;
-  gl.GetShaderiv(shader.id, GL_INFO_LOG_LENGTH, &length);
-  std::string message(std::max(length, 1), '\0');
-  gl.GetShaderInfoLog(shader.id, static_cast<GLsizei>(message.size()), nullptr, message.data());
-  Log(LogMessageType::Error, "OpenGL compilation failed for ", path, ": ", message.c_str());
-  return 0;
-}
-
-Program Link(const GladGLContext & gl, const std::filesystem::path & vertexPath,
-             const std::string & vertexSource, const std::filesystem::path & fragmentPath,
-             const std::string & fragmentSource)
-{
-  TemporaryObject vertex{Compile(gl, vertexPath, vertexSource, GL_VERTEX_SHADER), gl.DeleteShader};
-  TemporaryObject fragment{Compile(gl, fragmentPath, fragmentSource, GL_FRAGMENT_SHADER),
-                           gl.DeleteShader};
-  if (!vertex.id || !fragment.id)
-    return {};
-
-  TemporaryObject program{gl.CreateProgram(), gl.DeleteProgram};
-  if (!program.id)
-  {
-    Log(LogMessageType::Error, "Cannot create OpenGL program for ", fragmentPath);
-    return {};
-  }
-  gl.AttachShader(program.id, vertex.id);
-  gl.AttachShader(program.id, fragment.id);
-  gl.LinkProgram(program.id);
-  gl.DetachShader(program.id, vertex.id);
-  gl.DetachShader(program.id, fragment.id);
-
-  GLint linked = 0;
-  gl.GetProgramiv(program.id, GL_LINK_STATUS, &linked);
-  if (linked)
-  {
-    const auto id = std::exchange(program.id, 0);
-    return {id,
-            gl.GetUniformLocation(id, "uColor"),
-            gl.GetUniformLocation(id, "uRect"),
-            gl.GetUniformLocation(id, "uModel"),
-            gl.GetUniformLocation(id, "uView"),
-            gl.GetUniformLocation(id, "uProjection")};
-  }
-
-  GLint length = 0;
-  gl.GetProgramiv(program.id, GL_INFO_LOG_LENGTH, &length);
-  std::string message(std::max(length, 1), '\0');
-  gl.GetProgramInfoLog(program.id, static_cast<GLsizei>(message.size()), nullptr, message.data());
-  Log(LogMessageType::Error, "OpenGL link failed for ", vertexPath, " and ", fragmentPath, ": ",
-      message.c_str());
-  return {};
-}
 } // namespace
 
 namespace RenderPluginGL
@@ -148,7 +66,7 @@ ProgramCache::ProgramCache(const GladGLContext & gl) noexcept
 {
 }
 
-const Program & ProgramCache::Get(Primitive primitive, const std::filesystem::path & material)
+const CachedProgram & ProgramCache::Get(Primitive primitive, const std::filesystem::path & material)
 {
   if (material.empty())
   {
@@ -159,13 +77,13 @@ const Program & ProgramCache::Get(Primitive primitive, const std::filesystem::pa
   auto & entry = m_materials[{primitive, material}];
   if (entry.dirty)
     Update(entry, primitive, MaterialFragment(material));
-  if (entry.program.id)
+  if (entry.program.program)
     return entry.program;
   return GetBuiltin(primitive, ShaderDirectory / "Fallback.frag");
 }
 
-const Program & ProgramCache::GetBuiltin(Primitive primitive,
-                                         const std::filesystem::path & fragment)
+const CachedProgram & ProgramCache::GetBuiltin(Primitive primitive,
+                                               const std::filesystem::path & fragment)
 {
   auto & entry = m_builtins[{primitive, fragment}];
   if (entry.dirty)
@@ -197,14 +115,18 @@ void ProgramCache::Update(Entry & entry, Primitive primitive,
     return;
   }
 
-  const auto replacement =
-    Link(m_gl, vertexPath, *entry.lastVertexSource, fragment, *entry.lastFragmentSource);
-  if (replacement.id)
-  {
-    if (entry.program.id)
-      m_gl.DeleteProgram(entry.program.id);
-    entry.program = replacement;
-  }
+  auto replacement = std::make_unique<Program>(m_gl);
+  replacement->AttachShader(GL_VERTEX_SHADER, vertexPath, *entry.lastVertexSource);
+  replacement->AttachShader(GL_FRAGMENT_SHADER, fragment, *entry.lastFragmentSource);
+  if (!replacement->Link())
+    return;
+
+  entry.program.color = replacement->UniformLocation("uColor");
+  entry.program.rect = replacement->UniformLocation("uRect");
+  entry.program.model = replacement->UniformLocation("uModel");
+  entry.program.view = replacement->UniformLocation("uView");
+  entry.program.projection = replacement->UniformLocation("uProjection");
+  entry.program.program = std::move(replacement);
 }
 
 void ProgramCache::Invalidate() noexcept
@@ -227,13 +149,16 @@ void ProgramCache::ProcessRefresh() noexcept
     entry.dirty = true;
 }
 
-void ProgramCache::Release() noexcept
+void ProgramCache::Release(bool contextCurrent) noexcept
 {
-  for (const auto & [key, entry] : m_builtins)
-    if (entry.program.id)
-      m_gl.DeleteProgram(entry.program.id);
-  for (const auto & [key, entry] : m_materials)
-    if (entry.program.id)
-      m_gl.DeleteProgram(entry.program.id);
+  if (!contextCurrent)
+  {
+    for (auto * entries : {&m_builtins, &m_materials})
+      for (auto & [key, entry] : *entries)
+        if (entry.program.program)
+          entry.program.program->Abandon();
+  }
+  m_builtins.clear();
+  m_materials.clear();
 }
 } // namespace RenderPluginGL

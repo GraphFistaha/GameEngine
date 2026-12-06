@@ -3,10 +3,11 @@
 #include <chrono>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 
-#include <glad/gl.h>
+#include "Program.hpp"
 
 namespace RenderPluginGL
 {
@@ -17,9 +18,9 @@ enum class Primitive
   Cube,
 };
 
-struct Program
+struct CachedProgram
 {
-  GLuint id = 0;
+  std::unique_ptr<Program> program;
   GLint color = -1;
   GLint rect = -1;
   GLint model = -1;
@@ -32,22 +33,22 @@ class ProgramCache
 {
 public:
   explicit ProgramCache(const GladGLContext & gl) noexcept;
-  const Program & Get(Primitive primitive, const std::filesystem::path & material = {});
+  const CachedProgram & Get(Primitive primitive, const std::filesystem::path & material = {});
   void Invalidate() noexcept;
   void ProcessRefresh() noexcept;
-  void Release() noexcept;
+  void Release(bool contextCurrent) noexcept;
 
 private:
   struct Entry
   {
-    Program program;
+    CachedProgram program;
     std::optional<std::string> lastVertexSource;
     std::optional<std::string> lastFragmentSource;
     std::filesystem::path lastFragmentPath;
     bool dirty = true;
   };
 
-  const Program & GetBuiltin(Primitive primitive, const std::filesystem::path & fragment);
+  const CachedProgram & GetBuiltin(Primitive primitive, const std::filesystem::path & fragment);
   void Update(Entry & entry, Primitive primitive, const std::filesystem::path & fragment);
 
   const GladGLContext & m_gl;
