@@ -1,9 +1,10 @@
 ﻿#pragma once
 
 #include <array>
+#include <unordered_map>
 
-#include <RenderPlugin_GL/Textures/TextureKeys.hpp>
-#include <RenderPlugin_GL/Textures/TexturePaletteGL.hpp>
+#include <glad/gl.h>
+#include <Render/Internal/TexturePalette.hpp>
 
 namespace RenderPluginGL
 {
@@ -26,9 +27,6 @@ public:
   /// @brief Uploads a square image under the UUID and returns its packed ID.
   virtual std::optional<TextureId> UploadTexture(const GameFramework::Uuid & asset,
                                                  TextureData data) override;
-  /// @brief Uploads a square image under its virtual path and returns its packed ID.
-  virtual std::optional<TextureId> UploadTexture(const std::filesystem::path & path,
-                                                 TextureData data) override;
   /// @brief Looks up a packed bucket and layer ID for the asset.
   virtual std::optional<TextureId> GetTextureId(const GameFramework::Uuid & asset) const override;
 
@@ -46,7 +44,7 @@ private:
   };
 
   /// @brief Uploads one layer, replacing its bucket only after successful growth.
-  std::optional<TextureId> Upload(TextureData data);
+  std::optional<TextureId> UploadLayer(TextureData data) noexcept;
   /// @brief Copies published layers at matching indices using GL 3.3 framebuffer blits.
   bool CopyLayers(const Bucket & source, GLuint destination, GLsizei side) const noexcept;
   /// @brief Allocates replacement storage and populates it before publishing the name.
@@ -58,6 +56,6 @@ private:
   unsigned m_textureUnits;
   GLsizei m_maxLayers;
   std::array<Bucket, BucketCount> m_buckets{};
-  TextureKeys m_keys;
+  std::unordered_map<GameFramework::Uuid, TextureId> m_ids;
 };
 } // namespace RenderPluginGL

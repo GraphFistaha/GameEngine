@@ -1,9 +1,10 @@
 ﻿#pragma once
 
-#include <map>
 
-#include <RenderPlugin_GL/Textures/TextureKeys.hpp>
-#include <RenderPlugin_GL/Textures/TexturePaletteGL.hpp>
+#include <unordered_map>
+
+#include <glad/gl.h>
+#include <Render/Internal/TexturePalette.hpp>
 
 namespace RenderPluginGL
 {
@@ -28,20 +29,23 @@ public:
   /// @brief Uploads RGBA8 pixels under the given UUID.
   virtual std::optional<TextureId> UploadTexture(const GameFramework::Uuid & asset,
                                                  TextureData data) override;
-  /// @brief Uploads RGBA8 pixels under the given virtual path.
-  virtual std::optional<TextureId> UploadTexture(const std::filesystem::path & path,
-                                                 TextureData data) override;
   /// @brief Looks up a previously uploaded texture's resident handle.
   virtual std::optional<TextureId> GetTextureId(const GameFramework::Uuid & asset) const override;
 
 private:
-  /// @brief Creates a texture and makes its handle resident before publishing it.
-  std::optional<TextureId> Upload(TextureData data);
+  /// @brief Stores a texture name and its resident shader handle.
+  struct TextureObject
+  {
+    GLuint name = 0;
+    TextureId handle = 0;
+  };
+
+  /// @brief Creates, uploads, and makes a texture resident on the current context.
+  bool Upload(TextureData data, TextureObject & texture) noexcept;
 
   const GladGLContext & m_gl;
   const bool & m_contextAlive;
   unsigned m_maxSize;
-  TextureKeys m_keys;
-  std::map<TextureId, GLuint> m_textures;
+  std::unordered_map<GameFramework::Uuid, TextureObject> m_textures;
 };
 } // namespace RenderPluginGL

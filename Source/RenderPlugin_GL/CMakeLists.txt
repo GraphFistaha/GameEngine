@@ -26,10 +26,8 @@ target_sources(${this_target} PRIVATE
   Textures/ArrayTexturePalette.cpp
   Textures/BindlessTexturePalette.hpp
   Textures/BindlessTexturePalette.cpp
-  Textures/TextureKeys.hpp
-  Textures/TextureKeys.cpp
-  Textures/TexturePaletteGL.hpp
-  Textures/TexturePaletteGL.cpp
+  Textures/TextureAllocator.hpp
+  Textures/TextureAllocator.cpp
   Textures/TextureUploadState.hpp
   Textures/TextureUploadState.cpp
   ScreenDevice.hpp

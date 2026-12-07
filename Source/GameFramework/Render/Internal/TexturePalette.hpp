@@ -3,7 +3,6 @@
 #include <GameFramework_def.h>
 
 #include <cstdint>
-#include <filesystem>
 #include <optional>
 #include <span>
 
@@ -25,6 +24,9 @@ public:
     unsigned width;
     unsigned height;
     std::span<const unsigned char> rgba;
+
+    /// @brief Checks whether the view contains one RGBA8 pixel per texel.
+    GAME_FRAMEWORK_API bool HasValidPixels() const noexcept;
   };
 
   /// @brief Identifies the pipeline resource and an optional texture to select.
@@ -41,9 +43,6 @@ public:
   virtual bool BindToPipeline(RenderPipeline & pipeline, const Binding & binding) const = 0;
   /// @brief Uploads a new asset or returns its existing palette-local ID.
   virtual std::optional<TextureId> UploadTexture(const Uuid & asset, TextureData data) = 0;
-  /// @brief Uploads by virtual path, sharing the UUID key when registered.
-  virtual std::optional<TextureId> UploadTexture(const std::filesystem::path & path,
-                                                 TextureData data) = 0;
   /// @brief Returns the ID of an uploaded asset. Zero is a valid ID.
   virtual std::optional<TextureId> GetTextureId(const Uuid & asset) const = 0;
 };

@@ -3,7 +3,8 @@
 #include <algorithm>
 #include <bit>
 
-#include <RenderPlugin_GL/Program.hpp>
+#include <RenderPlugin_GL/Render3D/CubePipeline.hpp>
+#include <RenderPlugin_GL/Textures/TextureAllocator.hpp>
 #include <RenderPlugin_GL/Textures/TextureUploadState.hpp>
 
 namespace RenderPluginGL
@@ -33,7 +34,8 @@ ArrayTexturePalette::~ArrayTexturePalette()
 bool ArrayTexturePalette::BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
                                          const Binding & binding) const
 {
-  const auto * program = GetPaletteProgram(pipeline, m_gl);
+  const auto * cube = dynamic_cast<const CubePipeline *>(&pipeline);
+  const auto * program = cube ? cube->GetLinkedProgram(m_gl) : nullptr;
   if (!program || !binding.sampler || m_textureUnits < BucketCount ||
       binding.firstSlot > m_textureUnits - BucketCount)
     return false;
@@ -62,27 +64,35 @@ bool ArrayTexturePalette::BindToPipeline(GameFramework::Render::RenderPipeline &
 std::optional<ArrayTexturePalette::TextureId> ArrayTexturePalette::UploadTexture(
   const GameFramework::Uuid & asset, TextureData data)
 {
-  return m_keys.Store(asset, [&] { return Upload(data); });
-}
+  if (asset.IsNull())
+    return std::nullopt;
+  if (const auto id = GetTextureId(asset))
+    return id;
+  if (data.width != data.height || data.width < MinSide || data.width > m_maxSize ||
+      !std::has_single_bit(data.width) || !data.HasValidPixels() || m_gl.GetError() != GL_NO_ERROR)
+    return std::nullopt;
 
-std::optional<ArrayTexturePalette::TextureId> ArrayTexturePalette::UploadTexture(
-  const std::filesystem::path & path, TextureData data)
-{
-  return m_keys.Store(path, [&] { return Upload(data); });
+  const auto entry = m_ids.try_emplace(asset).first;
+  const auto id = UploadLayer(data);
+  if (id)
+    entry->second = *id;
+  else
+    m_ids.erase(entry);
+  return id;
 }
 
 std::optional<ArrayTexturePalette::TextureId> ArrayTexturePalette::GetTextureId(
   const GameFramework::Uuid & asset) const
 {
-  return m_keys.Get(asset);
+  const auto entry = m_ids.find(asset);
+  if (entry == m_ids.end())
+    return std::nullopt;
+  return entry->second;
 }
 
-std::optional<ArrayTexturePalette::TextureId> ArrayTexturePalette::Upload(TextureData data)
+std::optional<ArrayTexturePalette::TextureId> ArrayTexturePalette::UploadLayer(
+  TextureData data) noexcept
 {
-  if (data.width != data.height || data.width < MinSide || !std::has_single_bit(data.width) ||
-      !IsValidTexture(data, m_maxSize) || m_gl.GetError() != GL_NO_ERROR)
-    return std::nullopt;
-
   const auto index = std::countr_zero(data.width) - std::countr_zero(MinSide);
   auto & bucket = m_buckets[index];
   if (bucket.layers == bucket.capacity)
@@ -114,19 +124,17 @@ std::optional<ArrayTexturePalette::TextureId> ArrayTexturePalette::Upload(Textur
 GLuint ArrayTexturePalette::Grow(const Bucket & bucket, GLsizei capacity,
                                  TextureData data) const noexcept
 {
-  const TextureUploadState state(m_gl, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_BINDING_2D_ARRAY);
   GLuint texture = 0;
   m_gl.GenTextures(1, &texture);
-  if (!texture)
-    return 0;
-  m_gl.BindTexture(GL_TEXTURE_2D_ARRAY, texture);
-  SetPaletteTextureParameters(m_gl, GL_TEXTURE_2D_ARRAY);
-  m_gl.TexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, data.width, data.height, capacity, 0, GL_RGBA,
-                  GL_UNSIGNED_BYTE, nullptr);
-
-  if (m_gl.GetError() == GL_NO_ERROR &&
+  const TextureParams params{.target = GL_TEXTURE_2D_ARRAY,
+                             .width = static_cast<GLsizei>(data.width),
+                             .height = static_cast<GLsizei>(data.height),
+                             .layers = capacity};
+  if (AllocTexture(m_gl, texture, params) &&
       (bucket.layers == 0 || CopyLayers(bucket, texture, data.width)))
   {
+    const TextureUploadState state(m_gl, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_BINDING_2D_ARRAY);
+    m_gl.BindTexture(GL_TEXTURE_2D_ARRAY, texture);
     m_gl.TexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, bucket.layers, data.width, data.height, 1,
                        GL_RGBA, GL_UNSIGNED_BYTE, data.rgba.data());
     if (m_gl.GetError() == GL_NO_ERROR)

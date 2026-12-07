@@ -1,6 +1,11 @@
 ﻿#include "Scene3D.hpp"
 
+#include <cstdlib>
+#include <string_view>
+
 #include <RenderPlugin_GL/Render3D/Scene3DSubmission.hpp>
+#include <RenderPlugin_GL/Textures/ArrayTexturePalette.hpp>
+#include <RenderPlugin_GL/Textures/BindlessTexturePalette.hpp>
 
 namespace RenderPluginGL
 {
@@ -8,9 +13,15 @@ using namespace GameFramework;
 
 Scene3D::Scene3D(const GladGLContext & gl)
   : m_gl(gl)
-  , m_texturePalette(CreateTexturePalette(gl, m_contextAlive))
   , m_defaultPipeline(gl)
 {
+  const auto * mode = std::getenv("GAMEENGINE_GL_TEXTURE_PALETTE");
+  const bool forceArray = mode && std::string_view(mode) == "array";
+  m_bindless = !forceArray && BindlessTexturePalette::IsSupported(gl);
+  if (m_bindless)
+    m_texturePalette = std::make_unique<BindlessTexturePalette>(gl, m_contextAlive);
+  else
+    m_texturePalette = std::make_unique<ArrayTexturePalette>(gl, m_contextAlive);
 }
 
 Render::Scene3DUPtr Scene3D::Acquire()
@@ -40,8 +51,8 @@ void Scene3D::Draw()
     if (const auto * material = cube.GetMaterial())
     {
       const auto & path = material->GetPath();
-      auto pipeline = m_materialPipelines.try_emplace(
-        path, m_gl, path, m_texturePalette.palette.get(), m_texturePalette.bindless).first;
+      auto pipeline =
+        m_materialPipelines.try_emplace(path, m_gl, path, m_texturePalette.get(), m_bindless).first;
       if (pipeline->second.Draw(cube, view, projection))
         continue;
     }

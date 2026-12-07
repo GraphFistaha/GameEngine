@@ -92,20 +92,19 @@ bool CubePipeline::BindTexture()
   if (!m_textureId)
   {
     const auto * asset = GetAssetsRegistry().GetAsset(m_texturePath);
-    if (asset)
-      m_textureId = m_palette->GetTextureId(asset->GetUUID());
+    if (!asset)
+      return false;
+    const auto id = asset->GetUUID();
+    m_textureId = m_palette->GetTextureId(id);
     if (!m_textureId)
     {
-      auto * textureCache = GetAssetCacheRegistry().Get<Assets::TextureAssetCache>();
-      const auto image = asset && textureCache
-                           ? textureCache->Load<Assets::TextureAsset>(asset)
-                           : Assets::TextureAsset::Read(m_texturePath);
+      auto * cache = GetAssetCacheRegistry().Get<Assets::TextureAssetCache>();
+      const auto image = cache ? cache->Load<Assets::TextureAsset>(asset) : nullptr;
       if (!image)
         return false;
       const Render::TexturePalette::TextureData data{image->Width(), image->Height(),
                                                     image->Pixels()};
-      m_textureId = asset ? m_palette->UploadTexture(asset->GetUUID(), data)
-                          : m_palette->UploadTexture(m_texturePath, data);
+      m_textureId = m_palette->UploadTexture(id, data);
     }
   }
   if (!m_textureId || !m_palette->BindToPipeline(*this, {"uPalette", 0, m_textureId}))
