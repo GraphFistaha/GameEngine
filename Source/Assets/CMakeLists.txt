@@ -1,7 +1,12 @@
 ﻿find_package(stb CONFIG REQUIRED)
 
-add_library(Assets SHARED TextureAsset.hpp TextureAsset.cpp
-                         TextureAssetCache.hpp TextureAssetCache.cpp)
+add_library(Assets SHARED)
+target_sources(Assets PRIVATE
+  TextureAsset.hpp
+  TextureAsset.cpp
+  TextureAssetCache.hpp
+  TextureAssetCache.cpp
+)
 include(GenerateExportHeader)
 generate_export_header(Assets)
 target_include_directories(Assets PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/.." "${CMAKE_CURRENT_BINARY_DIR}")

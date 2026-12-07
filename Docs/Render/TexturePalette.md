@@ -6,7 +6,7 @@ The shared [TexturePalette](../../Source/GameFramework/Render/Internal/TexturePa
 
 ## OpenGL
 
-Each GL 3D scene owns a palette. A linked GL program supplies the pipeline binding endpoint. Context teardown releases the palette with the context current. If the context cannot be activated, the device skips GL calls and the window destroys the context.
+Each GL 3D scene owns a palette. The cube pipeline supplies its linked GL program for texture binding. Context teardown releases the palette with the context current. If the context cannot be activated, the device skips GL calls and the window destroys the context.
 
 - **Bindless** is selected when the extension and the required entry points are available. It accepts dimensions up to the device's `GL_MAX_TEXTURE_SIZE` in each direction and returns the native resident 64-bit handle. A pipeline declares `layout(bindless_sampler) uniform sampler2D` with `GL_ARB_bindless_texture` enabled. The palette assigns the handle to that uniform. Teardown waits for outstanding draws before releasing residency.
 - **Array** uses eight square buckets with sides of 32, 64, 128, 256, 512, 1024, 2048, and 4096 pixels, subject to device limits. A pipeline declares an eight-element `sampler2DArray` uniform and supplies one `uint` texture ID per draw. The low three bits select the bucket and the remaining bits select the layer. The shader uses constant-index sampler references in a switch to work on GLSL 3.3. The binding reserves eight consecutive fragment texture units.

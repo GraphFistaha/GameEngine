@@ -1,7 +1,7 @@
 ﻿#include "BindlessTexturePalette.hpp"
 
-#include "../Program.hpp"
-#include "TextureUploadState.hpp"
+#include <RenderPlugin_GL/Program.hpp>
+#include <RenderPlugin_GL/Textures/TextureUploadState.hpp>
 
 namespace RenderPluginGL
 {

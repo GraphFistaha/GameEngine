@@ -4,7 +4,7 @@
 
 #include <Render/Primitive2d/Rect2d.hpp>
 
-#include "../Program.hpp"
+#include <RenderPlugin_GL/Program.hpp>
 
 namespace RenderPluginGL
 {

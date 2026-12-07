@@ -17,6 +17,26 @@ TextureAsset::TextureAsset(unsigned width, unsigned height, PixelBuffer pixels) 
 {
 }
 
+bool TextureAsset::IsReadyToUse() const noexcept
+{
+  return static_cast<bool>(m_pixels);
+}
+
+unsigned TextureAsset::Width() const noexcept
+{
+  return m_width;
+}
+
+unsigned TextureAsset::Height() const noexcept
+{
+  return m_height;
+}
+
+std::span<const unsigned char> TextureAsset::Pixels() const noexcept
+{
+  return {m_pixels.get(), static_cast<size_t>(m_width) * m_height * 4};
+}
+
 std::shared_ptr<TextureAsset> TextureAsset::Read(const std::filesystem::path & path)
 {
   return Decode(ReadEncoded(path));

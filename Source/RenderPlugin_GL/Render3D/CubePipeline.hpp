@@ -1,14 +1,14 @@
 ﻿#pragma once
 
+#include <Render/Internal/RenderPipeline.hpp>
 #include <Render/Internal/TexturePalette.hpp>
 #include <Render/Primitive3d/Cube.hpp>
-
-#include "../Program.hpp"
+#include <RenderPlugin_GL/Program.hpp>
 
 namespace RenderPluginGL
 {
 /// @brief Draws depth-tested cubes with one material program.
-class CubePipeline final
+class CubePipeline final : public GameFramework::Render::RenderPipeline
 {
 public:
   /// @brief Allocates the pipeline's VAO on the current GL context.
@@ -16,7 +16,7 @@ public:
                         GameFramework::Render::TexturePalette * palette = nullptr,
                         bool bindless = false);
   /// @brief Deletes the VAO and program while the owning GL context is current.
-  ~CubePipeline();
+  virtual ~CubePipeline() override;
   /// @brief Draws a cube or returns false when no program is available.
   bool Draw(const GameFramework::Render::Cube & cube, const GameFramework::Mat4f & view,
             const GameFramework::Mat4f & projection);
@@ -25,6 +25,9 @@ public:
   void Invalidate();
   /// @brief Drops the GL handles when the owning context is unavailable.
   void Abandon() noexcept;
+
+  /// @brief Returns the linked program if it belongs to the supplied context.
+  const Program * GetLinkedProgram(const GladGLContext & gl) const noexcept;
 
 private:
   /// @brief Loads and links the pipeline shaders and refreshes the uniform locations.

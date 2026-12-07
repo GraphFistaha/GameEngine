@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include <GameFramework_def.h>
+
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -34,7 +36,7 @@ public:
   };
 
   /// @brief Releases palette resources according to the renderer's context lifetime.
-  virtual ~TexturePalette() = default;
+  virtual GAME_FRAMEWORK_API ~TexturePalette();
   /// @brief Binds the palette to a compatible pipeline and reports binding failure.
   virtual bool BindToPipeline(RenderPipeline & pipeline, const Binding & binding) const = 0;
   /// @brief Uploads a new asset or returns its existing palette-local ID.

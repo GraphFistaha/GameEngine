@@ -2,7 +2,9 @@
 
 find_package(glad CONFIG REQUIRED)
 
-add_library(${this_target} SHARED
+add_library(${this_target} SHARED)
+
+target_sources(${this_target} PRIVATE
   dllmain.cpp
   Program.hpp
   Program.cpp
@@ -25,6 +27,7 @@ add_library(${this_target} SHARED
   Textures/BindlessTexturePalette.hpp
   Textures/BindlessTexturePalette.cpp
   Textures/TextureKeys.hpp
+  Textures/TextureKeys.cpp
   Textures/TexturePaletteGL.hpp
   Textures/TexturePaletteGL.cpp
   Textures/TextureUploadState.hpp
@@ -33,6 +36,7 @@ add_library(${this_target} SHARED
   ScreenDevice.cpp
 )
 
+target_include_directories(${this_target} PRIVATE "${SOURCE_DIR}")
 target_link_libraries(${this_target} PRIVATE GameFramework Assets glad::glad)
 target_compile_definitions(${this_target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 

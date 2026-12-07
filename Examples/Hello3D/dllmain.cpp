@@ -6,7 +6,7 @@
 
 #include <GameFramework.hpp>
 
-#include "FPSCamera.hpp"
+#include <FPSCamera.hpp>
 
 using namespace GameFramework;
 

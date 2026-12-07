@@ -30,6 +30,11 @@ CubePipeline::~CubePipeline()
     m_gl.DeleteVertexArrays(1, &m_vao);
 }
 
+const Program * CubePipeline::GetLinkedProgram(const GladGLContext & gl) const noexcept
+{
+  return &m_gl == &gl && m_program ? &m_program : nullptr;
+}
+
 void CubePipeline::Abandon() noexcept
 {
   m_program.Abandon();
@@ -103,7 +108,7 @@ bool CubePipeline::BindTexture()
                           : m_palette->UploadTexture(m_texturePath, data);
     }
   }
-  if (!m_textureId || !m_palette->BindToPipeline(m_program, {"uPalette", 0, m_textureId}))
+  if (!m_textureId || !m_palette->BindToPipeline(*this, {"uPalette", 0, m_textureId}))
     return false;
   if (!m_bindless)
     m_gl.Uniform1ui(m_textureUniform, static_cast<GLuint>(*m_textureId));

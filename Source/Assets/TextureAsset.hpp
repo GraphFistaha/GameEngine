@@ -17,16 +17,13 @@ public:
   /// @brief Reads and decodes the virtual file, returning an empty pointer on decode failure.
   static std::shared_ptr<TextureAsset> Read(const std::filesystem::path & path);
   /// @brief Reports whether pixel data is available.
-  bool IsReadyToUse() const noexcept override { return static_cast<bool>(m_pixels); }
+  virtual bool IsReadyToUse() const noexcept override;
   /// @brief Returns the image width in pixels.
-  unsigned Width() const noexcept { return m_width; }
+  unsigned Width() const noexcept;
   /// @brief Returns the image height in pixels.
-  unsigned Height() const noexcept { return m_height; }
+  unsigned Height() const noexcept;
   /// @brief Returns tightly packed RGBA8 rows in the source image's top-to-bottom order.
-  std::span<const unsigned char> Pixels() const noexcept
-  {
-    return {m_pixels.get(), static_cast<size_t>(m_width) * m_height * 4};
-  }
+  std::span<const unsigned char> Pixels() const noexcept;
 
 private:
   friend class TextureAssetCache;

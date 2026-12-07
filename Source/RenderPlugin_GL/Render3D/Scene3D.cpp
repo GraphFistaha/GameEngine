@@ -1,6 +1,6 @@
 ﻿#include "Scene3D.hpp"
 
-#include "Scene3DSubmission.hpp"
+#include <RenderPlugin_GL/Render3D/Scene3DSubmission.hpp>
 
 namespace RenderPluginGL
 {

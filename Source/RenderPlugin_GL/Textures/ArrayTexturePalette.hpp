@@ -2,8 +2,8 @@
 
 #include <array>
 
-#include "TextureKeys.hpp"
-#include "TexturePaletteGL.hpp"
+#include <RenderPlugin_GL/Textures/TextureKeys.hpp>
+#include <RenderPlugin_GL/Textures/TexturePaletteGL.hpp>
 
 namespace RenderPluginGL
 {
@@ -14,23 +14,23 @@ public:
   /// @brief Captures array limits from the current context without allocating texture storage.
   ArrayTexturePalette(const GladGLContext & gl, const bool & contextAlive);
   /// @brief Deletes bucket textures while the owning GL context is current.
-  ~ArrayTexturePalette() override;
+  virtual ~ArrayTexturePalette() override;
   /// @brief Prevents duplicate ownership of array textures.
   ArrayTexturePalette(const ArrayTexturePalette &) = delete;
   /// @brief Prevents duplicate ownership of array textures.
   ArrayTexturePalette & operator=(const ArrayTexturePalette &) = delete;
 
   /// @brief Binds the eight bucket textures to consecutive sampler slots.
-  bool BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
-                      const Binding & binding) const override;
+  virtual bool BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
+                              const Binding & binding) const override;
   /// @brief Uploads a square image under the UUID and returns its packed ID.
-  std::optional<TextureId> UploadTexture(const GameFramework::Uuid & asset,
-                                         TextureData data) override;
+  virtual std::optional<TextureId> UploadTexture(const GameFramework::Uuid & asset,
+                                                 TextureData data) override;
   /// @brief Uploads a square image under its virtual path and returns its packed ID.
-  std::optional<TextureId> UploadTexture(const std::filesystem::path & path,
-                                         TextureData data) override;
+  virtual std::optional<TextureId> UploadTexture(const std::filesystem::path & path,
+                                                 TextureData data) override;
   /// @brief Looks up a packed bucket and layer ID for the asset.
-  std::optional<TextureId> GetTextureId(const GameFramework::Uuid & asset) const override;
+  virtual std::optional<TextureId> GetTextureId(const GameFramework::Uuid & asset) const override;
 
 private:
   static constexpr unsigned MinSide = 32;

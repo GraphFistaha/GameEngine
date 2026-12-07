@@ -6,8 +6,8 @@
 
 #include <Render/Scene3d.hpp>
 
-#include "CubePipeline.hpp"
-#include "../Textures/TexturePaletteGL.hpp"
+#include <RenderPlugin_GL/Render3D/CubePipeline.hpp>
+#include <RenderPlugin_GL/Textures/TexturePaletteGL.hpp>
 
 namespace RenderPluginGL
 {

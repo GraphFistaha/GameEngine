@@ -3,9 +3,9 @@
 #include <cstdlib>
 #include <string_view>
 
-#include "../Program.hpp"
-#include "ArrayTexturePalette.hpp"
-#include "BindlessTexturePalette.hpp"
+#include <RenderPlugin_GL/Render3D/CubePipeline.hpp>
+#include <RenderPlugin_GL/Textures/ArrayTexturePalette.hpp>
+#include <RenderPlugin_GL/Textures/BindlessTexturePalette.hpp>
 
 namespace RenderPluginGL
 {
@@ -21,8 +21,8 @@ TexturePaletteSelection CreateTexturePalette(const GladGLContext & gl, const boo
 const Program * GetPaletteProgram(GameFramework::Render::RenderPipeline & pipeline,
                                   const GladGLContext & gl) noexcept
 {
-  const auto * program = dynamic_cast<const Program *>(&pipeline);
-  return program && *program && &program->Context() == &gl ? program : nullptr;
+  const auto * cube = dynamic_cast<const CubePipeline *>(&pipeline);
+  return cube ? cube->GetLinkedProgram(gl) : nullptr;
 }
 
 bool IsValidTexture(GameFramework::Render::TexturePalette::TextureData data,

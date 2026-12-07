@@ -1,6 +1,6 @@
 ﻿#include "Scene2D.hpp"
 
-#include "Scene2DSubmission.hpp"
+#include <RenderPlugin_GL/Render2D/Scene2DSubmission.hpp>
 
 namespace RenderPluginGL
 {

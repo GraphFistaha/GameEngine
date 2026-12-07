@@ -5,8 +5,7 @@
 #include <unordered_map>
 
 #include <Assets/AssetCache.hpp>
-
-#include "TextureAsset.hpp"
+#include <Assets/TextureAsset.hpp>
 
 namespace Assets
 {
@@ -18,10 +17,10 @@ public:
 
 private:
   /// @brief Reads bytes on the asset thread and schedules or waits for a UUID-keyed decode.
-  std::shared_ptr<GameFramework::IAssetData> LoadBase(const GameFramework::Asset * asset,
-                                                      bool async) override;
+  virtual std::shared_ptr<GameFramework::IAssetData> LoadBase(const GameFramework::Asset * asset,
+                                                              bool async) override;
   /// @brief Returns a published image without waiting for a decode in progress.
-  std::shared_ptr<GameFramework::IAssetData> GetBase(
+  virtual std::shared_ptr<GameFramework::IAssetData> GetBase(
     const GameFramework::Asset * asset) const noexcept override;
 
   using LoadResult = std::shared_future<std::shared_ptr<TextureAsset>>;
