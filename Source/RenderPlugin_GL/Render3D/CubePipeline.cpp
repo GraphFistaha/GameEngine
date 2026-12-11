@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include <Assets/MaterialAssetCache.hpp>
 #include <Assets/TextureAssetCache.hpp>
 #include <GameFramework.hpp>
 
@@ -18,7 +19,7 @@ CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path mater
   , m_palette(palette)
   , m_bindless(bindless)
 {
-  InitShaders();
+  InitShaders(false);
   m_gl.GenVertexArrays(1, &m_vao);
   if (!m_vao)
     throw std::runtime_error("Cannot create OpenGL VAO for CubePipeline");
@@ -43,16 +44,21 @@ void CubePipeline::Abandon() noexcept
 
 void CubePipeline::Invalidate()
 {
-  InitShaders();
+  InitShaders(true);
 }
 
-void CubePipeline::InitShaders()
+void CubePipeline::InitShaders(bool reloadMaterial)
 {
   std::filesystem::path fragment = "RenderPluginGLData/Shaders/Fallback.frag";
   std::optional<Assets::MaterialAsset::Texture> texture;
   if (!m_materialPath.empty())
   {
-    const auto material = Assets::MaterialAsset::Read(m_materialPath);
+    const auto * asset = GetAssetsRegistry().GetAsset(m_materialPath);
+    auto * cache = GetAssetCacheRegistry().Get<Assets::MaterialAssetCache>();
+    if (!cache)
+      return;
+    const auto material =
+      reloadMaterial ? cache->Reload(asset) : cache->Load<Assets::MaterialAsset>(asset, false);
     if (!material)
       return;
     fragment = material->GetFragmentShader();

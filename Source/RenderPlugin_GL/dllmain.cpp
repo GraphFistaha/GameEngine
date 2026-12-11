@@ -1,4 +1,5 @@
-﻿#include <Assets/TextureAssetCache.hpp>
+﻿#include <Assets/MaterialAssetCache.hpp>
+#include <Assets/TextureAssetCache.hpp>
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <RenderPlugin_GL/ScreenDevice.hpp>
 
@@ -8,10 +9,10 @@ class GLPlugin final : public GameFramework::RenderPlugin,
                        public GameFramework::IOpenGLContextRequirements
 {
 public:
-  /// @brief Registers the decoded texture cache before any screen devices are created.
+  /// @brief Registers the material and decoded texture caches before any screen devices are created.
   GLPlugin();
 
-  /// @brief Waits for owned texture loads after the renderer's devices are destroyed.
+  /// @brief Releases owned asset caches after the renderer's devices are destroyed.
   virtual ~GLPlugin() override;
 
   /// @brief Requests the OpenGL profile used by screen devices.
@@ -28,6 +29,7 @@ public:
   virtual void Tick() override;
 
 private:
+  bool m_ownsMaterialCache = false;
   bool m_ownsTextureCache = false;
 };
 
@@ -39,12 +41,29 @@ GLPlugin::GLPlugin()
     caches.ConstructCache<Assets::TextureAssetCache>();
     m_ownsTextureCache = true;
   }
+  try
+  {
+    if (!caches.Get<Assets::MaterialAssetCache>())
+    {
+      caches.ConstructCache<Assets::MaterialAssetCache>();
+      m_ownsMaterialCache = true;
+    }
+  }
+  catch (...)
+  {
+    if (m_ownsTextureCache)
+      caches.DestroyCache<Assets::TextureAssetCache>();
+    throw;
+  }
 }
 
 GLPlugin::~GLPlugin()
 {
+  auto & caches = GameFramework::GetAssetCacheRegistry();
+  if (m_ownsMaterialCache)
+    caches.DestroyCache<Assets::MaterialAssetCache>();
   if (m_ownsTextureCache)
-    GameFramework::GetAssetCacheRegistry().DestroyCache<Assets::TextureAssetCache>();
+    caches.DestroyCache<Assets::TextureAssetCache>();
 }
 
 GameFramework::OpenGLContextRequirements GLPlugin::GetOpenGLContextRequirements() const noexcept

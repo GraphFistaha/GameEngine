@@ -30,8 +30,8 @@ public:
   const Program * GetLinkedProgram(const GladGLContext & gl) const noexcept;
 
 private:
-  /// @brief Loads and links the pipeline shaders and refreshes the uniform locations.
-  void InitShaders();
+  /// @brief Links pipeline shaders, optionally refreshing the material cache from disk.
+  void InitShaders(bool reloadMaterial);
 
   /// @brief Loads and binds the material texture on the current context when ready.
   bool BindTexture();

@@ -16,7 +16,7 @@ Both backends use one mip level. Materials default to linear filtering and clamp
 
 ## Material files
 
-Materials are UTF-8 JSON files with the `.mat.json` suffix. The OpenGL renderer reads them through the shared Assets module. Convert each older material by putting its shader path in `fragmentShader` and its optional texture path in `texture.path`. Update asset paths in the manifest and preserve their UUIDs.
+Materials are UTF-8 JSON files with the `.mat.json` suffix. The OpenGL renderer uses the shared Assets module?s material cache. The cache reads JSON synchronously on the virtual file-system thread and shares parsed materials by UUID across outputs. Pipeline invalidation reads the current file again. Convert each older material by putting its shader path in `fragmentShader` and its optional texture path in `texture.path`. Update asset paths in the manifest and preserve their UUIDs.
 
 ```json
 {

@@ -5,6 +5,8 @@ add_library(Assets SHARED)
 target_sources(Assets PRIVATE
   MaterialAsset.hpp
   MaterialAsset.cpp
+  MaterialAssetCache.hpp
+  MaterialAssetCache.cpp
   TextureAsset.hpp
   TextureAsset.cpp
   TextureAssetCache.hpp
