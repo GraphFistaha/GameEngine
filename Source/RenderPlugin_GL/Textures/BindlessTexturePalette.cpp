@@ -7,7 +7,8 @@
 namespace RenderPluginGL
 {
 BindlessTexturePalette::BindlessTexturePalette(const GladGLContext & gl, const bool & contextAlive)
-  : m_gl(gl)
+  : TexturePaletteGL(gl, contextAlive)
+  , m_gl(gl)
   , m_contextAlive(contextAlive)
 {
   GLint size = 0;
@@ -22,6 +23,8 @@ BindlessTexturePalette::~BindlessTexturePalette()
   m_gl.Finish();
   for (const auto & [asset, texture] : m_textures)
   {
+    for (const auto & [sampler, handle] : texture.sampledHandles)
+      m_gl.MakeTextureHandleNonResidentARB(handle);
     m_gl.MakeTextureHandleNonResidentARB(texture.handle);
     m_gl.DeleteTextures(1, &texture.name);
   }
@@ -29,7 +32,8 @@ BindlessTexturePalette::~BindlessTexturePalette()
 
 bool BindlessTexturePalette::IsSupported(const GladGLContext & gl) noexcept
 {
-  return gl.ARB_bindless_texture && gl.GetTextureHandleARB && gl.MakeTextureHandleResidentARB &&
+  return gl.ARB_bindless_texture && gl.GetTextureHandleARB && gl.GetTextureSamplerHandleARB &&
+         gl.MakeTextureHandleResidentARB &&
          gl.MakeTextureHandleNonResidentARB && gl.IsTextureHandleResidentARB &&
          gl.UniformHandleui64ARB;
 }
@@ -50,6 +54,45 @@ bool BindlessTexturePalette::BindToPipeline(GameFramework::Render::RenderPipelin
   program->Bind();
   m_gl.UniformHandleui64ARB(location, *binding.texture);
   return m_gl.GetError() == GL_NO_ERROR;
+}
+
+bool BindlessTexturePalette::BindSampled(GameFramework::Render::RenderPipeline & pipeline,
+                                         Binding binding, const GameFramework::Uuid & asset,
+                                         const Sampler & settings)
+{
+  if (settings == Sampler{})
+    return BindToPipeline(pipeline, binding);
+
+  const auto texture = m_textures.find(asset);
+  if (texture == m_textures.end())
+    return false;
+
+  const auto sampler = GetSampler(settings);
+  if (!sampler || m_gl.GetError() != GL_NO_ERROR)
+    return false;
+
+  auto & handles = texture->second.sampledHandles;
+  const auto [entry, inserted] = handles.try_emplace(sampler, 0);
+  if (inserted)
+  {
+    const auto handle = m_gl.GetTextureSamplerHandleARB(texture->second.name, sampler);
+    if (m_gl.GetError() != GL_NO_ERROR || !handle)
+    {
+      handles.erase(entry);
+      return false;
+    }
+
+    m_gl.MakeTextureHandleResidentARB(handle);
+    if (m_gl.GetError() != GL_NO_ERROR)
+    {
+      handles.erase(entry);
+      return false;
+    }
+    entry->second = handle;
+  }
+
+  binding.texture = entry->second;
+  return BindToPipeline(pipeline, binding);
 }
 
 std::optional<BindlessTexturePalette::TextureId> BindlessTexturePalette::UploadTexture(

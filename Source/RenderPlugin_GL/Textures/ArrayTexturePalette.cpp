@@ -10,7 +10,8 @@
 namespace RenderPluginGL
 {
 ArrayTexturePalette::ArrayTexturePalette(const GladGLContext & gl, const bool & contextAlive)
-  : m_gl(gl)
+  : TexturePaletteGL(gl, contextAlive)
+  , m_gl(gl)
   , m_contextAlive(contextAlive)
 {
   GLint size = 0;
@@ -34,6 +35,20 @@ ArrayTexturePalette::~ArrayTexturePalette()
 bool ArrayTexturePalette::BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
                                          const Binding & binding) const
 {
+  return Bind(pipeline, binding, 0);
+}
+
+bool ArrayTexturePalette::BindSampled(GameFramework::Render::RenderPipeline & pipeline,
+                                      Binding binding, const GameFramework::Uuid &,
+                                      const Sampler & settings)
+{
+  const auto sampler = GetSampler(settings);
+  return sampler && Bind(pipeline, binding, sampler);
+}
+
+bool ArrayTexturePalette::Bind(GameFramework::Render::RenderPipeline & pipeline,
+                                const Binding & binding, GLuint sampler) const
+{
   const auto * cube = dynamic_cast<const CubePipeline *>(&pipeline);
   const auto * program = cube ? cube->GetLinkedProgram(m_gl) : nullptr;
   if (!program || !binding.sampler || m_textureUnits < BucketCount ||
@@ -54,7 +69,7 @@ bool ArrayTexturePalette::BindToPipeline(GameFramework::Render::RenderPipeline &
     slots[index] = static_cast<GLint>(slot);
     m_gl.ActiveTexture(GL_TEXTURE0 + slot);
     m_gl.BindTexture(GL_TEXTURE_2D_ARRAY, m_buckets[index].texture);
-    m_gl.BindSampler(slot, 0);
+    m_gl.BindSampler(slot, sampler);
   }
   m_gl.ActiveTexture(static_cast<GLenum>(activeUnit));
   m_gl.Uniform1iv(location, BucketCount, slots.data());

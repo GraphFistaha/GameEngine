@@ -3,13 +3,12 @@
 
 #include <unordered_map>
 
-#include <glad/gl.h>
-#include <Render/Internal/TexturePalette.hpp>
+#include "TexturePaletteGL.hpp"
 
 namespace RenderPluginGL
 {
 /// @brief Owns resident 2D texture handles on one GL context.
-class BindlessTexturePalette final : public GameFramework::Render::TexturePalette
+class BindlessTexturePalette final : public TexturePaletteGL
 {
 public:
   /// @brief Captures the current context's texture limits.
@@ -26,6 +25,9 @@ public:
   /// @brief Sets an existing resident handle in a compatible GL sampler uniform.
   virtual bool BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
                               const Binding & binding) const override;
+  /// @brief Binds the uploaded image with the material sampler on the current context.
+  bool BindSampled(GameFramework::Render::RenderPipeline & pipeline, Binding binding,
+                   const GameFramework::Uuid & asset, const Sampler & settings) override;
   /// @brief Uploads RGBA8 pixels under the given UUID.
   virtual std::optional<TextureId> UploadTexture(const GameFramework::Uuid & asset,
                                                  TextureData data) override;
@@ -38,6 +40,7 @@ private:
   {
     GLuint name = 0;
     TextureId handle = 0;
+    std::unordered_map<GLuint, TextureId> sampledHandles;
   };
 
   /// @brief Creates, uploads, and makes a texture resident on the current context.
