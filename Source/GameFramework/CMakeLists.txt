@@ -58,10 +58,6 @@ PRIVATE
 	"Assets/AssetCache.cpp" 
 	"Assets/AssetCache.hpp" 
 
-	"Render/Internal/RenderPipeline.hpp"
-	"Render/Internal/RenderPipeline.cpp"
-	"Render/Internal/TexturePalette.hpp"
-	"Render/Internal/TexturePalette.cpp"
 	"Render/Primitive2d/Rect2d.cpp"
 	"Render/Primitive2d/Rect2d.hpp"
 	"Render/Primitive3d/Cube.hpp"

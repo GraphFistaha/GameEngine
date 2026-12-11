@@ -22,11 +22,8 @@ public:
 
   /// @brief Checks whether the GL extension and required entry points are available.
   static bool IsSupported(const GladGLContext & gl) noexcept;
-  /// @brief Sets an existing resident handle in a compatible GL sampler uniform.
-  virtual bool BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
-                              const Binding & binding) const override;
   /// @brief Binds the uploaded image with the material sampler on the current context.
-  bool BindSampled(GameFramework::Render::RenderPipeline & pipeline, Binding binding,
+  bool BindSampled(const Program & program, const Binding & binding,
                    const GameFramework::Uuid & asset, const Sampler & settings) override;
   /// @brief Uploads RGBA8 pixels under the given UUID.
   virtual std::optional<TextureId> UploadTexture(const GameFramework::Uuid & asset,
@@ -35,6 +32,9 @@ public:
   virtual std::optional<TextureId> GetTextureId(const GameFramework::Uuid & asset) const override;
 
 private:
+  /// @brief Assigns a resident handle to the linked sampler uniform.
+  bool BindHandle(const Program & program, const char * uniform, TextureId handle) const;
+
   /// @brief Stores a texture name and its resident shader handle.
   struct TextureObject
   {

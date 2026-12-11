@@ -27,6 +27,13 @@ GLint FilterMode(Assets::MaterialAsset::Filter filter) noexcept
 }
 } // namespace
 
+bool TexturePaletteGL::TextureData::HasValidPixels() const noexcept
+{
+  constexpr unsigned BytesPerPixel = 4;
+  return width && height && rgba.size() % BytesPerPixel == 0 &&
+         std::uint64_t(width) * height == rgba.size() / BytesPerPixel;
+}
+
 TexturePaletteGL::TexturePaletteGL(const GladGLContext & gl, const bool & contextAlive) noexcept
   : m_samplerGL(gl)
   , m_samplerContextAlive(contextAlive)

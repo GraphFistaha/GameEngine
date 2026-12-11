@@ -181,6 +181,11 @@ Program::operator bool() const noexcept
   return m_id != 0;
 }
 
+bool Program::IsLinkedFor(const GladGLContext & gl) const noexcept
+{
+  return m_gl == &gl && m_id != 0;
+}
+
 void Program::Bind() const noexcept
 {
   m_gl->UseProgram(m_id);

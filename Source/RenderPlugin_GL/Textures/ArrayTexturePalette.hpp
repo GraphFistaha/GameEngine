@@ -20,11 +20,8 @@ public:
   /// @brief Prevents duplicate ownership of array textures.
   ArrayTexturePalette & operator=(const ArrayTexturePalette &) = delete;
 
-  /// @brief Binds the eight bucket textures to consecutive sampler slots.
-  virtual bool BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
-                              const Binding & binding) const override;
   /// @brief Binds the uploaded image with the material sampler on the current context.
-  bool BindSampled(GameFramework::Render::RenderPipeline & pipeline, Binding binding,
+  bool BindSampled(const Program & program, const Binding & binding,
                    const GameFramework::Uuid & asset, const Sampler & settings) override;
   /// @brief Uploads a square image under the UUID and returns its packed ID.
   virtual std::optional<TextureId> UploadTexture(const GameFramework::Uuid & asset,
@@ -33,10 +30,6 @@ public:
   virtual std::optional<TextureId> GetTextureId(const GameFramework::Uuid & asset) const override;
 
 private:
-  /// @brief Binds the bucket arrays and applies a sampler to all palette slots.
-  bool Bind(GameFramework::Render::RenderPipeline & pipeline, const Binding & binding,
-            GLuint sampler) const;
-
   static constexpr unsigned MinSide = 32;
   static constexpr unsigned BucketCount = 8;
   static constexpr unsigned BucketBits = 3;

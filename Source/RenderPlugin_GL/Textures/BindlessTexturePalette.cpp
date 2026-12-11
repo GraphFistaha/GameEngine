@@ -1,6 +1,6 @@
 ﻿#include "BindlessTexturePalette.hpp"
 
-#include <RenderPlugin_GL/Render3D/CubePipeline.hpp>
+#include <RenderPlugin_GL/Program.hpp>
 #include <RenderPlugin_GL/Textures/TextureAllocator.hpp>
 #include <RenderPlugin_GL/Textures/TextureUploadState.hpp>
 
@@ -38,30 +38,28 @@ bool BindlessTexturePalette::IsSupported(const GladGLContext & gl) noexcept
          gl.UniformHandleui64ARB;
 }
 
-bool BindlessTexturePalette::BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
-                                            const Binding & binding) const
+bool BindlessTexturePalette::BindHandle(const Program & program, const char * uniform,
+                                        TextureId handle) const
 {
-  const auto * cube = dynamic_cast<const CubePipeline *>(&pipeline);
-  const auto * program = cube ? cube->GetLinkedProgram(m_gl) : nullptr;
-  if (!program || !binding.sampler || !binding.texture || !*binding.texture)
+  if (!program.IsLinkedFor(m_gl) || !uniform || !handle)
     return false;
-  const auto location = program->UniformLocation(binding.sampler);
+  const auto location = program.UniformLocation(uniform);
   if (location < 0 || m_gl.GetError() != GL_NO_ERROR)
     return false;
-  const auto resident = m_gl.IsTextureHandleResidentARB(*binding.texture);
+  const auto resident = m_gl.IsTextureHandleResidentARB(handle);
   if (m_gl.GetError() != GL_NO_ERROR || !resident)
     return false;
-  program->Bind();
-  m_gl.UniformHandleui64ARB(location, *binding.texture);
+  program.Bind();
+  m_gl.UniformHandleui64ARB(location, handle);
   return m_gl.GetError() == GL_NO_ERROR;
 }
 
-bool BindlessTexturePalette::BindSampled(GameFramework::Render::RenderPipeline & pipeline,
-                                         Binding binding, const GameFramework::Uuid & asset,
+bool BindlessTexturePalette::BindSampled(const Program & program, const Binding & binding,
+                                         const GameFramework::Uuid & asset,
                                          const Sampler & settings)
 {
   if (settings == Sampler{})
-    return BindToPipeline(pipeline, binding);
+    return BindHandle(program, binding.sampler, binding.texture);
 
   const auto texture = m_textures.find(asset);
   if (texture == m_textures.end())
@@ -91,8 +89,7 @@ bool BindlessTexturePalette::BindSampled(GameFramework::Render::RenderPipeline &
     entry->second = handle;
   }
 
-  binding.texture = entry->second;
-  return BindToPipeline(pipeline, binding);
+  return BindHandle(program, binding.sampler, entry->second);
 }
 
 std::optional<BindlessTexturePalette::TextureId> BindlessTexturePalette::UploadTexture(

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <bit>
 
-#include <RenderPlugin_GL/Render3D/CubePipeline.hpp>
+#include <RenderPlugin_GL/Program.hpp>
 #include <RenderPlugin_GL/Textures/TextureAllocator.hpp>
 #include <RenderPlugin_GL/Textures/TextureUploadState.hpp>
 
@@ -32,34 +32,19 @@ ArrayTexturePalette::~ArrayTexturePalette()
   }
 }
 
-bool ArrayTexturePalette::BindToPipeline(GameFramework::Render::RenderPipeline & pipeline,
-                                         const Binding & binding) const
+bool ArrayTexturePalette::BindSampled(const Program & program, const Binding & binding,
+                                      const GameFramework::Uuid &, const Sampler & settings)
 {
-  return Bind(pipeline, binding, 0);
-}
-
-bool ArrayTexturePalette::BindSampled(GameFramework::Render::RenderPipeline & pipeline,
-                                      Binding binding, const GameFramework::Uuid &,
-                                      const Sampler & settings)
-{
-  const auto sampler = GetSampler(settings);
-  return sampler && Bind(pipeline, binding, sampler);
-}
-
-bool ArrayTexturePalette::Bind(GameFramework::Render::RenderPipeline & pipeline,
-                                const Binding & binding, GLuint sampler) const
-{
-  const auto * cube = dynamic_cast<const CubePipeline *>(&pipeline);
-  const auto * program = cube ? cube->GetLinkedProgram(m_gl) : nullptr;
-  if (!program || !binding.sampler || m_textureUnits < BucketCount ||
+  if (!program.IsLinkedFor(m_gl) || !binding.sampler || m_textureUnits < BucketCount ||
       binding.firstSlot > m_textureUnits - BucketCount)
     return false;
 
-  const GLint location = program->UniformLocation(binding.sampler);
-  if (location < 0 || m_gl.GetError() != GL_NO_ERROR)
+  const auto sampler = GetSampler(settings);
+  const GLint location = program.UniformLocation(binding.sampler);
+  if (!sampler || location < 0 || m_gl.GetError() != GL_NO_ERROR)
     return false;
 
-  program->Bind();
+  program.Bind();
   GLint activeUnit = 0;
   m_gl.GetIntegerv(GL_ACTIVE_TEXTURE, &activeUnit);
   std::array<GLint, BucketCount> slots;

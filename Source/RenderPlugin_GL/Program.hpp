@@ -28,6 +28,8 @@ public:
   bool Link();
   /// @brief Reports whether the object owns a linked program.
   explicit operator bool() const noexcept;
+  /// @brief Reports whether the program is linked on the supplied GL context.
+  bool IsLinkedFor(const GladGLContext & gl) const noexcept;
   /// @brief Makes the linked program current on the owning context.
   void Bind() const noexcept;
   /// @brief Looks up a uniform location in the currently linked program.
