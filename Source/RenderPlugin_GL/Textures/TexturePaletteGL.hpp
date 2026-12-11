@@ -17,7 +17,7 @@ class Program;
 class TexturePaletteGL
 {
 public:
-  using Sampler = Assets::MaterialAsset::Sampler;
+  using Sampler = Assets::TextureSampler;
   using TextureId = std::uint64_t;
 
   /// @brief Supplies tightly packed RGBA8 pixels for a synchronous upload.

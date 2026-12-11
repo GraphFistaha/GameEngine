@@ -11,11 +11,12 @@ target_sources(Assets PRIVATE
   TextureAsset.cpp
   TextureAssetCache.hpp
   TextureAssetCache.cpp
+  StbImage.cpp
 )
 include(GenerateExportHeader)
 generate_export_header(Assets)
 target_include_directories(Assets PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/.." "${CMAKE_CURRENT_BINARY_DIR}")
-target_compile_definitions(Assets PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_compile_definitions(Assets PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN STBI_NO_STDIO)
 target_link_libraries(Assets PUBLIC GameFramework PRIVATE stb::stb nlohmann_json::nlohmann_json)
 
 install(TARGETS Assets

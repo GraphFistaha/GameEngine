@@ -1,48 +1,18 @@
 ﻿#include "TextureAsset.hpp"
 
 #include <limits>
+#include <utility>
+#include <vector>
 
 #include <Files/FileManager.hpp>
-
-#define STB_IMAGE_IMPLEMENTATION
-#define STBI_NO_STDIO
 #include <stb_image.h>
 
 namespace Assets
 {
-TextureAsset::TextureAsset(unsigned width, unsigned height, PixelBuffer pixels) noexcept
-  : m_width(width)
-  , m_height(height)
-  , m_pixels(std::move(pixels))
+namespace
 {
-}
-
-bool TextureAsset::IsReadyToUse() const noexcept
-{
-  return static_cast<bool>(m_pixels);
-}
-
-unsigned TextureAsset::Width() const noexcept
-{
-  return m_width;
-}
-
-unsigned TextureAsset::Height() const noexcept
-{
-  return m_height;
-}
-
-std::span<const unsigned char> TextureAsset::Pixels() const noexcept
-{
-  return {m_pixels.get(), static_cast<size_t>(m_width) * m_height * 4};
-}
-
-std::shared_ptr<TextureAsset> TextureAsset::Read(const std::filesystem::path & path)
-{
-  return Decode(ReadEncoded(path));
-}
-
-std::vector<unsigned char> TextureAsset::ReadEncoded(const std::filesystem::path & path)
+/// @brief Reads the encoded image on the virtual file-system thread.
+std::vector<std::uint8_t> ReadFile(const std::filesystem::path & path)
 {
   if (path.empty())
     return {};
@@ -53,7 +23,7 @@ std::vector<unsigned char> TextureAsset::ReadEncoded(const std::filesystem::path
   if (size == 0 || size > std::numeric_limits<int>::max())
     return {};
 
-  std::vector<unsigned char> encoded(size);
+  std::vector<std::uint8_t> encoded(size);
   const auto bytes = std::as_writable_bytes(std::span(encoded));
   for (size_t offset = 0; offset < size;)
   {
@@ -65,8 +35,54 @@ std::vector<unsigned char> TextureAsset::ReadEncoded(const std::filesystem::path
 
   return encoded;
 }
+} // namespace
 
-std::shared_ptr<TextureAsset> TextureAsset::Decode(std::span<const unsigned char> encoded)
+TextureAsset::TextureAsset(std::uint32_t width, std::uint32_t height, PixelBuffer pixels) noexcept
+  : m_width(width)
+  , m_height(height)
+  , m_pixels(std::move(pixels))
+{
+}
+
+bool TextureAsset::IsReadyToUse() const noexcept
+{
+  return static_cast<bool>(m_pixels);
+}
+
+std::uint32_t TextureAsset::Width() const noexcept
+{
+  return m_width;
+}
+
+std::uint32_t TextureAsset::Height() const noexcept
+{
+  return m_height;
+}
+
+std::span<const std::uint8_t> TextureAsset::Pixels() const noexcept
+{
+  if (!m_pixels)
+    return {};
+  return {m_pixels.get(), static_cast<size_t>(m_width) * m_height * 4};
+}
+
+std::shared_ptr<TextureAsset> TextureAsset::Read(const std::filesystem::path & path)
+{
+  return Decode(ReadFile(path));
+}
+
+std::future<std::shared_ptr<TextureAsset>> TextureAsset::Read(const std::filesystem::path & path,
+                                                              std::launch policy)
+{
+  return std::async(policy,
+                    [encoded = ReadFile(path)]() mutable
+                    {
+                      const auto bytes = std::move(encoded);
+                      return Decode(bytes);
+                    });
+}
+
+std::shared_ptr<TextureAsset> TextureAsset::Decode(std::span<const std::uint8_t> encoded)
 {
   if (encoded.empty())
     return {};
@@ -78,6 +94,8 @@ std::shared_ptr<TextureAsset> TextureAsset::Decode(std::span<const unsigned char
   if (!pixels)
     return {};
 
-  return std::shared_ptr<TextureAsset>(new TextureAsset(width, height, std::move(pixels)));
+  return std::shared_ptr<TextureAsset>(new TextureAsset(static_cast<std::uint32_t>(width),
+                                                        static_cast<std::uint32_t>(height),
+                                                        std::move(pixels)));
 }
 } // namespace Assets

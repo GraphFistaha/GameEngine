@@ -32,12 +32,7 @@ std::shared_ptr<GameFramework::IAssetData> TextureAssetCache::LoadBase(
     if (entry == m_images.end())
     {
       const auto policy = async ? std::launch::async : std::launch::deferred;
-      auto decode = [encoded = TextureAsset::ReadEncoded(asset->GetPath())]() mutable
-      {
-        const auto bytes = std::move(encoded);
-        return TextureAsset::Decode(bytes);
-      };
-      entry = m_images.emplace(id, std::async(policy, std::move(decode)).share()).first;
+      entry = m_images.emplace(id, TextureAsset::Read(asset->GetPath(), policy).share()).first;
     }
     load = entry->second;
   }

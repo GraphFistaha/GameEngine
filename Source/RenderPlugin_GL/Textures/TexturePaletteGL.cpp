@@ -5,9 +5,9 @@ namespace RenderPluginGL
 namespace
 {
 /// @brief Converts an asset wrap mode to its GL sampler parameter.
-GLint WrapMode(Assets::MaterialAsset::Wrap wrap) noexcept
+GLint WrapMode(Assets::TextureWrap wrap) noexcept
 {
-  using Wrap = Assets::MaterialAsset::Wrap;
+  using Wrap = Assets::TextureWrap;
   switch (wrap)
   {
     case Wrap::Repeat:
@@ -21,9 +21,9 @@ GLint WrapMode(Assets::MaterialAsset::Wrap wrap) noexcept
 }
 
 /// @brief Converts a single-level asset filter to its GL sampler parameter.
-GLint FilterMode(Assets::MaterialAsset::Filter filter) noexcept
+GLint FilterMode(Assets::TextureFilter filter) noexcept
 {
-  return filter == Assets::MaterialAsset::Filter::Nearest ? GL_NEAREST : GL_LINEAR;
+  return filter == Assets::TextureFilter::Nearest ? GL_NEAREST : GL_LINEAR;
 }
 } // namespace
 

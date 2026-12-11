@@ -37,7 +37,7 @@ private:
   const std::filesystem::path m_materialPath;
   TexturePaletteGL * const m_palette;
   const bool m_bindless;
-  std::optional<Assets::MaterialAsset::Texture> m_texture;
+  std::optional<Assets::MaterialTexture> m_texture;
   GameFramework::Uuid m_textureAsset;
   std::optional<TexturePaletteGL::TextureId> m_textureId;
   GLint m_textureUniform = -1;

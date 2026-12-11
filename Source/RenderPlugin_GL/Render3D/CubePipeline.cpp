@@ -45,7 +45,7 @@ void CubePipeline::Invalidate()
 void CubePipeline::InitShaders(bool reloadMaterial)
 {
   std::filesystem::path fragment = "RenderPluginGLData/Shaders/Fallback.frag";
-  std::optional<Assets::MaterialAsset::Texture> texture;
+  std::optional<Assets::MaterialTexture> texture;
   if (!m_materialPath.empty())
   {
     const auto * asset = GetAssetsRegistry().GetAsset(m_materialPath);

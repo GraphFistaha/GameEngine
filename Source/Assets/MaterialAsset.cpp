@@ -14,8 +14,6 @@ namespace Assets
 namespace
 {
 using Json = nlohmann::json;
-using Wrap = MaterialAsset::Wrap;
-using Filter = MaterialAsset::Filter;
 
 /// @brief Reads a required, nonempty virtual path encoded as UTF-8.
 std::filesystem::path ReadPath(const Json & object, const char * field)
@@ -27,31 +25,31 @@ std::filesystem::path ReadPath(const Json & object, const char * field)
 }
 
 /// @brief Reads one optional wrapping mode.
-Wrap ReadWrap(const Json & object, const char * field)
+TextureWrap ReadWrap(const Json & object, const char * field)
 {
   const auto value = object.value(field, std::string("clampToEdge"));
   if (value == "clampToEdge")
-    return Wrap::ClampToEdge;
+    return TextureWrap::ClampToEdge;
   if (value == "repeat")
-    return Wrap::Repeat;
+    return TextureWrap::Repeat;
   if (value == "mirroredRepeat")
-    return Wrap::MirroredRepeat;
+    return TextureWrap::MirroredRepeat;
   throw std::runtime_error(std::string("Invalid wrap mode in ") + field);
 }
 
 /// @brief Reads one optional single-level filter.
-Filter ReadFilter(const Json & object, const char * field)
+TextureFilter ReadFilter(const Json & object, const char * field)
 {
   const auto value = object.value(field, std::string("linear"));
   if (value == "linear")
-    return Filter::Linear;
+    return TextureFilter::Linear;
   if (value == "nearest")
-    return Filter::Nearest;
+    return TextureFilter::Nearest;
   throw std::runtime_error(std::string("Invalid filter in ") + field);
 }
 } // namespace
 
-MaterialAsset::MaterialAsset(std::filesystem::path shader, std::optional<Texture> texture)
+MaterialAsset::MaterialAsset(std::filesystem::path shader, std::optional<MaterialTexture> texture)
   : m_shader(std::move(shader))
   , m_texture(std::move(texture))
 {
@@ -80,12 +78,12 @@ std::shared_ptr<MaterialAsset> MaterialAsset::Read(const std::filesystem::path &
 
     const auto document = Json::parse(source);
     auto shader = ReadPath(document, "fragmentShader");
-    std::optional<Texture> texture;
+    std::optional<MaterialTexture> texture;
     if (const auto entry = document.find("texture"); entry != document.end())
     {
-      texture = Texture{ReadPath(*entry, "path"),
-                        {ReadWrap(*entry, "wrapS"), ReadWrap(*entry, "wrapT"),
-                         ReadFilter(*entry, "minFilter"), ReadFilter(*entry, "magFilter")}};
+      texture = MaterialTexture{ReadPath(*entry, "path"),
+                                {ReadWrap(*entry, "wrapS"), ReadWrap(*entry, "wrapT"),
+                                 ReadFilter(*entry, "minFilter"), ReadFilter(*entry, "magFilter")}};
     }
     return std::shared_ptr<MaterialAsset>(new MaterialAsset(std::move(shader), std::move(texture)));
   }
@@ -102,12 +100,12 @@ bool MaterialAsset::IsReadyToUse() const noexcept
   return !m_shader.empty();
 }
 
-const std::filesystem::path & MaterialAsset::GetFragmentShader() const noexcept
+std::filesystem::path MaterialAsset::GetFragmentShader() const
 {
   return m_shader;
 }
 
-const std::optional<MaterialAsset::Texture> & MaterialAsset::GetTexture() const noexcept
+std::optional<MaterialTexture> MaterialAsset::GetTexture() const
 {
   return m_texture;
 }
