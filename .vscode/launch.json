@@ -1,0 +1,18 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "GameEngine: Hello3D (Debug)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/out/install/debug/Bin/Launcher.exe",
+            "args": [
+                "./Examples/Hello3D",
+                "./GlfwWindowPlugin",
+                "./RenderPlugin_GL"
+            ],
+            "cwd": "${workspaceFolder}/out/install/debug/Bin",
+            "symbolSearchPath": "${workspaceFolder}/out/build/debug/Source/Launcher;${workspaceFolder}/out/build/debug/Source/GameFramework;${workspaceFolder}/out/build/debug/Source/GlfwWindowPlugin;${workspaceFolder}/out/build/debug/Source/RenderPlugin_RHI;${workspaceFolder}/out/build/debug/Examples/Hello3D"
+        }
+    ]
+}
