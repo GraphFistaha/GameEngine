@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include <Render/Internal/RenderPipeline.hpp>
-#include <Render/Internal/TexturePalette.hpp>
+#include <RenderPlugin_GL/Textures/TexturePaletteGL.hpp>
 #include <Render/Primitive3d/Cube.hpp>
 #include <RenderPlugin_GL/Program.hpp>
 
@@ -13,7 +13,7 @@ class CubePipeline final : public GameFramework::Render::RenderPipeline
 public:
   /// @brief Allocates the pipeline's VAO on the current GL context.
   explicit CubePipeline(const GladGLContext & gl, std::filesystem::path material = {},
-                        GameFramework::Render::TexturePalette * palette = nullptr,
+                        TexturePaletteGL * palette = nullptr,
                         bool bindless = false);
   /// @brief Deletes the VAO and program while the owning GL context is current.
   virtual ~CubePipeline() override;
@@ -39,9 +39,10 @@ private:
   const GladGLContext & m_gl;
   Program m_program;
   const std::filesystem::path m_materialPath;
-  GameFramework::Render::TexturePalette * const m_palette;
+  TexturePaletteGL * const m_palette;
   const bool m_bindless;
-  std::filesystem::path m_texturePath;
+  std::optional<Assets::MaterialAsset::Texture> m_texture;
+  GameFramework::Uuid m_textureAsset;
   std::optional<GameFramework::Render::TexturePalette::TextureId> m_textureId;
   GLint m_textureUniform = -1;
   GLuint m_vao = 0;

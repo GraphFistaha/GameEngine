@@ -5,7 +5,6 @@
 #include <memory>
 #include <vector>
 
-#include <Render/Internal/TexturePalette.hpp>
 #include <Render/Scene3d.hpp>
 
 #include <RenderPlugin_GL/Render3D/CubePipeline.hpp>
@@ -35,7 +34,7 @@ private:
   const GladGLContext & m_gl;
   bool m_contextAlive = true;
   bool m_bindless = false;
-  std::unique_ptr<GameFramework::Render::TexturePalette> m_texturePalette;
+  std::unique_ptr<TexturePaletteGL> m_texturePalette;
   CubePipeline m_defaultPipeline;
   std::map<std::filesystem::path, CubePipeline> m_materialPipelines;
   GameFramework::Render::Camera m_camera;

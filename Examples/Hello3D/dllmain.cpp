@@ -58,9 +58,9 @@ Hello3D::Hello3D(const std::filesystem::path & path)
   m_camera.SetPosition(Vec3f{0, 0, 10});
 
   GetAssetsRegistry().LoadDatabase(path / "Hello3D_Data");
-  mat1 = GetAssetsRegistry().GetAsset("Materials/Cube1.mat")->GetUUID();
-  mat2 = GetAssetsRegistry().GetAsset("Materials/Cube2.mat")->GetUUID();
-  if (const auto * material = GetAssetsRegistry().GetAsset("Materials/TexturedCube.mat"))
+  mat1 = GetAssetsRegistry().GetAsset("Materials/Cube1.mat.json")->GetUUID();
+  mat2 = GetAssetsRegistry().GetAsset("Materials/Cube2.mat.json")->GetUUID();
+  if (const auto * material = GetAssetsRegistry().GetAsset("Materials/TexturedCube.mat.json"))
     texturedMaterial = material->GetUUID();
 }
 
