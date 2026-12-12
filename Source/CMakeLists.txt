@@ -2,5 +2,5 @@
 add_subdirectory(Assets)
 add_subdirectory(Launcher)
 add_subdirectory(GlfwWindowPlugin)
-add_subdirectory(RenderPlugin_RHI)
+#add_subdirectory(RenderPlugin_RHI)
 add_subdirectory(RenderPlugin_GL)
