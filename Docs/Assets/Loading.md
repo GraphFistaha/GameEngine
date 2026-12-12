@@ -85,7 +85,7 @@ sequenceDiagram
 
 ## Resolve, load, and use an asset
 
-Launcher creates an Assets registration scope before loading plugins. The scope installs the shared material and texture caches in the framework cache registry and preserves existing registrations. The registry keys caches by their concrete data type. The caller supplies the requested type when it chooses a cache. Looking up metadata does not load bytes or select a concrete loader.
+Launcher creates an Assets registration scope before loading plugins. The scope exclusively owns the shared material and texture registrations in the framework cache registry. Startup fails if either registration already exists. Keep both registrations in place for the lifetime of the scope. The registry keys caches by their concrete data type. The caller supplies the requested type when it chooses a cache. Looking up metadata does not load bytes or select a concrete loader.
 
 ```mermaid
 sequenceDiagram

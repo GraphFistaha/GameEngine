@@ -4,20 +4,18 @@
 //=========================================
 #pragma once
 
-#include <memory>
-
 #include <assets_export.h>
 
 namespace Assets
 {
-/// Installs shared caches for a host. Use on the asset registry's owning thread.
+/// Owns the shared cache registrations exclusively on the asset registry's owning thread.
 class ASSETS_EXPORT ScopedCacheRegistration final
 {
 public:
-  /// Installs missing caches and rolls back its changes if initialization fails.
+  /// Installs both caches, rejecting occupied slots and rolling back on failure.
   ScopedCacheRegistration();
 
-  /// Removes the caches installed by this scope that are still registered.
+  /// Removes both shared caches.
   ~ScopedCacheRegistration() noexcept;
 
   /// Registration has a single cleanup owner.
@@ -28,10 +26,5 @@ public:
   ScopedCacheRegistration(ScopedCacheRegistration &&) = delete;
   /// Registration stays with its original scope.
   ScopedCacheRegistration & operator=(ScopedCacheRegistration &&) = delete;
-
-private:
-  struct CacheLifetime;
-  std::weak_ptr<CacheLifetime> m_materialLifetime;
-  std::weak_ptr<CacheLifetime> m_textureLifetime;
 };
 } // namespace Assets

@@ -4,43 +4,30 @@
 //=========================================
 #include "ScopedCacheRegistration.hpp"
 
+#include <stdexcept>
+
 #include "MaterialAssetCache.hpp"
 #include "TextureAssetCache.hpp"
 
 namespace Assets
 {
-/// Tracks the exact cache installed by this scope, even if its address is reused.
-struct ScopedCacheRegistration::CacheLifetime
-{
-};
-
 ScopedCacheRegistration::ScopedCacheRegistration()
 {
   GameFramework::AssetCacheRegistry & caches = GameFramework::GetAssetCacheRegistry();
-  if (!caches.Get<GameFramework::IAssetCache, TextureAsset>())
+  if (caches.Get<GameFramework::IAssetCache, TextureAsset>() ||
+      caches.Get<GameFramework::IAssetCache, MaterialAsset>())
   {
-    auto lifetime = std::make_shared<CacheLifetime>();
-    caches.ConstructCache<TextureAssetCache>();
-    caches.Get<TextureAssetCache>()->m_registrationLifetime = lifetime;
-    m_textureLifetime = lifetime;
+    throw std::logic_error("Shared asset caches are already registered");
   }
 
+  caches.ConstructCache<TextureAssetCache>();
   try
   {
-    if (!caches.Get<GameFramework::IAssetCache, MaterialAsset>())
-    {
-      auto lifetime = std::make_shared<CacheLifetime>();
-      caches.ConstructCache<MaterialAssetCache>();
-      caches.Get<MaterialAssetCache>()->m_registrationLifetime = lifetime;
-      m_materialLifetime = lifetime;
-    }
+    caches.ConstructCache<MaterialAssetCache>();
   }
   catch (...)
   {
-    if (!m_textureLifetime.expired())
-    {
-      caches.DestroyCache<TextureAssetCache>();
-    }
+    caches.DestroyCache<TextureAssetCache>();
     throw;
   }
 }
@@ -48,13 +35,7 @@ ScopedCacheRegistration::ScopedCacheRegistration()
 ScopedCacheRegistration::~ScopedCacheRegistration() noexcept
 {
   GameFramework::AssetCacheRegistry & caches = GameFramework::GetAssetCacheRegistry();
-  if (!m_materialLifetime.expired())
-  {
-    caches.DestroyCache<MaterialAssetCache>();
-  }
-  if (!m_textureLifetime.expired())
-  {
-    caches.DestroyCache<TextureAssetCache>();
-  }
+  caches.DestroyCache<MaterialAssetCache>();
+  caches.DestroyCache<TextureAssetCache>();
 }
 } // namespace Assets
