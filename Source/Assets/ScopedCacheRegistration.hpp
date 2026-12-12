@@ -4,12 +4,12 @@
 //=========================================
 #pragma once
 
-#include <assets_export.h>
+#include "Assets_def.h"
 
 namespace Assets
 {
 /// Owns the shared cache registrations exclusively on the asset registry's owning thread.
-class ASSETS_EXPORT ScopedCacheRegistration final
+class ASSETS_API ScopedCacheRegistration final
 {
 public:
   /// Installs both caches, rejecting occupied slots and rolling back on failure.

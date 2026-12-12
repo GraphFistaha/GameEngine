@@ -8,7 +8,7 @@
 namespace Assets
 {
 /// @brief Caches parsed materials by UUID for callers on the virtual file-system thread.
-class ASSETS_EXPORT MaterialAssetCache final : public GameFramework::IAssetCache
+class ASSETS_API MaterialAssetCache final : public GameFramework::IAssetCache
 {
 public:
   using CachedAsset = MaterialAsset;

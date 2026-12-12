@@ -10,7 +10,7 @@
 namespace Assets
 {
 /// @brief Shares decoded images across outputs and joins outstanding loads on destruction.
-class ASSETS_EXPORT TextureAssetCache final : public GameFramework::IAssetCache
+class ASSETS_API TextureAssetCache final : public GameFramework::IAssetCache
 {
 public:
   using CachedAsset = TextureAsset;

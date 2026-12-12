@@ -7,12 +7,12 @@
 #include <span>
 
 #include <Assets/Asset.hpp>
-#include <assets_export.h>
+#include "Assets_def.h"
 
 namespace Assets
 {
 /// @brief Owns an immutable decoded RGBA8 image from the virtual file system.
-class ASSETS_EXPORT TextureAsset final : public GameFramework::IAssetData
+class ASSETS_API TextureAsset final : public GameFramework::IAssetData
 {
 public:
   /// @brief Reads and decodes the virtual file, returning an empty pointer on decode failure.

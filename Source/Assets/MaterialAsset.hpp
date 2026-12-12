@@ -6,7 +6,7 @@
 #include <optional>
 
 #include <Assets/Asset.hpp>
-#include <assets_export.h>
+#include "Assets_def.h"
 
 namespace Assets
 {
@@ -45,7 +45,7 @@ struct MaterialTexture
 };
 
 /// @brief Stores a fragment shader reference and optional texture settings from a JSON material.
-class ASSETS_EXPORT MaterialAsset final : public GameFramework::IAssetData
+class ASSETS_API MaterialAsset final : public GameFramework::IAssetData
 {
 public:
   /// @brief Reads JSON on the file-system thread and reports invalid materials by virtual path.

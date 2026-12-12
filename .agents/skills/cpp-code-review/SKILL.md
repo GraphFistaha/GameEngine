@@ -132,6 +132,7 @@ int MyFunc(A a)
 
 ## Headers and library boundaries
 
+- Define shared-library import and export macros in a checked-in `<moduleName>_def.h` header. Follow `Source/GameFramework/GameFramework_def.h` for platform-specific symbol visibility. Keep the module build macro private to its CMake target. Do not use CMake's `generate_export_header`.
 - Keep ordinary function bodies in `.cpp` files, including simple accessors. Avoid writing `inline` definitions or in-class bodies for ordinary functions. Keep declarations in the matching `.hpp`. Allow header definitions when callers need them for open-ended template instantiation or constant evaluation. Move template-independent work to `.cpp` and consider explicit instantiation when the supported types are intentionally fixed.
 - Keep headers self-contained and include the standard headers needed by their declarations. Prefer moving implementation-only standard and third-party includes to `.cpp`. Forward-declare project types where incomplete types suffice. Use vendor-provided forward declarations when available and avoid declaring standard library types yourself.
 - Isolate third-party calls, types, and macros in the owning module's implementation or a private adapter. Prefer project types at module boundaries. Where an opaque implementation owns an incomplete type, define its destruction and any other operations that require the complete type in the `.cpp`. Verify dependency visibility and preserve public API and ABI contracts.
