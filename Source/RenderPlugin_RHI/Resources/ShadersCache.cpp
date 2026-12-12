@@ -1,3 +1,7 @@
+﻿//=========================================
+/// \file ShadersCache.cpp
+/// \brief Implements caching for a renderer asset.
+//=========================================
 #include "ShadersCache.hpp"
 
 #include <Assets/AssetsRegistry.hpp>
@@ -26,8 +30,7 @@ std::shared_ptr<GameFramework::IAssetData> ShadersCache::LoadBase(
     it->second = std::make_shared<ShaderFile>();
     auto uploadShader = [path = asset->GetPath(), ptr = it->second]
     {
-      if (auto stream = GameFramework::GetFileManager().OpenReadText(path))
-        ShaderFile::ReadText(*stream, *ptr);
+      ShaderFile::ReadInto(path, *ptr);
     };
     if (!async)
     {

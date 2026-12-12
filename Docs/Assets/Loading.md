@@ -59,6 +59,8 @@ classDiagram
 | `IAssetData` | Provides a readiness query for concrete loaded data. Callers hold results through shared pointers and use the concrete type to access the payload. |
 | [IFileManager](../../Source/GameFramework/Files/FileManager.hpp) | Resolves virtual paths against mounted sources and opens streams. The concrete loader interprets the bytes it reads. |
 
+Typed cache operations require `ReadableAsset<T>`. The concept requires public inheritance from `IAssetData` and a public static `T::Read(path)` that returns `std::shared_ptr<T>`. The path is a virtual file system path. Caches can use additional loading operations to implement their scheduling policy.
+
 The diagram includes the existing material and texture classes as examples. Each cache manages its own result entries, while its matching data class represents the loaded payload. The texture cache stores futures so consumers can share one decode. Other asset types can use the same registry and interfaces with their own payload and loading policy.
 
 ## Register a database and resolve an asset
