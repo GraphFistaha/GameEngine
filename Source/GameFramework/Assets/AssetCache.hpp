@@ -1,6 +1,13 @@
+﻿//=========================================
+/// \file AssetCache.hpp
+/// \brief Declares typed asset cache operations and the asset loading contract.
+/// \author GraphFistaha
+//=========================================
 #pragma once
 #include <GameFramework_def.h>
 
+#include <concepts>
+#include <filesystem>
 #include <memory>
 #include <typeindex>
 #include <type_traits>
@@ -11,17 +18,25 @@
 namespace GameFramework
 {
 
+/// Requires runtime readiness and a public static read operation for a virtual path.
+template<typename T>
+concept ReadableAsset = std::derived_from<T, IAssetData>
+  && requires(const std::filesystem::path & path)
+  {
+    { T::Read(path) } -> std::same_as<std::shared_ptr<T>>;
+  };
+
 struct IAssetCache
 {
   virtual ~IAssetCache() = default;
 
-  template<typename T>
+  template<ReadableAsset T>
   std::shared_ptr<T> Load(const Asset * asset, bool async = true)
   {
     return Utils::FastDynamicCast<T>(LoadBase(asset, async));
   }
 
-  template<typename T>
+  template<ReadableAsset T>
   std::shared_ptr<T> Get(const Asset * asset) const noexcept
   {
     return Utils::FastDynamicCast<T>(GetBase(asset));
@@ -40,23 +55,26 @@ struct AssetCacheRegistry
   virtual ~AssetCacheRegistry() = default;
 
   template<typename CacheT>
+    requires ReadableAsset<typename CacheT::CachedAsset>
   void ConstructCache()
   {
     AddCacheByTypeId(typeid(typename CacheT::CachedAsset), std::make_unique<CacheT>());
   }
 
   template<typename CacheT>
+    requires ReadableAsset<typename CacheT::CachedAsset>
   void DestroyCache()
   {
     RemoveCacheByTypeId(typeid(typename CacheT::CachedAsset));
   }
 
   template<typename CacheT = IAssetCache, typename T = void>
+    requires ((std::same_as<CacheT, IAssetCache> && ReadableAsset<T>)
+      || (!std::same_as<CacheT, IAssetCache> && ReadableAsset<typename CacheT::CachedAsset>))
   CacheT * Get() const noexcept
   {
     if constexpr (std::is_same_v<CacheT, IAssetCache>)
     {
-      static_assert(!std::is_same_v<T, void>);
       return GetByTypeId(typeid(T));
     }
     else

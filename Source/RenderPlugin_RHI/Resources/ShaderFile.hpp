@@ -1,4 +1,11 @@
+﻿//=========================================
+/// \file ShaderFile.hpp
+/// \brief Declares a renderer asset and its readers.
+/// \author GraphFistaha
+//=========================================
 #pragma once
+#include <filesystem>
+#include <memory>
 #include <vector>
 
 #include <Assets/Asset.hpp>
@@ -19,6 +26,9 @@ public:
   virtual bool IsReadyToUse() const noexcept override;
 
 public:
+  /// Reads from the virtual file system and returns empty if the result is unusable.
+  static std::shared_ptr<ShaderFile> Read(const std::filesystem::path & path);
+
   static size_t ReadBinary(GameFramework::IBinaryFileReader & stream, ShaderFile & file);
 
 public:
@@ -29,6 +39,11 @@ public: //Hashable
   bool operator==(const ShaderFile & rhs) const noexcept;
 
 private:
+  friend struct ShadersCache;
+
+  /// Reads from the virtual file system into a caller-owned result.
+  static void ReadInto(const std::filesystem::path & path, ShaderFile & result);
+
   std::filesystem::path m_path;
   std::vector<uint32_t> m_data;
 };

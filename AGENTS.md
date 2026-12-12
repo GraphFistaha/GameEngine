@@ -24,27 +24,21 @@ The launcher, games, and platform plugins share the framework contracts. The lau
 
 Use the framework's file manager, asset registry, and cache abstractions for asset changes. The renderer reads `RenderPluginData` relative to the working directory and mounts its shader cache relative to the renderer library. `Hello3D` reads `Hello3D_Data` beside its game library. Preserve those path relationships when changing asset installation or startup.
 
-## Development principles
+## Development pipeline
 
-- Keep changes local to the responsible module. Prefer small components with clear responsibilities, composition, and simple interfaces. Reuse existing framework services and follow surrounding style.
-- Use C++20, `GameFramework` for framework code, and the existing plugin namespaces for plugin implementation. Put translation-unit helpers in anonymous namespaces. Use `.hpp` with `#pragma once` for C++ headers and `.cpp` for implementations. Save project source and documentation as UTF-8 with BOM.
-- Use RAII and make ownership explicit across plugin, window, and device lifetimes. Prefer unique ownership and use shared ownership where a lifetime contract requires it. Ensure plugin-created objects are destroyed before their libraries unload. Use `noexcept` for operations that cannot throw and leave state consistent on failure.
-- Keep functions focused, prefer immutable locals where practical, and name constants that carry domain meaning. Use English Doxygen `@brief` comments to explain responsibility, ordering, ownership, or other contracts. Use the repository's `.clang-format` and `.clang-tidy` configuration and limit formatting changes to edited code.
-- For rendering changes, check frame and resize behavior, resource lifetime through GPU completion, transfer visibility, and host synchronization. Use the renderer's resource cleanup and transfer mechanisms and the narrowest synchronization that satisfies the operation. State required GPU capabilities and how unsupported configurations are handled.
-- Start by identifying the modules and contracts affected. For larger tasks, break the work into independently reviewable changes. Review code changes for correctness and style, and review rendering changes for GPU synchronization and performance.
+Follow these steps in order for implementation requests.
 
-## Source organization and documentation
+1. **Investigate.** Use `Docs/` as the project knowledge base. Read the documents relevant to the request and collect the architectural context, existing behavior, and constraints that affect the change.
+2. **Plan.** Draft a plan based on the investigation. Always ask the user implementation questions, even when the request appears straightforward. Incorporate the answers and present the finalized plan. Always wait for explicit user confirmation of that plan before coding.
+3. **Implement.** Split the work across multiple atomic commits. Each commit must compile independently and change at most 10 files. Always write unit tests and commit them separately from implementation changes.
+4. **Review.** Review your changes with the [`$cpp-code-review`](.agents/skills/cpp-code-review/SKILL.md) skill. Fix all issues found in the changes and review the fixes before moving to validation.
+5. **Validate.** Run the relevant unit tests and verify that they cover the changed behavior and pass. Run smoke tests when appropriate for the affected runtime behavior. Follow the build and validation instructions below and report which checks ran and any gaps.
 
-- Give each class with out-of-line methods its own matching `.hpp` and `.cpp` files, named after the class. Put substantial adapters and submission classes in their own file pairs, even when they serve one owner. Keep small implementation-only helpers in the `.cpp` file that uses them.
-- Group related files in directories that reflect their responsibilities. For rendering code, use `Render2D/` and `Render3D/` for the corresponding scenes, submissions, and concrete pipelines.
-- Prefer composition for shared behavior. Introduce a base class when callers need a common interface or polymorphic behavior. Keep ownership visible in the class responsible for the resource, and extract helpers when they have a clear responsibility of their own.
-- Add an English Doxygen `@brief` comment to every class and method, including private methods, constructors, destructors, and operators. Put the comment at the declaration or at the definition for methods defined only in a `.cpp` file. Explain the contract, including ownership, lifetime, ordering, thread or context requirements, and failure behavior where relevant. Keep each comment in one place.
-- Write or update Markdown documentation under `Docs/` when a change establishes or alters an architecture, workflow, or design decision that future contributors need to understand. Use the relevant subsystem directory, such as `Docs/Render/`. Record how the components fit together, why important decisions were made, how to build or verify the change, and any known limits.
-- Keep documentation aligned with the implementation. When moving or replacing files, update their references and verify the links. Distinguish implemented behavior from deferred work and report which validation checks actually ran.
-- Split larger changes into small, independently buildable commits. Keep source moves and formatting changes focused so behavior changes are easy to review.
+6. **Self-reflection.** After validation, reflect on the work, including user feedback, review findings, and mistakes. Identify what caused each recurring or preventable issue and what guidance would help avoid it. Record actionable lessons in the relevant existing skill or subagent instructions. For example, when the user corrects a C++ style issue, add the general rule to the C++ code review skill. Ask for explicit user permission before creating a new skill or subagent. Commit each self-reflection update separately from implementation, tests, and other self-reflection updates.
 
 ## Build and validation
 
+- Use the [`$cpp-code-review`](.agents/skills/cpp-code-review/SKILL.md) skill for review-only C++ requests. The skill also contains the project conventions for C++ changes.
 - The top-level CMake configure runs Conan using `conanfile.txt`. Select the build configuration for your generator. `BUILD_EXAMPLES` defaults to `ON`.
 - Build the affected targets. For framework changes, build `GameFramework_Tests` and run the executable from the selected build configuration. The current framework `add_test` references the `GameFramework` library target, so direct execution is needed to validate the Catch2 suite.
 - For rendering or integration changes, install the build to stage plugin binaries and assets. On Windows, run from the installed `Bin` directory, for example `.\Launcher.exe .\Examples\Hello3D .\GlfwWindowPlugin .\RenderPlugin_RHI`. Use `SimpleGame` for a 2D smoke test. These checks require a working window system, a compatible graphics driver, and the shader compiler used by the selected renderer. Enable graphics validation where available and investigate new validation messages.

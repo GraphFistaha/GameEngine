@@ -1,8 +1,8 @@
 ﻿#pragma once
 
+#include <RenderPlugin_GL/Textures/TexturePaletteGL.hpp>
 #include <Render/Primitive3d/Cube.hpp>
-
-#include "../Program.hpp"
+#include <RenderPlugin_GL/Program.hpp>
 
 namespace RenderPluginGL
 {
@@ -11,7 +11,9 @@ class CubePipeline final
 {
 public:
   /// @brief Allocates the pipeline's VAO on the current GL context.
-  explicit CubePipeline(const GladGLContext & gl, std::filesystem::path material = {});
+  explicit CubePipeline(const GladGLContext & gl, std::filesystem::path material = {},
+                        TexturePaletteGL * palette = nullptr,
+                        bool bindless = false);
   /// @brief Deletes the VAO and program while the owning GL context is current.
   ~CubePipeline();
   /// @brief Draws a cube or returns false when no program is available.
@@ -24,12 +26,21 @@ public:
   void Abandon() noexcept;
 
 private:
-  /// @brief Loads and links the pipeline shaders and refreshes the uniform locations.
-  void InitShaders();
+  /// @brief Links pipeline shaders, optionally refreshing the material cache from disk.
+  void InitShaders(bool reloadMaterial);
+
+  /// @brief Loads and binds the material texture on the current context when ready.
+  bool BindTexture();
 
   const GladGLContext & m_gl;
   Program m_program;
   const std::filesystem::path m_materialPath;
+  TexturePaletteGL * const m_palette;
+  const bool m_bindless;
+  std::optional<Assets::MaterialTexture> m_texture;
+  GameFramework::Uuid m_textureAsset;
+  std::optional<TexturePaletteGL::TextureId> m_textureId;
+  GLint m_textureUniform = -1;
   GLuint m_vao = 0;
   GLint m_model = -1;
   GLint m_view = -1;

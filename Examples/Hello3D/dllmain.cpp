@@ -6,7 +6,7 @@
 
 #include <GameFramework.hpp>
 
-#include "FPSCamera.hpp"
+#include <FPSCamera.hpp>
 
 using namespace GameFramework;
 
@@ -26,6 +26,7 @@ class Hello3D : public GameFramework::GamePlugin
   FPSCamera m_camera{Vec3f{0.0, -1.0, 0.0}};
   GameFramework::Uuid mat1;
   GameFramework::Uuid mat2;
+  GameFramework::Uuid texturedMaterial;
 
 public:
   Hello3D(const std::filesystem::path & path);
@@ -57,8 +58,10 @@ Hello3D::Hello3D(const std::filesystem::path & path)
   m_camera.SetPosition(Vec3f{0, 0, 10});
 
   GetAssetsRegistry().LoadDatabase(path / "Hello3D_Data");
-  mat1 = GetAssetsRegistry().GetAsset("Materials/Cube1.mat")->GetUUID();
-  mat2 = GetAssetsRegistry().GetAsset("Materials/Cube2.mat")->GetUUID();
+  mat1 = GetAssetsRegistry().GetAsset("Materials/Cube1.mat.json")->GetUUID();
+  mat2 = GetAssetsRegistry().GetAsset("Materials/Cube2.mat.json")->GetUUID();
+  if (const auto * material = GetAssetsRegistry().GetAsset("Materials/TexturedCube.mat.json"))
+    texturedMaterial = material->GetUUID();
 }
 
 std::vector<InputBinding> Hello3D::GetInputConfiguration() const
@@ -133,6 +136,8 @@ void Hello3D::Render(GameFramework::IDevice & device)
     scene->SetCamera(cam);
     scene->AddCube(Render::Cube());
     scene->AddCube(Render::Cube(Vec3f{3, -3.0, 0.0f}, mat2));
+    if (texturedMaterial)
+      scene->AddCube(Render::Cube(Vec3f{-2.0f, 0.5f, 0.0f}, texturedMaterial));
   }
 }
 

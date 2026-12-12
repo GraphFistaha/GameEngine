@@ -2,7 +2,7 @@
 
 #include <Render/Color.hpp>
 
-#include "../Program.hpp"
+#include <RenderPlugin_GL/Program.hpp>
 
 namespace RenderPluginGL
 {

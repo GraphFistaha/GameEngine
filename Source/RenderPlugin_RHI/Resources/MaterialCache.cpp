@@ -1,3 +1,8 @@
+﻿//=========================================
+/// \file MaterialCache.cpp
+/// \brief Implements caching for a renderer asset.
+/// \author GraphFistaha
+//=========================================
 #include "MaterialCache.hpp"
 
 #include <mutex>
@@ -31,8 +36,7 @@ std::shared_ptr<GameFramework::IAssetData> MaterialCache::LoadBase(
     it->second = std::make_shared<Material>();
     auto uploadMaterial = [path = asset->GetPath(), matPtr = it->second]
     {
-      if (auto stream = GameFramework::GetFileManager().OpenReadText(path))
-        Material::ReadText(*stream, *matPtr);
+      Material::ReadInto(path, *matPtr);
     };
     if (!async)
     {

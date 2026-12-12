@@ -42,7 +42,7 @@ These options control the GLAD source Conan generates. At runtime, the loader fi
 | `gl_version=3.3` | Matches the renderer baseline. The pinned recipe already defaults to 3.3. |
 | `multicontext=True` | Generates the per-context dispatch table and loading API. |
 | `no_loader=True` | Omits GLAD's built-in platform loader because GLFW resolves the functions. |
-| `extensions=GL_KHR_debug` | Limits extension generation to the debug extension. An empty extension list in the recipe includes all extensions. |
+| `extensions=GL_KHR_debug,GL_ARB_bindless_texture` | Generates debug and bindless texture entry points. Bindless textures are selected at runtime when supported. |
 | `debug_layer=False` | Disables GLAD's call wrappers, which are incompatible with multi-context mode. The recipe otherwise enables them in Debug builds. |
 
 All seven options remain explicit in [conanfile.txt](../../conanfile.txt). Debug builds register a driver debug callback when the current context supports it and GLAD loads the callback entry point.
@@ -71,7 +71,7 @@ Each pipeline owns its VAO and its drawing state. The current primitives generat
 
 The renderer owns its desktop GLSL background, rectangle, cube, and fallback shaders under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
 
-Game materials keep their existing UUIDs and one-line `.mat` format. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
+Game materials use JSON and keep their existing UUIDs. The [material format](TexturePalette.md#material-files) describes shader and optional texture settings. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
 Each concrete pipeline directly owns its VAO and [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader()` infers a stage from the file extension, queues the source, and returns the builder for chaining. `Program::Link()` compiles those stages and links them, and consumes the queued source text on success or failure. Temporary GL shader objects are released after linking. Concrete pipelines choose the shaders and bind their own uniforms.
 
@@ -93,3 +93,7 @@ After the scene and pipeline refactor, the installed Windows Debug examples pass
 High-DPI behavior and unsupported-context handling were not exercised on the validation machine. MSAA parity is deferred. Resource sharing between windows is a potential extension.
 
 The implementation landed as separate commits for context negotiation, 2D rendering, 3D rendering, and the `Hello3D` assets. The GLAD migration followed in commit `3c978bb`.
+
+## Texture assets
+
+See [texture palettes](TexturePalette.md) for decoded asset ownership, per-context storage, and the Hello3D textured material.

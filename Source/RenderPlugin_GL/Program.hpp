@@ -10,7 +10,7 @@
 namespace RenderPluginGL
 {
 /// @brief Owns a linked program. GL operations require its context to be current.
-class Program
+class Program final
 {
 public:
   /// @brief Starts an empty program associated with the dispatch table.
@@ -27,7 +27,9 @@ public:
   /// @brief Consumes the queued shader sources and creates a linked program.
   bool Link();
   /// @brief Reports whether the object owns a linked program.
-  explicit operator bool() const noexcept { return m_id != 0; }
+  explicit operator bool() const noexcept;
+  /// @brief Reports whether the program is linked on the supplied GL context.
+  bool IsLinkedFor(const GladGLContext & gl) const noexcept;
   /// @brief Makes the linked program current on the owning context.
   void Bind() const noexcept;
   /// @brief Looks up a uniform location in the currently linked program.

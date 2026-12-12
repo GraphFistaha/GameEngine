@@ -1,3 +1,8 @@
+﻿//=========================================
+/// \file ShaderFile.cpp
+/// \brief Implements virtual file loading for a renderer asset.
+/// \author GraphFistaha
+//=========================================
 #include "ShaderFile.hpp"
 
 #include <cassert>
@@ -32,6 +37,25 @@ std::filesystem::path MakeCachedShaderPath(const std::filesystem::path & shaderP
 
 namespace RenderPlugin
 {
+
+std::shared_ptr<ShaderFile> ShaderFile::Read(const std::filesystem::path & path)
+{
+  auto result = std::make_shared<ShaderFile>();
+  ReadInto(path, *result);
+  if (!result->IsReadyToUse())
+  {
+    return {};
+  }
+  return result;
+}
+
+void ShaderFile::ReadInto(const std::filesystem::path & path, ShaderFile & result)
+{
+  if (GameFramework::TextFileReaderUPtr stream = GameFramework::GetFileManager().OpenReadText(path))
+  {
+    ReadText(*stream, result);
+  }
+}
 
 size_t ShaderFile::ReadBinary(GameFramework::IBinaryFileReader & stream, ShaderFile & file)
 {

@@ -2,11 +2,12 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <vector>
 
 #include <Render/Scene3d.hpp>
 
-#include "CubePipeline.hpp"
+#include <RenderPlugin_GL/Render3D/CubePipeline.hpp>
 
 namespace RenderPluginGL
 {
@@ -31,6 +32,9 @@ private:
   struct Submission;
 
   const GladGLContext & m_gl;
+  bool m_contextAlive = true;
+  bool m_bindless = false;
+  std::unique_ptr<TexturePaletteGL> m_texturePalette;
   CubePipeline m_defaultPipeline;
   std::map<std::filesystem::path, CubePipeline> m_materialPipelines;
   GameFramework::Render::Camera m_camera;

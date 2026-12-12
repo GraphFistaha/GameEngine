@@ -1,10 +1,14 @@
-set(this_target "Hello3D")
+﻿set(this_target "Hello3D")
 
-add_library(${this_target} SHARED
+add_library(${this_target} SHARED)
+
+target_sources(${this_target} PRIVATE
 	"dllmain.cpp"
 	"FPSCamera.cpp"
 	"FPSCamera.hpp"
 )
+
+target_include_directories(${this_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
 find_package(glm REQUIRED)
 

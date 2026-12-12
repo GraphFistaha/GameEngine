@@ -1,0 +1,10 @@
+﻿{
+  "fragmentShader": "Shaders/Cube1.frag",
+  "texture": {
+    "path": "Textures/CubePattern.png",
+    "wrapS": "repeat",
+    "wrapT": "clampToEdge",
+    "minFilter": "nearest",
+    "magFilter": "nearest"
+  }
+}

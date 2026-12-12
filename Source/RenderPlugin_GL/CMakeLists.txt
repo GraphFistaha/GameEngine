@@ -2,7 +2,9 @@
 
 find_package(glad CONFIG REQUIRED)
 
-add_library(${this_target} SHARED
+add_library(${this_target} SHARED)
+
+target_sources(${this_target} PRIVATE
   dllmain.cpp
   Program.hpp
   Program.cpp
@@ -20,11 +22,22 @@ add_library(${this_target} SHARED
   Render3D/Scene3D.cpp
   Render3D/Scene3DSubmission.hpp
   Render3D/Scene3DSubmission.cpp
+  Textures/ArrayTexturePalette.hpp
+  Textures/ArrayTexturePalette.cpp
+  Textures/BindlessTexturePalette.hpp
+  Textures/BindlessTexturePalette.cpp
+  Textures/TexturePaletteGL.hpp
+  Textures/TexturePaletteGL.cpp
+  Textures/TextureAllocator.hpp
+  Textures/TextureAllocator.cpp
+  Textures/TextureUploadState.hpp
+  Textures/TextureUploadState.cpp
   ScreenDevice.hpp
   ScreenDevice.cpp
 )
 
-target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
+target_include_directories(${this_target} PRIVATE "${SOURCE_DIR}")
+target_link_libraries(${this_target} PRIVATE GameFramework Assets glad::glad)
 target_compile_definitions(${this_target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 TARGET_ASSETS_DIRECTORY(

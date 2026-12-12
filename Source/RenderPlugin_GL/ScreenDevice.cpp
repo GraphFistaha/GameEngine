@@ -95,6 +95,10 @@ Render::Scene2DUPtr ScreenDevice::AcquireScene2D()
   return m_scene2D.Acquire();
 }
 
+void ScreenDevice::OnResize(int, int)
+{
+}
+
 Render::Scene3DUPtr ScreenDevice::AcquireScene3D()
 {
   if (!m_frameActive)

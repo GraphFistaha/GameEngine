@@ -5,8 +5,8 @@
 
 #include <Render/Scene2d.hpp>
 
-#include "BackgroundPipeline.hpp"
-#include "Rect2DPipeline.hpp"
+#include <RenderPlugin_GL/Render2D/BackgroundPipeline.hpp>
+#include <RenderPlugin_GL/Render2D/Rect2DPipeline.hpp>
 
 namespace RenderPluginGL
 {

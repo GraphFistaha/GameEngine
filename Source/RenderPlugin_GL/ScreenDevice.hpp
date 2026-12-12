@@ -5,8 +5,8 @@
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <PluginInterfaces/RenderPlugin.hpp>
 
-#include "Render2D/Scene2D.hpp"
-#include "Render3D/Scene3D.hpp"
+#include <RenderPlugin_GL/Render2D/Scene2D.hpp>
+#include <RenderPlugin_GL/Render3D/Scene3D.hpp>
 
 namespace RenderPluginGL
 {
@@ -15,17 +15,18 @@ class ScreenDevice final : public GameFramework::IScreenDevice
 {
 public:
   explicit ScreenDevice(GameFramework::IWindow & window);
-  ~ScreenDevice() override;
+  virtual ~ScreenDevice() override;
 
-  GameFramework::Render::Scene2DUPtr AcquireScene2D() override;
-  GameFramework::Render::Scene3DUPtr AcquireScene3D() override;
-  int GetOwnerId() const noexcept override;
-  float GetAspectRatio() const noexcept override;
-  bool BeginFrame() override;
-  void EndFrame() override;
-  void Refresh() override;
-  void OnResize(int, int) override {}
-  const GameFramework::IWindow & GetWindow() const & noexcept override;
+  virtual GameFramework::Render::Scene2DUPtr AcquireScene2D() override;
+  virtual GameFramework::Render::Scene3DUPtr AcquireScene3D() override;
+  virtual int GetOwnerId() const noexcept override;
+  virtual float GetAspectRatio() const noexcept override;
+  virtual bool BeginFrame() override;
+  virtual void EndFrame() override;
+  virtual void Refresh() override;
+  /// @brief Leaves framebuffer size queries to BeginFrame.
+  virtual void OnResize(int, int) override;
+  virtual const GameFramework::IWindow & GetWindow() const & noexcept override;
 
 private:
   /// @brief Coalesces refresh requests and reloads shaders with this device's GL context current.
