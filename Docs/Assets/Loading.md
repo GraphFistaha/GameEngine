@@ -85,7 +85,7 @@ sequenceDiagram
 
 ## Resolve, load, and use an asset
 
-A subsystem that uses an asset type arranges for its concrete cache to be installed in the framework cache registry. The registry keys caches by their concrete data type. The caller supplies the requested type when it chooses a cache. Looking up metadata does not load bytes or select a concrete loader.
+Launcher creates an Assets registration scope before loading plugins. The scope installs the shared material and texture caches in the framework cache registry and preserves existing registrations. The registry keys caches by their concrete data type. The caller supplies the requested type when it chooses a cache. Looking up metadata does not load bytes or select a concrete loader.
 
 ```mermaid
 sequenceDiagram
@@ -120,7 +120,7 @@ Material JSON and decoded textures are the current concrete examples in this mod
 
 ### Load a material and draw a textured cube
 
-The OpenGL plugin registers the caches by their data types before creating screen devices. All its outputs share the CPU cache entries. Each OpenGL context has its own texture palette. For the material fields and upload backends, see [Texture palettes](../Render/TexturePalette.md).
+The OpenGL plugin looks up the shared caches by their data types. All its outputs share the CPU cache entries. Each OpenGL context has its own texture palette. For the material fields and upload backends, see [Texture palettes](../Render/TexturePalette.md).
 
 ```mermaid
 sequenceDiagram
@@ -187,6 +187,6 @@ sequenceDiagram
 | Texture opening throws | The first texture `Load` reads bytes before publishing the future. An open exception escapes that call and can reach the launcher render loop. The cache's future result handler only observes failures after a future has been created. |
 | A virtual path extends a matching mount prefix | The prefix loop currently uses an OR condition. It can dereference the shorter path's end iterator before either loader receives a reader. |
 | Database is deleted | The registry removes UUID and path references and destroys the metadata. Borrowed pointers into that database become invalid. The current implementation also leaves stale entries in the type index and can leave an empty bucket that asserts on path lookup in Debug. The mount and CPU cache entries survive database deletion. |
-| OpenGL plugin shuts down | Devices release their context-specific state first. The plugin removes the CPU caches it created. Destruction of the texture cache releases its futures and waits for outstanding async decodes. |
+| OpenGL plugin shuts down | Devices release their context-specific state first. After plugin teardown, the Assets registration scope removes the CPU caches it installed. Destruction of the texture cache releases its futures and waits for outstanding async decodes. |
 
 The framework's [asset tests](../../Source/GameFramework/Tests/Test_Assets.cpp) exercise database registration and path overrides. They do not exercise mount-prefix exhaustion, texture open exceptions during a draw, or what a new pipeline sees after a failed material reload.

@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include <memory>
 #include <unordered_map>
 
 #include <Assets/AssetCache.hpp>
@@ -17,6 +18,10 @@ public:
   std::shared_ptr<MaterialAsset> Reload(const GameFramework::Asset * asset);
 
 private:
+  friend class ScopedCacheRegistration;
+
+  std::shared_ptr<void> m_registrationLifetime;
+
   /// @brief Loads an uncached material synchronously or returns its cached result.
   std::shared_ptr<GameFramework::IAssetData> LoadBase(const GameFramework::Asset * asset,
                                                       bool async) override;

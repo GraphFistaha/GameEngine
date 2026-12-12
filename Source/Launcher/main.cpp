@@ -2,8 +2,10 @@
 #include <filesystem>
 #include <list>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 
+#include <Assets/ScopedCacheRegistration.hpp>
 #include <Game/Time.hpp>
 #include <GameFramework.hpp>
 #include <PluginInterfaces/OpenGLContext.hpp>
@@ -34,6 +36,7 @@ int main(int argc, const char * argv[])
     std::printf("Incorrect launch format");
     return -1;
   }
+  std::optional<Assets::ScopedCacheRegistration> assetCaches;
   std::unique_ptr<GameFramework::IPluginLoader> gamePlugin;
   std::unique_ptr<GameFramework::IPluginLoader> windowsPlugin;
   std::unique_ptr<GameFramework::IPluginLoader> renderPlugin;
@@ -43,6 +46,7 @@ int main(int argc, const char * argv[])
   std::filesystem::path renderPluginPath = argv[3];
   try
   {
+    assetCaches.emplace();
     gamePlugin = GameFramework::LoadPlugin(gamePath);
     windowsPlugin = GameFramework::LoadPlugin(windowsPluginPath);
     renderPlugin = GameFramework::LoadPlugin(renderPluginPath);

@@ -7,6 +7,8 @@ target_sources(Assets PRIVATE
   MaterialAsset.cpp
   MaterialAssetCache.hpp
   MaterialAssetCache.cpp
+  ScopedCacheRegistration.hpp
+  ScopedCacheRegistration.cpp
   TextureAsset.hpp
   TextureAsset.cpp
   TextureAssetCache.hpp

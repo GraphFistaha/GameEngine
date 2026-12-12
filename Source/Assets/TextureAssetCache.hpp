@@ -2,6 +2,7 @@
 
 #include <future>
 #include <mutex>
+#include <memory>
 #include <unordered_map>
 
 #include <Assets/AssetCache.hpp>
@@ -16,6 +17,10 @@ public:
   using CachedAsset = TextureAsset;
 
 private:
+  friend class ScopedCacheRegistration;
+
+  std::shared_ptr<void> m_registrationLifetime;
+
   /// @brief Reads bytes on the asset thread and schedules or waits for a UUID-keyed decode.
   virtual std::shared_ptr<GameFramework::IAssetData> LoadBase(const GameFramework::Asset * asset,
                                                               bool async) override;

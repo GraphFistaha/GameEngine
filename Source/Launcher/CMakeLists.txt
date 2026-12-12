@@ -9,6 +9,7 @@ PRIVATE
 
 target_link_libraries(${this_target}
 PRIVATE
+	Assets
 	GameFramework
 )
 
