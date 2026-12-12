@@ -140,6 +140,7 @@ int MyFunc(A a)
 
 ## Unit-test coverage and findings
 
+- Create generated virtual-file fixtures before constructing their directory mount. The directory mount indexes the files it sees at construction, so remount after creating a file when a test needs it to appear later.
 - Map each changed behavior to existing unit tests and their assertions. Check representative success paths, relevant boundaries, and reachable failures. For fixes, look for a regression test that fails before the fix and passes after it. For resource ownership or exception guarantees, look for tests that exercise partial failure and verify cleanup, rollback, or the documented post-failure state.
 - Run the relevant tests where possible. For GameEngine framework changes, build `GameFramework_Tests` and run the Catch2 executable directly from the selected build configuration. Use the repository's integration checks when behavior crosses module or plugin boundaries.
 - Use available line or branch coverage reports to locate gaps in changed code. Verify that tests assert the behavior in question. Report uncovered scenarios and their consequences, and state which checks ran and any gaps in verification.
