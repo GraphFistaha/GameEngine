@@ -7,10 +7,19 @@
 #include <memory>
 #include <stdexcept>
 
+#include <Assets/Assets_def.h>
 #include <Assets/MaterialAssetCache.hpp>
 #include <Assets/ScopedCacheRegistration.hpp>
 #include <Assets/TextureAssetCache.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+#ifndef ASSETS_API
+#error Assets_def.h must provide ASSETS_API to consumers.
+#endif
+
+#ifdef ASSETS_BUILD
+#error ASSETS_BUILD must be private to the Assets library.
+#endif
 
 namespace
 {
