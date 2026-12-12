@@ -1,8 +1,8 @@
 ﻿//=========================================
 /// \file Test_ScopedCacheRegistration.cpp
-/// \brief Verifies ownership of shared asset cache registrations.
+/// \brief Verifies exclusive ownership of shared asset caches.
 //=========================================
-#include <optional>
+#include <stdexcept>
 
 #include <Assets/MaterialAssetCache.hpp>
 #include <Assets/ScopedCacheRegistration.hpp>
@@ -22,12 +22,7 @@ TEST_CASE("Shared asset caches are registered for the host scope", "[assets]")
     REQUIRE(textureCache != nullptr);
     REQUIRE(materialCache != nullptr);
 
-    {
-      Assets::ScopedCacheRegistration overlappingRegistration;
-      CHECK(caches.Get<Assets::TextureAssetCache>() == textureCache);
-      CHECK(caches.Get<Assets::MaterialAssetCache>() == materialCache);
-    }
-
+    CHECK_THROWS_AS(Assets::ScopedCacheRegistration(), std::logic_error);
     CHECK(caches.Get<Assets::TextureAssetCache>() == textureCache);
     CHECK(caches.Get<Assets::MaterialAssetCache>() == materialCache);
   }
@@ -36,21 +31,19 @@ TEST_CASE("Shared asset caches are registered for the host scope", "[assets]")
   CHECK(caches.Get<Assets::MaterialAssetCache>() == nullptr);
 }
 
-TEST_CASE("Shared asset cache cleanup preserves a replacement", "[assets]")
+TEST_CASE("An occupied material slot prevents shared cache registration", "[assets]")
 {
   GameFramework::AssetCacheRegistry & caches = GameFramework::GetAssetCacheRegistry();
-  std::optional<Assets::ScopedCacheRegistration> replacement;
-  {
-    Assets::ScopedCacheRegistration original;
-    REQUIRE(caches.Get<Assets::TextureAssetCache>() != nullptr);
-    caches.DestroyCache<Assets::TextureAssetCache>();
+  REQUIRE(caches.Get<Assets::TextureAssetCache>() == nullptr);
+  REQUIRE(caches.Get<Assets::MaterialAssetCache>() == nullptr);
 
-    replacement.emplace();
-    REQUIRE(caches.Get<Assets::TextureAssetCache>() != nullptr);
-  }
-
-  CHECK(caches.Get<Assets::TextureAssetCache>() != nullptr);
-  CHECK(caches.Get<Assets::MaterialAssetCache>() == nullptr);
-  replacement.reset();
+  caches.ConstructCache<Assets::MaterialAssetCache>();
+  const auto * materialCache = caches.Get<Assets::MaterialAssetCache>();
+  CHECK_THROWS_AS(Assets::ScopedCacheRegistration(), std::logic_error);
+  CHECK(caches.Get<Assets::MaterialAssetCache>() == materialCache);
   CHECK(caches.Get<Assets::TextureAssetCache>() == nullptr);
+  if (caches.Get<Assets::MaterialAssetCache>())
+  {
+    caches.DestroyCache<Assets::MaterialAssetCache>();
+  }
 }

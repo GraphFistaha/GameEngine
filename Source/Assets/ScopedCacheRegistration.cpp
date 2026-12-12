@@ -21,15 +21,7 @@ ScopedCacheRegistration::ScopedCacheRegistration()
   }
 
   caches.ConstructCache<TextureAssetCache>();
-  try
-  {
-    caches.ConstructCache<MaterialAssetCache>();
-  }
-  catch (...)
-  {
-    caches.DestroyCache<TextureAssetCache>();
-    throw;
-  }
+  caches.ConstructCache<MaterialAssetCache>();
 }
 
 ScopedCacheRegistration::~ScopedCacheRegistration() noexcept
