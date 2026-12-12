@@ -1,13 +1,68 @@
 ﻿//=========================================
 /// \file Test_ScopedCacheRegistration.cpp
-/// \brief Verifies exclusive ownership of shared asset caches.
+/// \brief Verifies shared asset registration and the typed cache contract.
 //=========================================
+#include <filesystem>
+#include <memory>
 #include <stdexcept>
 
 #include <Assets/MaterialAssetCache.hpp>
 #include <Assets/ScopedCacheRegistration.hpp>
 #include <Assets/TextureAssetCache.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+namespace
+{
+/// Provides readiness without a path reader.
+struct MissingRead : GameFramework::IAssetData
+{
+  /// Reports a ready test asset.
+  virtual bool IsReadyToUse() const noexcept override { return true; }
+};
+
+/// Provides a reader that needs an asset instance.
+struct InstanceRead final : MissingRead
+{
+  /// Declares an instance reader for the concept check.
+  std::shared_ptr<InstanceRead> Read(const std::filesystem::path & path);
+};
+
+/// Provides a static reader with the wrong ownership type.
+struct WrongReadResult final : MissingRead
+{
+  /// Declares a reader with an incompatible result.
+  static std::unique_ptr<WrongReadResult> Read(const std::filesystem::path & path);
+};
+
+/// Supplies the registry with a candidate data type.
+template<typename Asset>
+struct TestCache final : GameFramework::IAssetCache
+{
+  using CachedAsset = Asset;
+};
+
+template<typename Asset>
+concept SupportsTypedCacheOperations = requires(GameFramework::IAssetCache & cache,
+                                                GameFramework::AssetCacheRegistry & registry,
+                                                const GameFramework::Asset * asset)
+{
+  cache.Load<Asset>(asset);
+  cache.Get<Asset>(asset);
+  registry.Get<GameFramework::IAssetCache, Asset>();
+  registry.Get<TestCache<Asset>>();
+  registry.ConstructCache<TestCache<Asset>>();
+  registry.DestroyCache<TestCache<Asset>>();
+};
+
+static_assert(GameFramework::ReadableAsset<Assets::MaterialAsset>);
+static_assert(GameFramework::ReadableAsset<Assets::TextureAsset>);
+static_assert(SupportsTypedCacheOperations<Assets::MaterialAsset>);
+static_assert(SupportsTypedCacheOperations<Assets::TextureAsset>);
+static_assert(!GameFramework::ReadableAsset<MissingRead>);
+static_assert(!GameFramework::ReadableAsset<InstanceRead>);
+static_assert(!GameFramework::ReadableAsset<WrongReadResult>);
+static_assert(!SupportsTypedCacheOperations<MissingRead>);
+} // namespace
 
 TEST_CASE("Shared asset caches are registered for the host scope", "[assets]")
 {
