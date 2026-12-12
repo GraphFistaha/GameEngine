@@ -1,6 +1,7 @@
 ﻿//=========================================
 /// \file MaterialCache.cpp
 /// \brief Implements caching for a renderer asset.
+/// \author GraphFistaha
 //=========================================
 #include "MaterialCache.hpp"
 

@@ -1,6 +1,7 @@
 ﻿//=========================================
 /// \file ShaderFile.cpp
 /// \brief Implements virtual file loading for a renderer asset.
+/// \author GraphFistaha
 //=========================================
 #include "ShaderFile.hpp"
 

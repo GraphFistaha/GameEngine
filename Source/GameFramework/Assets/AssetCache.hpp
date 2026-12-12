@@ -1,6 +1,7 @@
 ﻿//=========================================
 /// \file AssetCache.hpp
 /// \brief Declares typed asset cache operations and the asset loading contract.
+/// \author GraphFistaha
 //=========================================
 #pragma once
 #include <GameFramework_def.h>

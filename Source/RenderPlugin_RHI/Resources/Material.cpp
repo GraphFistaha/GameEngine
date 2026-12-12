@@ -1,6 +1,7 @@
 ﻿//=========================================
 /// \file Material.cpp
 /// \brief Implements virtual file loading for a renderer asset.
+/// \author GraphFistaha
 //=========================================
 #include "Material.hpp"
 

@@ -1,6 +1,7 @@
 ﻿//=========================================
 /// \file ShadersCache.cpp
 /// \brief Implements caching for a renderer asset.
+/// \author GraphFistaha
 //=========================================
 #include "ShadersCache.hpp"
 

@@ -1,6 +1,7 @@
 ﻿//=========================================
 /// \file Test_ScopedCacheRegistration.cpp
 /// \brief Verifies shared asset registration and the typed cache contract.
+/// \author GraphFistaha
 //=========================================
 #include <filesystem>
 #include <memory>

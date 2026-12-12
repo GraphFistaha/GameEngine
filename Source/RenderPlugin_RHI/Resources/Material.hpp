@@ -1,6 +1,7 @@
 ﻿//=========================================
 /// \file Material.hpp
 /// \brief Declares a renderer asset and its readers.
+/// \author GraphFistaha
 //=========================================
 #pragma once
 #include <filesystem>
