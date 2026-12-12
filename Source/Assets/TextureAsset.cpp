@@ -1,14 +1,22 @@
-﻿#include "TextureAsset.hpp"
+﻿//=========================================
+/// \file TextureAsset.cpp
+/// \brief Loads and decodes texture data from the virtual file system.
+/// \author GraphFistaha
+//=========================================
+#include "TextureAsset.hpp"
 
 #include <limits>
 #include <utility>
 #include <vector>
 
+#include <Assets/AssetCache.hpp>
 #include <Files/FileManager.hpp>
 #include <stb_image.h>
 
 namespace Assets
 {
+static_assert(GameFramework::ReadableAsset<TextureAsset>);
+
 namespace
 {
 /// @brief Reads the encoded image on the virtual file-system thread.

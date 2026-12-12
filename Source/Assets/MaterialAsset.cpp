@@ -1,16 +1,24 @@
-﻿#include "MaterialAsset.hpp"
+﻿//=========================================
+/// \file MaterialAsset.cpp
+/// \brief Loads material settings from the virtual file system.
+/// \author GraphFistaha
+//=========================================
+#include "MaterialAsset.hpp"
 
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
 
+#include <Assets/AssetCache.hpp>
 #include <Files/FileManager.hpp>
 #include <GameFramework.hpp>
 #include <nlohmann/json.hpp>
 
 namespace Assets
 {
+static_assert(GameFramework::ReadableAsset<MaterialAsset>);
+
 namespace
 {
 using Json = nlohmann::json;
