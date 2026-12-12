@@ -70,6 +70,16 @@ void RecordReadyFrames(const std::vector<Frame> & frames, IFrameCounter & counte
 
 - Use English Doxygen `/// brief description` at each class, struct, and method declaration, including private methods, constructors, destructors, and operators. If there is no separate declaration, document the definition. Use Doxygen tags such as `\param`, `\return`, and `\note` when they clarify the contract. Keep the comment in one place. Document a contract when the caller must know about ownership, validity, ordering, thread or context restrictions, or failure.
 - Use `//` for implementation notes. Explain the invariant, ordering, or reason the code depends on. Remove stale comments and comments that repeat the statement below them.
+- Place a comment header immediately above each function implementation. Use a brief English description of what the function does and match this format.
+
+```cpp
+//--------------------------------------------
+//
+// brief description
+//
+//--------------------------------------------
+```
+
 - If function call contains bool argument, comment it with name with argument like this `someFunc(true /*<name of argument>*/)`
 - In the beginning of each file there must be a Banner comment contains info about name of file and file description.
 ```cpp
