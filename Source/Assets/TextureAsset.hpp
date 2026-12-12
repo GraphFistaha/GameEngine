@@ -7,7 +7,7 @@
 #include <span>
 
 #include <Assets/Asset.hpp>
-#include "Assets_def.h"
+#include <Assets/Assets_def.h>
 
 namespace Assets
 {
