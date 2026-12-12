@@ -34,6 +34,8 @@ Follow these steps in order for implementation requests.
 4. **Review.** Review your changes with the [`$cpp-code-review`](.agents/skills/cpp-code-review/SKILL.md) skill. Fix all issues found in the changes and review the fixes before moving to validation.
 5. **Validate.** Run the relevant unit tests and verify that they cover the changed behavior and pass. Run smoke tests when appropriate for the affected runtime behavior. Follow the build and validation instructions below and report which checks ran and any gaps.
 
+6. **Self-reflection.** After validation, reflect on the work, including user feedback, review findings, and mistakes. Identify what caused each recurring or preventable issue and what guidance would help avoid it. Record actionable lessons in the relevant existing skill or subagent instructions. For example, when the user corrects a C++ style issue, add the general rule to the C++ code review skill. Ask for explicit user permission before creating a new skill or subagent. Commit each self-reflection update separately from implementation, tests, and other self-reflection updates.
+
 ## Build and validation
 
 - Use the [`$cpp-code-review`](.agents/skills/cpp-code-review/SKILL.md) skill for review-only C++ requests. The skill also contains the project conventions for C++ changes.
