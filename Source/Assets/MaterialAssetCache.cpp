@@ -2,6 +2,8 @@
 
 namespace Assets
 {
+MaterialAssetCache::MaterialAssetCache() = default;
+
 std::shared_ptr<MaterialAsset> MaterialAssetCache::Reload(const GameFramework::Asset * asset)
 {
   if (!asset)
