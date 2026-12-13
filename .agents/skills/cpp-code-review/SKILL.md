@@ -13,7 +13,7 @@ Read the applicable repository instructions and the complete in-scope diff, incl
 - Use C++20, the `GameFramework` namespace for framework code, and existing plugin namespaces for plugin implementations. Use `.hpp` with `#pragma once` and place translation-unit helpers in anonymous namespaces. Save project source and documentation as UTF-8 with BOM.
 - Give classes with out-of-line methods matching, class-named `.hpp` and `.cpp` files, including substantial adapters and submission classes. Keep small implementation-only helpers in their consuming `.cpp`. Group related files by responsibility and use `Render2D/` and `Render3D/` for the corresponding scenes, submissions, and concrete pipelines.
 - Prefer composition for shared behavior. Introduce a base class when callers need a shared interface or polymorphic behavior. Keep ownership visible in the resource owner and extract helpers with a clear responsibility.
-- For rendering changes, check frame and resize behavior, GPU completion, transfer visibility, host synchronization, and performance. Use the renderer's resource cleanup and transfer mechanisms and the narrowest sufficient synchronization. State required GPU capabilities and how unsupported configurations are handled. For shared assets, prefer one per-asset mutex when it can protect both queueing and loading. Check which callers may wait, and keep readiness polling independent when its contract requires it.
+- For rendering changes, check frame and resize behavior, GPU completion, transfer visibility, host synchronization, and performance. Use the renderer's resource cleanup and transfer mechanisms and the narrowest sufficient synchronization. State required GPU capabilities and how unsupported configurations are handled. For shared assets, check which callers may wait and whether the readiness contract allows blocking.
 - When architecture, workflows, or design decisions change, update Markdown in the relevant subsystem under `Docs/`, such as `Docs/Render/`. Explain component relationships, decisions, verification steps, and known limits. Keep links current when files move or are replaced, distinguish implemented behavior from deferred work, and record the checks actually run.
 - Split larger changes into independently reviewable parts and, when committing is in scope, small independently buildable commits. Keep source moves and formatting focused so reviewers can follow behavior changes.
 
@@ -30,6 +30,7 @@ Read the applicable repository instructions and the complete in-scope diff, incl
 
 - Apply the repository's `.clang-format` to edited C++ lines. In GameEngine, use two-space indentation and put opening braces on their own line for functions, classes, structs, and control statements.
 - Brace every `if`, `else if`, `else`, `for`, `while`, and `do` body, including single statements. Put `else` and `else if` on their own lines. Prefer a range-based loop when visiting elements directly. Use an indexed loop when position is part of the logic.
+- Minimize return statements. Prefer a single return per function when the result can be computed without awkward nesting or extra state. During review, look for branches that return the same result and bring them together at one exit where practical.
 - Use `class` for types that enforce invariants through a public interface. Use `struct` for simple records or interfaces whose members are public by design. Keep access sections aligned with the declaration and indent their contents. Mark a class or struct `final` when its design rules out inheritance. Check existing extension points and downstream users before adding `final` to an existing type.
 - Spell every overriding declaration with both `virtual` and `override`, including an overriding destructor. Use `virtual` on the original declaration and keep a virtual destructor on bases whose objects can be destroyed polymorphically.
 - Put `template<typename Element>` on a separate line above the declaration. Give type parameters names that describe their role and use C++20 constraints when the interface requires particular operations or properties.
@@ -124,7 +125,16 @@ int MyFunc(A a)
 - Keep references scoped to parameters or local variables by default. Flag new or newly proposed reference data members, including reference members hidden behind aliases. Ask the user for permission before accepting or implementing an exception. Explain why value ownership or a short-lived borrow is unsuitable and how the referent is guaranteed to outlive the holder through construction, use, moves, and destruction.
 - Check stored pointers, `std::reference_wrapper`, views, and escaping lambda captures for the same lifetime hazards. Use them only when their semantics fit and the lifetime is established. Check invalidation through container edits, queued work, and teardown.
 
+## Thread safety
+
+Before adding synchronization, obtain explicit user approval. This includes mutexes, atomics, once flags, condition variables, and other synchronization mechanisms.
+In the approval request, identify the shared state and the concurrent accesses that can race. Explain why existing thread ownership or ordering is insufficient, and describe the proposed mechanism, where it will be used, what it protects, and which callers may block.
+
 ## Exception guarantees
+
+Reserve exceptions for exceptional failures. Use the existing result or status contract for expected failures.
+Before adding an explicit `throw`, explain why the failure is exceptional and where it will be handled, then obtain explicit user approval.
+Do not add `try` or `catch` blocks. Let exceptions propagate to the existing handler higher in the call stack. Use RAII to preserve cleanup and invariants during unwinding.
 
 - **No-throw guarantee.** No exception escapes. Prefer `noexcept` where this holds for all supported inputs, especially for destructors, cleanup, swap, and move operations. Check every potentially throwing call, allocation, copy, and return-value construction. An escaping exception from a `noexcept` function terminates the process. Use conditional `noexcept` when the guarantee depends on a template argument.
 - **Strong guarantee.** Prefer this for operations that can throw and modify state. If an exception occurs, the operation leaves the observable state covered by its contract unchanged. Stage potentially throwing work in RAII-managed temporaries, then commit with a non-throwing operation. Check partial updates across objects and visible side effects when they are part of the contract.
