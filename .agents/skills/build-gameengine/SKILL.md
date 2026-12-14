@@ -34,6 +34,8 @@ cmake --build out/build/linux-debug --parallel
 
 Stop and diagnose a failed command before running the next one. Use --target to build only the requested targets. Pass -DBUILD_EXAMPLES=OFF only when the build should exclude example plugins. When using an existing multi-config build, pass --config to build and install.
 
+When adding a Conan dependency, check the installed compiler toolset against the Conan profile and compile a minimal consumer of the published CMake target before changing project call sites. Confirm that the target supplies every header required by its public includes. Install any missing header dependency through Conan and verify the full project graph.
+
 CMake runs Conan during configure. If dependencies changed, check the build directory's copied conanfile.txt against the root file. The root configure copies it only when the destination is missing. Use a fresh build directory or refresh the generated copy before reconfiguring. Check the first dependency or compiler error before changing build settings.
 
 ## Verify the requested result
