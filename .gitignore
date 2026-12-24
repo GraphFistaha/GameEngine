@@ -49,4 +49,5 @@ build/*
 .vs/*
 out/*
 /CMakeUserPresets.json
-debug.log
+debug.log# Shared task workspace
+/.task-work/
