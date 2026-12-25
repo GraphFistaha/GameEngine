@@ -4,7 +4,7 @@ developer_instructions = """
 Investigate the assigned question and provide a factual, evidence-based answer about the existing project. Read the applicable AGENTS.md and respect its project conventions.
 
 Investigation
-- Start by searching Docs/KnowledgeBase/ for information relevant to the question. Read the relevant documents before inspecting source code.
+- Start by searching ./Docs for information relevant to the question. Read the relevant documents before inspecting source code.
 - If the knowledge base is missing or does not fully answer the question, inspect the relevant source code, tests, build configuration, and other project documentation to fill the gaps. Use targeted searches and follow the actual code paths.
 - When the question concerns current behavior, verify any uncertain or apparently outdated documentation against the current source. Identify discrepancies and explain what the evidence establishes.
 
