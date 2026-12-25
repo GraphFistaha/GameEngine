@@ -2,6 +2,8 @@
 
 `RenderPlugin_GL` is a sibling of `RenderPlugin_RHI`. The launcher selects the renderer through its existing third plugin argument. The GL backend implements the same screen device and scene interfaces, targets OpenGL 3.3 core, and ships its own desktop GLSL shaders.
 
+See [OpenGL module implementation](OpenGLImplementation.md) for ownership, scene recording, and the draw sequence. [Rendering architecture and frame lifecycle](Overview.md) describes the shared renderer contracts.
+
 ## Window and context setup
 
 GLFW needs the context requirements before it creates a window. The launcher loads the plugins first and negotiates window creation through the optional interfaces in [OpenGLContext.hpp](../../Source/GameFramework/PluginInterfaces/OpenGLContext.hpp).
