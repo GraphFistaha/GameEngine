@@ -24,15 +24,28 @@ The launcher, games, and platform plugins share the framework contracts. The lau
 
 Use the framework's file manager, asset registry, and cache abstractions for asset changes. The renderer reads `RenderPluginData` relative to the working directory and mounts its shader cache relative to the renderer library. `Hello3D` reads `Hello3D_Data` beside its game library. Preserve those path relationships when changing asset installation or startup.
 
+## Subagent roles
+
+Use these project-local Codex roles when assigning work in the development pipeline. The task-folder rules below apply to all participating subagents.
+
+| Role | Responsibility |
+| --- | --- |
+| [Explorer](.codex/agents/explorer.toml) | Investigates existing behavior and architecture. May save findings in the assigned task folder. |
+| [Architect](.codex/agents/architect.toml) | Designs module and class interactions, records design decisions, and creates compile-ready scaffolding after approval. |
+| [Implementer](.codex/agents/implementer.toml) | Implements approved designs and scoped fixes while preserving existing public signatures. Hands test cases and acceptance criteria to QA. |
+| [QA](.codex/agents/qa.toml) | Writes and runs contract-based unit and smoke tests. Limits edits to project-owned `Tests/` directories. |
+| [Reviewer](.codex/agents/reviewer.toml) | Reviews C++ changes with the `cpp-code-review` skill and reports findings to the role responsible for the affected work. |
+| [DevOps](.codex/agents/devops.toml) | Handles build and dependency issues, CI/CD, release packaging, and deployments. |
+
 ## Development pipeline
 
 Follow these steps in order for implementation requests.
 
-1. **Investigate.** Use `./Docs` as the project knowledge base. Read the documents relevant to the request and collect the architectural context, existing behavior, and constraints that affect the change.
-2. **Plan.** Draft a plan based on the investigation. Always ask the user implementation questions, even when the request appears straightforward. Incorporate the answers and present the finalized plan. Use one `.task-work/<task>/` folder for the task brief, code sketches, diagrams, architecture notes, and finalized plan. Give each participating subagent the folder path. Among subagents, only the Explorer and Architect may write within the assigned task folder. The Explorer may save investigation findings there, and the Architect may save design materials and plans there. Assign file ownership when both contribute. All other subagents have read-only access to the task folder and relay updates to the coordinating agent. The coordinating agent may maintain the task brief and finalized plan. The Explorer task-folder exception applies to notes and artifacts within that folder. For a substantial plan, write the full plan in Markdown in the task folder and link to it in the conversation with a brief summary. Always wait for explicit user confirmation of that plan before coding. Before creating any new class, including a private implementation class, present its proposed API, explain what it owns and why the existing classes are insufficient, and wait for explicit user approval of the class.
-3. **Implement.** Split the work across multiple atomic commits. Each commit must compile independently and change at most 10 files. Always write unit tests and commit them separately from implementation changes.
-4. **Review.** Review your changes with the [`$cpp-code-review`](.agents/skills/cpp-code-review/SKILL.md) skill. Fix all issues found in the changes and review the fixes before moving to validation.
-5. **Validate.** Run the relevant unit tests and verify that they cover the changed behavior and pass. Run smoke tests when appropriate for the affected runtime behavior. Follow the build and validation instructions below and report which checks ran and any gaps.
+1. **Investigate.** For delegated investigation, use the [Explorer](.codex/agents/explorer.toml). Use `./Docs` as the project knowledge base. Read the documents relevant to the request and collect the architectural context, existing behavior, and constraints that affect the change.
+2. **Plan.** Draft a plan based on the investigation. Use the [Architect](.codex/agents/architect.toml) for design work when needed. Always ask the user implementation questions, even when the request appears straightforward. Incorporate the answers and present the finalized plan. Use one `.task-work/<task>/` folder for the task brief, code sketches, diagrams, architecture notes, and finalized plan. Give each participating subagent the folder path. Among subagents, only the Explorer and Architect may write within the assigned task folder. The Explorer may save investigation findings there, and the Architect may save design materials and plans there. Assign file ownership when both contribute. All other subagents have read-only access to the task folder and relay updates to the coordinating agent. The coordinating agent may maintain the task brief and finalized plan. The Explorer task-folder exception applies to notes and artifacts within that folder. For a substantial plan, write the full plan in Markdown in the task folder and link to it in the conversation with a brief summary. Always wait for explicit user confirmation of that plan before coding. Before creating any new class, including a private implementation class, present its proposed API, explain what it owns and why the existing classes are insufficient, and wait for explicit user approval of the class.
+3. **Implement.** Split the work across multiple atomic commits. Each commit must compile independently and change at most 10 files. Always write unit tests and commit them separately from implementation changes. When using subagents, the [Architect](.codex/agents/architect.toml) provides any approved scaffolding, the [Implementer](.codex/agents/implementer.toml) writes feature code and scoped fixes, and [QA](.codex/agents/qa.toml) writes unit tests.
+4. **Review.** Review your changes with the [`$cpp-code-review`](.agents/skills/cpp-code-review/SKILL.md) skill. Use the [Reviewer](.codex/agents/reviewer.toml) for delegated review. Fix all issues found in the changes and review the fixes before moving to validation.
+5. **Validate.** Use [QA](.codex/agents/qa.toml) for delegated test validation and [DevOps](.codex/agents/devops.toml) for build, dependency, or CI issues. Run the relevant unit tests and verify that they cover the changed behavior and pass. Run smoke tests when appropriate for the affected runtime behavior. Follow the build and validation instructions below and report which checks ran and any gaps.
 
 ## Build and validation
 
