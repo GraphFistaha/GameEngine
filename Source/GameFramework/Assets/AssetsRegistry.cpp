@@ -66,6 +66,11 @@ void AssetsRegistryImpl::DeleteDatabase(const std::filesystem::path & directory)
       throw std::runtime_error("Asset couldn't be found by path");
     }
     std::erase(it2->second, &asset);
+    if (it2->second.empty())
+    {
+      m_assetsByPath.erase(it2);
+    }
+    std::erase(m_assetsByType.at(asset.GetType()), &asset);
   }
   m_assetsModules.erase(it);
 }

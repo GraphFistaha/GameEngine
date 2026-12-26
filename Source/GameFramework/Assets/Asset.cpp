@@ -72,4 +72,14 @@ AssetType Asset::GetType() const noexcept
   return TO_CONST_IMPL(m_impl)->m_type;
 }
 
+//--------------------------------------------
+//
+// Legacy data implementations can still override the readiness query.
+//
+//--------------------------------------------
+bool IAssetData::IsReadyToUse() const noexcept
+{
+  return true;
+}
+
 } // namespace GameFramework

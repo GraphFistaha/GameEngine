@@ -44,6 +44,8 @@ using AssetUPtr = std::unique_ptr<Asset>;
 struct IAssetData
 {
   virtual ~IAssetData() = default;
-  virtual bool IsReadyToUse() const noexcept = 0;
+  /// @brief Legacy query retained for existing asset implementations.
+  [[deprecated("Asset data must be valid upon construction.")]]
+  virtual GAME_FRAMEWORK_API bool IsReadyToUse() const noexcept;
 };
 } // namespace GameFramework
