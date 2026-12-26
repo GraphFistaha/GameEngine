@@ -68,12 +68,32 @@ jobs:
       - name: Compile engine, plugins, and examples
         run: cmake --build --preset release --parallel 2
 
-      - name: Run tests on Windows
+      - name: Stage Mesa for the Windows renderer tests
         if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'mesa3d-26.3.3-release-msvc.7z'
+          $url = 'https://github.com/pal1000/mesa-dist-win/releases/download/26.3.3/mesa3d-26.3.3-release-msvc.7z'
+          $sha256 = '13e1eac06eae95235d9fc539479e76249aae620073db2a9f3724c25a4d92f48c'
+          curl.exe --fail --location --silent --show-error --retry 3 --output $archive $url
+          if ($LASTEXITCODE -ne 0 -or (Get-FileHash $archive -Algorithm SHA256).Hash -ne $sha256) {
+            throw 'Mesa download failed verification'
+          }
+          $tests = 'out/build/release/Source/RenderPlugin_GL/Tests'
+          7z e $archive 'x64/opengl32.dll' 'x64/libgallium_wgl.dll' "-o$tests" -y
+          if ($LASTEXITCODE -ne 0) { throw 'Mesa extraction failed' }
+
+      - name: Run tests with Mesa llvmpipe on Windows
+        if: runner.os == 'Windows'
+        env:
+          GALLIUM_DRIVER: llvmpipe
         run: ctest --preset release --no-tests=error
 
-      - name: Run tests with a virtual X display
+      - name: Run tests with Mesa llvmpipe and a virtual X display
         if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: 'true'
+          GALLIUM_DRIVER: llvmpipe
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri

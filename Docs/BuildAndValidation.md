@@ -28,7 +28,9 @@ The current test registration runs the Catch2 executable and adds the framework 
 
 ## Stage and smoke-test the OpenGL examples
 
-The full CTest suite includes [renderer tests](Render/OpenGL.md) that open GLFW windows. Run `ctest --preset debug -L graphics` for those tests alone. Linux CI runs the suite under Xvfb with Mesa.
+The full CTest suite includes [renderer tests](Render/OpenGL.md) that open GLFW windows. Run `ctest --preset debug -L graphics` for those tests alone. CI selects Mesa llvmpipe on Windows and Linux. When `GALLIUM_DRIVER=llvmpipe`, the context test checks the actual driver name reported by `GL_RENDERER`.
+
+The [Windows CI job](../.github/workflows/ci.yml) verifies the SHA-256 digest of the pinned [Mesa Windows build](https://github.com/pal1000/mesa-dist-win/releases/tag/26.3.3) and extracts only the x64 `opengl32.dll` and `libgallium_wgl.dll` beside `RenderPlugin_GL_Tests.exe`. The installed engine uses the system driver. Linux CI uses Mesa with Xvfb. Both jobs still create real GLFW windows.
 
 In PowerShell, install from the repository root and launch from the staged `Bin` directory. This is the working directory used to find the renderer's built-in shaders.
 
