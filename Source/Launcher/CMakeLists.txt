@@ -10,6 +10,7 @@ PRIVATE
 target_link_libraries(${this_target}
 PRIVATE
 	GameFramework
+	Assets
 )
 
 target_compile_definitions(${this_target} 
