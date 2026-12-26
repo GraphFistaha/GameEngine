@@ -6,12 +6,6 @@ namespace RenderPluginGL
 {
 using namespace GameFramework;
 
-Scene3D::Scene3D(const GladGLContext & gl)
-  : m_gl(gl)
-  , m_defaultPipeline(gl)
-{
-}
-
 Render::Scene3DUPtr Scene3D::Acquire()
 {
   return std::make_unique<Submission>(*this);
@@ -39,7 +33,7 @@ void Scene3D::Draw()
     if (const auto * material = cube.GetMaterial())
     {
       const auto & path = material->GetPath();
-      auto pipeline = m_materialPipelines.try_emplace(path, m_gl, path).first;
+      auto pipeline = m_materialPipelines.try_emplace(path, path).first;
       if (pipeline->second.Draw(cube, view, projection))
         continue;
     }

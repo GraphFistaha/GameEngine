@@ -14,8 +14,6 @@ namespace RenderPluginGL
 class Scene3D
 {
 public:
-  /// @brief Creates the scene and its default pipelines on the current context.
-  explicit Scene3D(const GladGLContext & gl);
   /// @brief Returns a game-facing submission handle for the current frame.
   GameFramework::Render::Scene3DUPtr Acquire();
   /// @brief Clears the previous frame's recorded scene data.
@@ -28,7 +26,6 @@ public:
 private:
   struct Submission;
 
-  const GladGLContext & m_gl;
   CubePipeline m_defaultPipeline;
   std::map<std::filesystem::path, CubePipeline> m_materialPipelines;
   GameFramework::Render::Camera m_camera;

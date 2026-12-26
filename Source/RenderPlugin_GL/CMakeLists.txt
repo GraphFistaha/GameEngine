@@ -4,6 +4,8 @@ find_package(glad CONFIG REQUIRED)
 
 add_library(${this_target} SHARED
   dllmain.cpp
+  OpenGL.h
+  OpenGL.cpp
   Program.hpp
   Program.cpp
   Render2D/BackgroundPipeline.hpp
@@ -25,6 +27,9 @@ add_library(${this_target} SHARED
 )
 
 target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
+if(WIN32)
+  target_link_libraries(${this_target} PRIVATE opengl32 gdi32)
+endif()
 target_compile_definitions(${this_target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 TARGET_ASSETS_DIRECTORY(

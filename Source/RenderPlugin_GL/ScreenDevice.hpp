@@ -12,7 +12,8 @@ namespace RenderPluginGL
 class ScreenDevice final : public GameFramework::IScreenDevice
 {
 public:
-  explicit ScreenDevice(GameFramework::IWindow & window);
+  /// @brief Creates both scenes while the initialized window context is current.
+  ScreenDevice(GameFramework::IWindow & window, GameFramework::IOpenGLContext & context);
   ~ScreenDevice() override;
 
   GameFramework::Render::Scene2DUPtr AcquireScene2D() override;
@@ -26,9 +27,8 @@ public:
   const GameFramework::IWindow & GetWindow() const & noexcept override;
 
 private:
-  GameFramework::IWindow & m_window;
-  GameFramework::IOpenGLContext & m_context;
-  GladGLContext m_gl;
+  GameFramework::IWindow * m_window;
+  GameFramework::IOpenGLContext * m_context;
   Scene2D m_scene2D;
   Scene3D m_scene3D;
   float m_aspectRatio = 1.0f;

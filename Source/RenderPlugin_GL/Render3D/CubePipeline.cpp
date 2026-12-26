@@ -9,9 +9,8 @@ namespace RenderPluginGL
 {
 using namespace GameFramework;
 
-CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path material)
-  : m_gl(gl)
-  , m_materialPath(std::move(material))
+CubePipeline::CubePipeline(std::filesystem::path material)
+  : m_materialPath(std::move(material))
 {
   InitShaders();
   glGenVertexArrays(1, &m_vao);

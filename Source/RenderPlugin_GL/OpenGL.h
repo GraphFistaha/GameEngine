@@ -6,8 +6,16 @@
 
 #include <glad/gl.h>
 
+namespace GameFramework
+{
+struct IOpenGLContext;
+}
+
 namespace RenderPluginGL
 {
-// Temporary constructor tag while the scenes and pipelines migrate to global GL calls.
-using GladGLContext = decltype(nullptr);
+/// @brief Activates and validates a new window context before it creates any GL objects.
+bool InitializeContext(GameFramework::IOpenGLContext & context);
+
+/// @brief Activates an initialized window context for rendering or cleanup on the launcher thread.
+bool ActivateContext(GameFramework::IOpenGLContext & context) noexcept;
 }
