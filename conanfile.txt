@@ -1,4 +1,5 @@
 [requires]
+nlohmann_json/3.12.0
 stduuid/1.2.3
 concurrentqueue/1.0.4
 dylib/3.0.1
