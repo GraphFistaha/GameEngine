@@ -14,19 +14,20 @@ GLFW needs the context requirements before it creates a window. The launcher loa
 | `IOpenGLWindowFactory` | The window plugin accepts the request and sets GLFW creation hints per window. |
 | `IOpenGLContext` | The window can make its context current, resolve entry points, report framebuffer dimensions in pixels, and swap buffers. |
 
-The launcher reports an incompatible window plugin before creating windows. Device creation reports a failure if the context cannot be activated or loaded, or if it fails the version or profile check. RHI continues through `GLFW_NO_API` and the existing native surface handoff. The plugin factories and existing plugin virtual tables were preserved.
+The launcher reports an incompatible window plugin before creating windows. GLFW requests the version specified by `OpenGLContextRequirements`. If context activation, function loading, or the core profile check fails, the `OpenGL` constructor throws `std::runtime_error` before scene construction. The launcher reports the startup error. RHI continues through `GLFW_NO_API` and the existing native surface handoff.
 
 ## GLAD and ownership
 
-The renderer calls standard OpenGL functions such as `glClear` and `glDrawArrays`. Its private `OpenGL.h` is the only file that includes the generated GLAD header. `GLPlugin` activates and validates each window context before it constructs a screen device. The loader uses `gladLoadGLUserPtr()` and resolves functions through `IOpenGLContext::GetProcAddress()`. [OpenGL.h](../../Source/RenderPlugin_GL/OpenGL.h) · [Loader implementation](../../Source/RenderPlugin_GL/OpenGL.cpp)
+Renderer code includes [OpenGL.h](../../Source/RenderPlugin_GL/OpenGL.h) and calls standard functions such as `glClear` and `glDrawArrays`. Only this header includes GLAD. At configure time, [CMake](../../Source/RenderPlugin_GL/GenerateOpenGLAliases.cmake) reads GLAD's function pointer declarations and generates `OpenGLMembers.generated.inc` and `OpenGLAliases.generated.h` in the build tree. The first exposes the commands on `OpenGL`. The second maps calls such as `glClear(mask)` to `OpenGL::GetActiveOpenGL()->Clear(mask)`.
 
 | Object | Owner and lifetime |
 | --- | --- |
 | Native OpenGL context | The GLFW window owns it. |
+| GL entry points | Each screen device owns an `OpenGL` value member constructed before both scenes and destroyed after them. |
 | Scenes | Each screen device owns its `Scene2D` and `Scene3D` by value. |
 | Programs and VAOs | Each pipeline owns one program and one VAO for its device's context. |
 
-Each window's context has independent GL objects. GLFW requests the version specified by `OpenGLContextRequirements`. The renderer checks that GLAD loaded successfully and the context has a core profile. It loads entry points for every new context and reloads them when switching windows on the launcher thread. Consecutive frames on the same context reuse the loaded functions. Failed activation or device teardown clears the cached context identity.
+Each window's context has independent GL objects. The [OpenGL constructor](../../Source/RenderPlugin_GL/OpenGL.cpp) calls `gladLoadGLContextUserPtr()` once using the window's `GetProcAddress()`. On the launcher thread, `Activate()` makes the native context current and selects its existing table through the non-owning `OpenGL::s_active` pointer. Only issue GL calls after successful initialization or activation. Failed activation and destruction of the active instance clear the pointer. Destroying an inactive instance leaves the selection intact.
 
 ### Conan options
 
@@ -37,7 +38,7 @@ These options control the GLAD source Conan generates. At runtime, the loader in
 | `shared=False` | Links GLAD statically into the renderer. The pinned recipe already defaults to this. |
 | `gl_profile=core` | Generates the core-profile API. |
 | `gl_version=3.3` | Matches the renderer baseline. The pinned recipe already defaults to 3.3. |
-| `multicontext=False` | Generates global entry points for standard `gl*` calls. |
+| `multicontext=True` | Generates a separate function table for each device. |
 | `no_loader=True` | Omits GLAD's built-in platform loader because GLFW resolves the functions. |
 | `extensions=GL_KHR_debug` | Limits extension generation to the debug extension. An empty extension list in the recipe includes all extensions. |
 | `debug_layer=False` | Disables GLAD call wrappers, which the recipe otherwise enables in Debug builds. |

@@ -8,7 +8,8 @@ At startup the launcher gets the context requirements from the renderer, passes 
 
 | Entity | Responsibility |
 | --- | --- |
-| `GLPlugin` | Requests OpenGL 3.3 core and a 24-bit depth buffer through `IOpenGLContextRequirements`. It activates and validates the window context before constructing that output's `ScreenDevice`. [OpenGL plugin](../../Source/RenderPlugin_GL/dllmain.cpp) · [Context initialization](../../Source/RenderPlugin_GL/OpenGL.cpp) |
+| `GLPlugin` | Requests OpenGL 3.3 core and a 24-bit depth buffer through `IOpenGLContextRequirements`. It passes the window and its context to the `ScreenDevice` constructor. [OpenGL plugin](../../Source/RenderPlugin_GL/dllmain.cpp) |
+| `OpenGL` | Loads functions once during device construction. Activating a window selects its existing functions for all subsequent GL calls on the launcher thread. [Context initialization](../../Source/RenderPlugin_GL/OpenGL.cpp) |
 | `GlfwPlugin` | Implements `IOpenGLWindowFactory` and creates a `GlfwWindow` using the requested context settings. [GLFW plugin](../../Source/GlfwWindowPlugin/dllmain.cpp) |
 | `GlfwWindow` | Owns the native window and its OpenGL context. It implements `IOpenGLContext` so the renderer can make the context current, resolve entry points, read framebuffer dimensions in pixels, and swap buffers. [Window implementation](../../Source/GlfwWindowPlugin/GlfwWindow.cpp) |
 
