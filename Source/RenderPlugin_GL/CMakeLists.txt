@@ -43,3 +43,7 @@ install(TARGETS ${this_target}
   LIBRARY DESTINATION Lib
   ARCHIVE DESTINATION Lib
 )
+
+if(BUILD_TESTING)
+  add_subdirectory(Tests)
+endif()
