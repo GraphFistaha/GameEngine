@@ -59,7 +59,7 @@ GPU calls run on the launcher thread. Windows render one at a time with the appr
 | Scene | Pipelines and draw order |
 | --- | --- |
 | `Scene2D` | Draws the background with `BackgroundPipeline` and then the submitted rectangles with `Rect2DPipeline`. |
-| `Scene3D` | Prepares view and projection matrices once per frame, then draws cubes in submission order. It owns a default `CubePipeline` and creates an additional cube pipeline for each material used. |
+| `Scene3D` | Sorts opaque cube commands by program. Each active pipeline binds once and uploads the view and projection matrices for its group. |
 
 The scene objects persist across frames. The framework scene handles record into those objects for the current frame. The scenes, submissions, and concrete pipelines have separate files grouped under Render2D and Render3D. The 3D scene remaps zero-to-one projection depth to the OpenGL 3.3 clip range before passing matrices to its pipelines.
 
@@ -69,11 +69,11 @@ Each pipeline owns its VAO and its drawing state. The current primitives generat
 
 The renderer owns its desktop GLSL background, rectangle, cube, and fallback shaders under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
 
-Game materials keep their existing UUIDs and one-line `.mat` format. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
+Game materials use [JSON `.mat` files](../Materials.md) with a `fragmentShader` field. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
 Each concrete pipeline directly owns its VAO and [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader()` infers a stage from the file extension, queues the source, and returns the builder for chaining. `Program::Link()` compiles those stages and links them, and consumes the queued source text on success or failure. Temporary GL shader objects are released after linking. Concrete pipelines choose the shaders and bind their own uniforms.
 
-Each pipeline initializes and links its shaders during construction. Built-in pipelines are created per screen device, and a material pipeline is created on first use in that device's 3D scene. OpenGL keeps these programs for the device's lifetime and ignores render-cache invalidation signals. Restart the launcher to pick up GLSL edits.
+Each device owns its built-in pipelines. On first submission, `CubePipeline::Create` links the selected shader pair. Materials with the same resolved fragment path share the resulting pipeline on that device. OpenGL keeps these programs for the device's lifetime and ignores render-cache invalidation signals. Restart the launcher to pick up GLSL edits.
 
 ## Build and verification
 

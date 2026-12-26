@@ -17,14 +17,14 @@ The preset reads the Conan toolchain from `out/build/debug/conan` and installs t
 
 If configure stops in `ThirdParty`, check the recursive submodules and the prerequisites for the targets enabled in your checkout. Selecting OpenGL in the launcher chooses a runtime plugin. The CMake files control the targets configured at build time. [Top-level CMake](../CMakeLists.txt) · [Engine targets](../Source/CMakeLists.txt)
 
-## Run framework tests
+## Run framework and asset tests
 
 ```sh
-cmake --build --preset debug --target GameFramework_Tests
+cmake --build --preset debug --target GameFramework_Tests Assets_Tests
 ctest --preset debug -LE graphics --no-tests=error
 ```
 
-The current test registration runs the Catch2 executable and adds the framework DLL directory to the test process's `PATH` on Windows. The test target covers framework utilities, virtual files, and asset metadata. Use `ctest --preset debug -N -V` to see the registered executable and its working directory. [Framework test target](../Source/GameFramework/Tests/CMakeLists.txt)
+CTest adds the required DLL directories to each test process's `PATH` on Windows. The [framework suite](../Source/GameFramework/Tests/CMakeLists.txt) covers utilities, virtual files and asset metadata. The [asset suite](../Source/Assets/Tests/CMakeLists.txt) checks material JSON, shared cache behavior and database removal without a graphics context. Use `ctest --preset debug -N -V` to inspect the registered executables and working directories.
 
 ## Stage and smoke-test the OpenGL examples
 

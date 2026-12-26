@@ -1,0 +1,64 @@
+﻿# Give a cube a material
+
+A material selects a fragment shader for an opaque cube. The OpenGL renderer supplies the cube geometry and vertex shader. This version supports constant colors. Texture bindings and per-material parameters are deferred.
+
+## Author the files
+
+Use the [Hello3D data directory](../Examples/Hello3D/Data) as a working example. Each manifest entry needs its own UUID. The paths are relative to the mounted database root.
+
+```text
+uuid;type;path
+e4c881a0-da55-4c8a-a730-d24e223809af;ShaderSource;Shaders/Cube1.frag
+F04FEDBD-BCB1-4407-840D-AAF518B8ACE2;Material;Materials/Cube1.mat
+```
+
+Save the following UTF-8 JSON in `Materials/Cube1.mat`. The string must identify a registered `ShaderSource`.
+
+```json
+{
+  "fragmentShader": "Shaders/Cube1.frag"
+}
+```
+
+OpenGL replaces the last extension with `.gl.frag`. Ship the OpenGL source in `Shaders/Cube1.gl.frag` beside the logical shader. The manifest keeps the logical path. For example, this shader produces a solid red surface.
+
+```glsl
+#version 330 core
+out vec4 fragColor;
+void main()
+{
+    fragColor = vec4(1, 0, 0, 1);
+}
+```
+
+## Attach the material
+
+Load the database once in the game constructor. Here `gameDirectory` is the directory containing the game library. Keep the UUID in a game member and submit the cube inside the frame's scene handle.
+
+```cpp
+GameFramework::Uuid red;
+
+// During game construction
+auto & registry = GameFramework::GetAssetsRegistry();
+registry.LoadDatabase(gameDirectory / "Hello3D_Data");
+const GameFramework::Asset * asset = registry.GetAsset("Materials/Cube1.mat");
+if (asset && asset->GetType() == GameFramework::AssetType::Material)
+{
+  red = asset->GetUUID();
+}
+
+// Inside Render after acquiring the scene and setting the camera
+scene->AddCube(GameFramework::Render::Cube({-3, 2, 0}, red));
+```
+
+The [Hello3D example](../Examples/Hello3D/dllmain.cpp) submits alternating red and blue cubes with an unassigned magenta cube in the middle.
+
+## Loading and drawing
+
+The launcher scopes [cache registration](../Source/Assets/CacheRegistration.cpp) around plugin lifetimes. It preloads all registered materials before the renderer preload hook. The [material cache](../Source/Assets/Materials/MaterialCache.cpp) reads later additions on first use. Both values of the inherited async argument load synchronously. A successful lookup returns a complete material. A failed load returns null and is remembered by UUID. Entries stay resident until cache teardown.
+
+Games using cube UUIDs need only GameFramework. Consumers of concrete material data link both `Assets` and `GameFramework` directly and include `<Assets.hpp>`. The JSON parser stays private to Assets.
+
+Each screen device links the selected fragment shader with its built-in cube vertex shader on first submission. Materials selecting the same shader share a pipeline on that device. The [scene](../Source/RenderPlugin_GL/Render3D/Scene3D.cpp) sorts opaque cubes by pipeline. Each group binds once and uploads its camera matrices once. Each cube still needs a model matrix and a draw call.
+
+An unassigned cube uses the magenta fallback. For unexpected magenta, check the manifest type, JSON path, deployed GL variant and shader diagnostics. Failed links are remembered per device. If fallback also fails, only affected cubes are skipped. Restart after editing materials or shaders.
