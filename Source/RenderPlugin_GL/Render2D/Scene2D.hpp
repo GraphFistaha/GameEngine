@@ -14,8 +14,6 @@ namespace RenderPluginGL
 class Scene2D
 {
 public:
-  /// @brief Creates the scene and its default pipelines on the current context.
-  explicit Scene2D(const GladGLContext & gl);
   /// @brief Returns a game-facing submission handle for the current frame.
   GameFramework::Render::Scene2DUPtr Acquire();
   /// @brief Clears the previous frame's recorded scene data.

@@ -67,30 +67,6 @@ GLuint CompileShader(GLenum stage, const std::filesystem::path & path,
 
 namespace RenderPluginGL
 {
-Program::Program(const GladGLContext & gl) noexcept
-  : m_gl(&gl)
-{
-}
-
-Program::Program(Program && other) noexcept
-  : m_gl(other.m_gl)
-  , m_id(std::exchange(other.m_id, 0))
-  , m_sources(std::move(other.m_sources))
-{
-}
-
-Program & Program::operator=(Program && other) noexcept
-{
-  if (this != &other)
-  {
-    Release();
-    m_gl = other.m_gl;
-    m_id = std::exchange(other.m_id, 0);
-    m_sources = std::move(other.m_sources);
-  }
-  return *this;
-}
-
 Program::~Program()
 {
   Release();
@@ -173,6 +149,11 @@ bool Program::Link()
 
   m_id = std::exchange(candidate.id, 0);
   return true;
+}
+
+Program::operator bool() const noexcept
+{
+  return m_id != 0;
 }
 
 void Program::Bind() const noexcept

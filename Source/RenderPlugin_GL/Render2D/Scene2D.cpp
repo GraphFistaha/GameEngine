@@ -6,12 +6,6 @@ namespace RenderPluginGL
 {
 using namespace GameFramework;
 
-Scene2D::Scene2D(const GladGLContext & gl)
-  : m_backgroundPipeline(gl)
-  , m_rectanglePipeline(gl)
-{
-}
-
 Render::Scene2DUPtr Scene2D::Acquire()
 {
   return std::make_unique<Submission>(*this);

@@ -13,7 +13,7 @@ class Rect2DPipeline final
 {
 public:
   /// @brief Allocates the pipeline's VAO on the current GL context.
-  explicit Rect2DPipeline(const GladGLContext & gl);
+  Rect2DPipeline();
   /// @brief Deletes the VAO and program while the owning GL context is current.
   ~Rect2DPipeline();
   /// @brief Draws the submitted rectangles with the 2D shader.
@@ -26,7 +26,6 @@ private:
   /// @brief Links the pipeline program and looks up its uniforms.
   void InitShaders();
 
-  const GladGLContext & m_gl;
   Program m_program;
   GLuint m_vao = 0;
   GLint m_rect = -1;

@@ -76,7 +76,6 @@ ScreenDevice::ScreenDevice(IWindow & window)
   : m_window(window)
   , m_context(ActivateContext(window))
   , m_gl(LoadContext(m_context, window.GetId()))
-  , m_scene2D(m_gl)
   , m_scene3D(m_gl)
 {
 }

@@ -6,9 +6,7 @@ namespace RenderPluginGL
 {
 using namespace GameFramework;
 
-Rect2DPipeline::Rect2DPipeline(const GladGLContext & gl)
-  : m_gl(gl)
-  , m_program(gl)
+Rect2DPipeline::Rect2DPipeline()
 {
   InitShaders();
   glGenVertexArrays(1, &m_vao);
