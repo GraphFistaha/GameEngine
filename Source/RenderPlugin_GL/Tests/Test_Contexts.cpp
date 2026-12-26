@@ -17,6 +17,20 @@ namespace
 using namespace GameFramework;
 using namespace RenderPluginGL;
 
+//--------------------------------------------
+//
+// Keeps entry points and clear colors independent across window switches.
+//
+// 1. Create two GLFW windows with OpenGL contexts and a third without one.
+// 2. Activate each context. Check llvmpipe when requested and debug output when supported.
+// 3. Set only the second glClear pointer to null. Switch windows and verify the marker persists.
+// 4. Set the first clear color to red and the second to green. Switch back and verify red.
+// 5. Initialize OpenGL on the third window. Expect a runtime error and no active instance.
+// 6. Reactivate the second context and destroy the first. Verify the marker and green color survive.
+// 7. Recreate the first window. Expect a valid glClear pointer and a zero red component.
+// 8. Destroy each remaining instance while active and verify the selector clears each time.
+//
+//--------------------------------------------
 TEST_CASE("GLAD follows the active window and recovers after failed activation", "[OpenGL]")
 {
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);

@@ -84,6 +84,16 @@ void InstallGLStubs()
 }
 } // namespace
 
+//--------------------------------------------
+//
+// Selects a GLFW context for drawing and clears the selector on teardown.
+//
+// 1. Verify no OpenGL instance is active and create a GLFW window.
+// 2. Construct OpenGL for the window and verify it becomes active with glClear available.
+// 3. Clear the color buffer and expect GL_NO_ERROR.
+// 4. Destroy the OpenGL instance and verify the active pointer is null.
+//
+//--------------------------------------------
 TEST_CASE("OpenGL selects a real context and clears it on teardown", "[OpenGL]")
 {
   REQUIRE(OpenGL::GetActiveOpenGL() == nullptr);
@@ -99,6 +109,17 @@ TEST_CASE("OpenGL selects a real context and clears it on teardown", "[OpenGL]")
   CHECK(OpenGL::GetActiveOpenGL() == nullptr);
 }
 
+//--------------------------------------------
+//
+// Releases temporary shader and program handles on each build path.
+//
+// 1. Create a GLFW context, install GL stubs, and attach Cube.vert and Fallback.frag.
+// 2. Run each section with a fresh program and check its outcome.
+//    Success releases both shaders, retains the program, and rejects a second link.
+//    Compilation failure deletes one shader and the program before linking.
+//    Link failure deletes both shaders and the program after one link attempt.
+//
+//--------------------------------------------
 TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[OpenGL]")
 {
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
@@ -139,6 +160,18 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
   }
 }
 
+//--------------------------------------------
+//
+// Keeps cube pipeline programs and vertex arrays independent.
+//
+// 1. Install GL stubs in a GLFW context. Create two default pipelines and one with MissingMaterial.mat.
+// 2. Draw with each default pipeline and verify distinct program and VAO bindings.
+// 3. Expect the missing material draw to fail. Draw again with the first pipeline without relinking.
+// 4. On normal teardown, expect two program deletions and three VAO deletions.
+// 5. In a separate run, abandon the first pipeline. Verify only the second can still draw
+//    and expect one program deletion and two VAO deletions at teardown.
+//
+//--------------------------------------------
 TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]")
 {
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
