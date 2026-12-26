@@ -17,13 +17,11 @@ public:
   /// @brief Draws the background with the submitted color.
   void Draw(const GameFramework::Render::Color3f & color);
 
-  /// @brief Reloads changed shaders while the owning GL context is current.
-  void Invalidate();
   /// @brief Drops the GL handles when the owning context is unavailable.
   void Abandon() noexcept;
 
 private:
-  /// @brief Loads and links the pipeline shaders and refreshes the uniform locations.
+  /// @brief Links the pipeline program and looks up its uniforms.
   void InitShaders();
 
   const GladGLContext & m_gl;

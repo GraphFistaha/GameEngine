@@ -32,11 +32,6 @@ void CubePipeline::Abandon() noexcept
   m_vao = 0;
 }
 
-void CubePipeline::Invalidate()
-{
-  InitShaders();
-}
-
 void CubePipeline::InitShaders()
 {
   std::filesystem::path fragment = "RenderPluginGLData/Shaders/Fallback.frag";
@@ -53,11 +48,10 @@ void CubePipeline::InitShaders()
     fragment.replace_extension(".gl.frag");
   }
 
-  Program candidate(m_gl);
-  if (!candidate.AttachShader("RenderPluginGLData/Shaders/Cube.vert").AttachShader(fragment).Link())
+  if (!m_program.AttachShader("RenderPluginGLData/Shaders/Cube.vert").AttachShader(fragment).Link())
+  {
     return;
-
-  m_program = std::move(candidate);
+  }
 
   m_model = m_program.UniformLocation("uModel");
   m_view = m_program.UniformLocation("uView");

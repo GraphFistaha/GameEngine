@@ -18,13 +18,11 @@ public:
   bool Draw(const GameFramework::Render::Cube & cube, const GameFramework::Mat4f & view,
             const GameFramework::Mat4f & projection);
 
-  /// @brief Reloads changed shaders while the owning GL context is current.
-  void Invalidate();
   /// @brief Drops the GL handles when the owning context is unavailable.
   void Abandon() noexcept;
 
 private:
-  /// @brief Loads and links the pipeline shaders and refreshes the uniform locations.
+  /// @brief Links the pipeline program and looks up its uniforms.
   void InitShaders();
 
   const GladGLContext & m_gl;
