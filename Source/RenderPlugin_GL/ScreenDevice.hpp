@@ -1,10 +1,9 @@
 ﻿#pragma once
 
-#include <chrono>
-
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <PluginInterfaces/RenderPlugin.hpp>
 
+#include "OpenGL.h"
 #include "Render2D/Scene2D.hpp"
 #include "Render3D/Scene3D.hpp"
 
@@ -14,7 +13,8 @@ namespace RenderPluginGL
 class ScreenDevice final : public GameFramework::IScreenDevice
 {
 public:
-  explicit ScreenDevice(GameFramework::IWindow & window);
+  /// Initializes the window's GL functions before constructing either scene.
+  ScreenDevice(GameFramework::IWindow & window, GameFramework::IOpenGLContext & context);
   ~ScreenDevice() override;
 
   GameFramework::Render::Scene2DUPtr AcquireScene2D() override;
@@ -28,17 +28,12 @@ public:
   const GameFramework::IWindow & GetWindow() const & noexcept override;
 
 private:
-  /// @brief Coalesces refresh requests and reloads shaders with this device's GL context current.
-  void RefreshShaders();
-
-  GameFramework::IWindow & m_window;
-  GameFramework::IOpenGLContext & m_context;
-  GladGLContext m_gl;
+  GameFramework::IWindow * m_window;
+  GameFramework::IOpenGLContext * m_context;
+  OpenGL m_openGL;
   Scene2D m_scene2D;
   Scene3D m_scene3D;
   float m_aspectRatio = 1.0f;
   bool m_frameActive = false;
-  bool m_refreshRequested = false;
-  std::chrono::steady_clock::time_point m_nextRefresh{};
 };
 } // namespace RenderPluginGL

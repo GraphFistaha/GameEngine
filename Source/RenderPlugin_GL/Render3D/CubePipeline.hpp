@@ -11,23 +11,20 @@ class CubePipeline final
 {
 public:
   /// @brief Allocates the pipeline's VAO on the current GL context.
-  explicit CubePipeline(const GladGLContext & gl, std::filesystem::path material = {});
+  explicit CubePipeline(std::filesystem::path material = {});
   /// @brief Deletes the VAO and program while the owning GL context is current.
   ~CubePipeline();
   /// @brief Draws a cube or returns false when no program is available.
   bool Draw(const GameFramework::Render::Cube & cube, const GameFramework::Mat4f & view,
             const GameFramework::Mat4f & projection);
 
-  /// @brief Reloads changed shaders while the owning GL context is current.
-  void Invalidate();
   /// @brief Drops the GL handles when the owning context is unavailable.
   void Abandon() noexcept;
 
 private:
-  /// @brief Loads and links the pipeline shaders and refreshes the uniform locations.
+  /// @brief Links the pipeline program and looks up its uniforms.
   void InitShaders();
 
-  const GladGLContext & m_gl;
   Program m_program;
   const std::filesystem::path m_materialPath;
   GLuint m_vao = 0;

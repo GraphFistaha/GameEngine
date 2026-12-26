@@ -15,7 +15,7 @@ size_t PathPrefixLength(const std::filesystem::path & dir,
   size_t result = 0;
   auto it1 = dir.begin();
   auto it2 = subdir.begin();
-  while ((it1 != dir.end() || it2 != subdir.end()) && (*it1 == *it2))
+  while (it1 != dir.end() && it2 != subdir.end() && *it1 == *it2)
   {
     it1++;
     it2++;

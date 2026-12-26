@@ -17,7 +17,7 @@ struct Scene2D::Submission final : GameFramework::Render::IRenderableScene2D
   void AddRect(const GameFramework::Render::Rect2d & rectangle) override;
 
 private:
-  Scene2D & m_scene;
+  Scene2D * m_scene;
   std::optional<GameFramework::Render::Color3f> m_background;
 };
 } // namespace RenderPluginGL

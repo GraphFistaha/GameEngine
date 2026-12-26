@@ -18,6 +18,10 @@ ctest --preset debug
 cmake --install out/build/debug
 ```
 
+The OpenGL tests open GLFW windows and require a compatible driver and display.
+On Linux with Mesa and Xvfb, use `xvfb-run -a ctest --preset debug`.
+For tests without a display, use `ctest --preset debug -LE graphics`.
+
 For Release, use `build_type=Release` and replace `debug` with `release` in the
 paths and preset names. Pass `-pr:h <profile>` and `-pr:b <profile>` to Conan if
 you use named profiles. Rerun Conan when the dependency list or profile changes.

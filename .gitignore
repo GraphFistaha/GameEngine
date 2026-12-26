@@ -36,7 +36,7 @@ build/*
 .vscode/*
 .vscode/settings.json
 .vscode/tasks.json
-.vscode/launch.json
+!.vscode/launch.json
 .vscode/extensions.json
 .vscode/*.code-snippets
 
@@ -49,4 +49,5 @@ build/*
 .vs/*
 out/*
 /CMakeUserPresets.json
-debug.log
+debug.log# Shared task workspace
+/.task-work/

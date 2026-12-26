@@ -1,9 +1,13 @@
 ﻿set(this_target "RenderPlugin_GL")
 
 find_package(glad CONFIG REQUIRED)
+include(GenerateOpenGLAliases.cmake)
+generate_opengl_aliases("${glad_INCLUDE_DIR}/glad/gl.h" "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 add_library(${this_target} SHARED
   dllmain.cpp
+  OpenGL.h
+  OpenGL.cpp
   Program.hpp
   Program.cpp
   Render2D/BackgroundPipeline.hpp
@@ -25,7 +29,7 @@ add_library(${this_target} SHARED
 )
 
 target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
-target_compile_definitions(${this_target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+target_include_directories(${this_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 TARGET_ASSETS_DIRECTORY(
   TARGET ${this_target}
@@ -38,3 +42,7 @@ install(TARGETS ${this_target}
   LIBRARY DESTINATION Lib
   ARCHIVE DESTINATION Lib
 )
+
+if(BUILD_TESTING)
+  add_subdirectory(Tests)
+endif()

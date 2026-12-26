@@ -1,5 +1,7 @@
 ﻿#include <PluginInterfaces/OpenGLContext.hpp>
 
+#include <GameFramework.hpp>
+
 #include "ScreenDevice.hpp"
 
 namespace
@@ -15,7 +17,14 @@ public:
 
   GameFramework::ScreenDeviceUPtr CreateScreenDevice(GameFramework::IWindow & window) override
   {
-    return std::make_unique<RenderPluginGL::ScreenDevice>(window);
+    auto * context = dynamic_cast<GameFramework::IOpenGLContext *>(&window);
+    if (!context)
+    {
+      GameFramework::Log(GameFramework::LogMessageType::Error,
+                         "Cannot initialize OpenGL core profile for window ", window.GetId());
+      return {};
+    }
+    return std::make_unique<RenderPluginGL::ScreenDevice>(window, *context);
   }
 
   void PreloadResources() override {}

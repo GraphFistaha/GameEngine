@@ -15,6 +15,6 @@ struct Scene3D::Submission final : GameFramework::Render::IRenderableScene3D
   void SetCamera(const GameFramework::Render::Camera & camera) override;
 
 private:
-  Scene3D & m_scene;
+  Scene3D * m_scene;
 };
 } // namespace RenderPluginGL
