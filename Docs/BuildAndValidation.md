@@ -21,12 +21,14 @@ If configure stops in `ThirdParty`, check the recursive submodules and the prere
 
 ```sh
 cmake --build --preset debug --target GameFramework_Tests
-ctest --preset debug --no-tests=error
+ctest --preset debug -LE graphics --no-tests=error
 ```
 
 The current test registration runs the Catch2 executable and adds the framework DLL directory to the test process's `PATH` on Windows. The test target covers framework utilities, virtual files, and asset metadata. Use `ctest --preset debug -N -V` to see the registered executable and its working directory. [Framework test target](../Source/GameFramework/Tests/CMakeLists.txt)
 
 ## Stage and smoke-test the OpenGL examples
+
+The full CTest suite includes [renderer tests](Render/OpenGL.md) that open GLFW windows. Run `ctest --preset debug -L graphics` for those tests alone. Linux CI runs the suite under Xvfb with Mesa.
 
 In PowerShell, install from the repository root and launch from the staged `Bin` directory. This is the working directory used to find the renderer's built-in shaders.
 

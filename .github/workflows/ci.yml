@@ -68,8 +68,16 @@ jobs:
       - name: Compile engine, plugins, and examples
         run: cmake --build --preset release --parallel 2
 
-      - name: Run unit tests
+      - name: Run tests on Windows
+        if: runner.os == 'Windows'
         run: ctest --preset release --no-tests=error
+
+      - name: Run tests with a virtual X display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri
+          xvfb-run -a ctest --preset release --no-tests=error
 
       - name: Check installation
         run: cmake --install out/build/release

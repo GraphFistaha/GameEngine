@@ -86,6 +86,6 @@ Follow the repository's [build instructions](../../README.md) to install Conan d
 
 Use `SimpleGame` to check two-window rendering, resize, minimize, restore, and shutdown. Use `Hello3D` to check material rendering and the fallback program. When testing shader edits, restart the example after each change.
 
-By default, `RenderPlugin_GL_Tests` covers shader compilation and linking failures, temporary object cleanup, and pipeline resource ownership with [stubbed GL calls](../../Source/RenderPlugin_GL/Tests/Test_Programs.cpp).
+All renderer tests open real GLFW windows and construct `OpenGL` through the same path as the renderer. Run `ctest --preset debug -L graphics` on a graphics desktop or use `xvfb-run -a ctest --preset debug -L graphics` on Linux with Mesa and Xvfb.
 
-On a graphics desktop, run `RenderPlugin_GL_Tests "[.windows-gl]"` with the matching GameFramework library on the runtime search path. This optional [context test](../../Source/RenderPlugin_GL/Tests/Test_Contexts.cpp) opens real GLFW windows to check entry-point reuse, switching, failure recovery, independent GL state, and window recreation. It passed in Windows Debug and Release. Debug framebuffer readback also verified distinct rendering with different pixel formats, resize and restore, and the custom material in `Hello3D`.
+The [context test](../../Source/RenderPlugin_GL/Tests/Test_Contexts.cpp) checks entry-point reuse, switching, failure recovery, independent GL state, and window recreation. The [program tests](../../Source/RenderPlugin_GL/Tests/Test_Programs.cpp) verify a real clear operation and replace selected functions after initialization to simulate shader failures and count resource deletions.
