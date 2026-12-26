@@ -8,20 +8,23 @@ add_executable(${test_target}
   ../OpenGL.cpp
   ../Program.cpp
   ../Render3D/CubePipeline.cpp
+  ../Render3D/Scene3D.cpp
+  ../Render3D/Scene3DSubmission.cpp
 )
 target_include_directories(${test_target} PRIVATE .. ${CMAKE_CURRENT_BINARY_DIR}/../generated)
 target_compile_definitions(${test_target} PRIVATE
   WINDOW_PLUGIN_PATH="$<TARGET_FILE_DIR:GlfwWindowPlugin>/GlfwWindowPlugin"
   OPENGL_TEST_SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/../Assets/Shaders"
+  OPENGL_TEST_MATERIALS="${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>"
   NOMINMAX WIN32_LEAN_AND_MEAN
 )
 add_dependencies(${test_target} GlfwWindowPlugin)
-target_link_libraries(${test_target} PRIVATE GameFramework glad::glad Catch2::Catch2WithMain)
+target_link_libraries(${test_target} PRIVATE Assets GameFramework glad::glad Catch2::Catch2WithMain)
 
 add_test(NAME ${test_target} COMMAND ${test_target})
 set_tests_properties(${test_target} PROPERTIES LABELS "graphics")
 if(WIN32)
   set_tests_properties(${test_target} PROPERTIES
-    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:GameFramework>"
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Assets>;PATH=path_list_prepend:$<TARGET_FILE_DIR:GameFramework>"
   )
 endif()
