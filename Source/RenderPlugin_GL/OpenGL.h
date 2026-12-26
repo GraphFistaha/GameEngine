@@ -13,12 +13,36 @@ struct IOpenGLContext;
 
 namespace RenderPluginGL
 {
-/// @brief Activates and validates a new window context before it creates any GL objects.
-bool InitializeContext(GameFramework::IOpenGLContext & context);
+/// Owns one window's entry points. The window must outlive this object.
+class OpenGL final : private GladGLContext
+{
+  using Base = GladGLContext;
 
-/// @brief Activates an initialized window context for rendering or cleanup on the launcher thread.
-bool ActivateContext(GameFramework::IOpenGLContext & context) noexcept;
+public:
+  /// Activates and loads the context before scene construction. Throws on failure.
+  explicit OpenGL(GameFramework::IOpenGLContext & context);
+  /// Clears the active selector after scene teardown.
+  ~OpenGL();
 
-/// Forgets the device's context before its window can be destroyed.
-void ForgetContext(const GameFramework::IOpenGLContext & context) noexcept;
+  OpenGL(const OpenGL &) = delete;
+  OpenGL & operator=(const OpenGL &) = delete;
+
+#if defined(OPENGL_TEST_STUBS)
+  /// Selects an empty table for headless program tests.
+  OpenGL() noexcept;
+#endif
+
+  /// Makes this window current on the launcher thread without reloading entry points.
+  bool Activate() noexcept;
+  /// Returns the active table on the launcher thread, or null when no table is selected.
+  static OpenGL * GetActiveOpenGL() noexcept;
+
+#include <OpenGLMembers.generated.inc>
+
+private:
+  static OpenGL * s_active;
+  GameFramework::IOpenGLContext * m_context;
+};
 }
+
+#include <OpenGLAliases.generated.h>

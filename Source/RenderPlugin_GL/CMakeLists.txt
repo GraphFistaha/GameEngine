@@ -1,6 +1,8 @@
 ﻿set(this_target "RenderPlugin_GL")
 
 find_package(glad CONFIG REQUIRED)
+include(GenerateOpenGLAliases.cmake)
+generate_opengl_aliases("${glad_INCLUDE_DIR}/glad/gl.h" "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 add_library(${this_target} SHARED
   dllmain.cpp
@@ -27,6 +29,7 @@ add_library(${this_target} SHARED
 )
 
 target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
+target_include_directories(${this_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 TARGET_ASSETS_DIRECTORY(
   TARGET ${this_target}

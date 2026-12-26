@@ -3,6 +3,7 @@
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <PluginInterfaces/RenderPlugin.hpp>
 
+#include "OpenGL.h"
 #include "Render2D/Scene2D.hpp"
 #include "Render3D/Scene3D.hpp"
 
@@ -12,7 +13,7 @@ namespace RenderPluginGL
 class ScreenDevice final : public GameFramework::IScreenDevice
 {
 public:
-  /// @brief Creates both scenes while the initialized window context is current.
+  /// Initializes the window's GL functions before constructing either scene.
   ScreenDevice(GameFramework::IWindow & window, GameFramework::IOpenGLContext & context);
   ~ScreenDevice() override;
 
@@ -29,6 +30,7 @@ public:
 private:
   GameFramework::IWindow * m_window;
   GameFramework::IOpenGLContext * m_context;
+  OpenGL m_openGL;
   Scene2D m_scene2D;
   Scene3D m_scene3D;
   float m_aspectRatio = 1.0f;

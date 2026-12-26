@@ -7,29 +7,10 @@
 #include <PluginInterfaces/OpenGLContext.hpp>
 
 #include <cstdio>
+#include <stdexcept>
 
 namespace
 {
-using GameFramework::IOpenGLContext;
-
-// Only the launcher thread uses GLAD. Its global functions belong to one context at a time.
-const IOpenGLContext * loadedContext = nullptr;
-
-//--------------------------------------------
-//
-// Resolves entry points for the current context. A failed load can partially overwrite GLAD.
-//
-//--------------------------------------------
-int LoadEntryPoints(IOpenGLContext & context) noexcept
-{
-  loadedContext = nullptr;
-  const auto resolve = [](void * user, const char * name) -> GLADapiproc
-  {
-    return static_cast<IOpenGLContext *>(user)->GetProcAddress(name);
-  };
-  return gladLoadGLUserPtr(resolve, &context);
-}
-
 //--------------------------------------------
 //
 // Reports OpenGL errors from the driver.
@@ -44,92 +25,89 @@ void GLAD_API_PTR LogGLMessage(GLenum, GLenum type, GLuint id, GLenum, GLsizei,
   }
 }
 
-//--------------------------------------------
-//
-// Enables driver diagnostics through KHR_debug or its core equivalent.
-//
-//--------------------------------------------
-void EnableDebugOutput(const IOpenGLContext & context, int version) noexcept
-{
-  if (GLAD_GL_KHR_debug || version >= GLAD_MAKE_VERSION(4, 3))
-  {
-    glad_glDebugMessageCallback = reinterpret_cast<PFNGLDEBUGMESSAGECALLBACKPROC>(
-      context.GetProcAddress("glDebugMessageCallback"));
-    if (glDebugMessageCallback)
-    {
-      glEnable(GL_DEBUG_OUTPUT);
-      glDebugMessageCallback(LogGLMessage, nullptr);
-    }
-  }
-}
 } // namespace
 
 namespace RenderPluginGL
 {
+OpenGL * OpenGL::s_active = nullptr;
+
 //--------------------------------------------
 //
-// Loads a new context and checks the core profile requested by the window plugin.
+// Resolves this window's entry points once and publishes them after successful initialization.
 //
 //--------------------------------------------
-bool InitializeContext(IOpenGLContext & context)
+OpenGL::OpenGL(GameFramework::IOpenGLContext & context)
+  : Base{}
+  , m_context(&context)
 {
-  loadedContext = nullptr;
+  s_active = nullptr;
   if (!context.MakeCurrent())
   {
-    return false;
+    throw std::runtime_error("Cannot activate OpenGL context");
   }
 
-  const int version = LoadEntryPoints(context);
-  if (!version || !glGetIntegerv)
+  const auto resolve = [](void * user, const char * name) -> GLADapiproc
   {
-    return false;
+    return static_cast<GameFramework::IOpenGLContext *>(user)->GetProcAddress(name);
+  };
+  const int version = gladLoadGLContextUserPtr(this, resolve, &context);
+  if (!version || !GetIntegerv)
+  {
+    throw std::runtime_error("Cannot load OpenGL entry points");
   }
 
   GLint profile = 0;
-  glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
+  GetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
   if (!(profile & GL_CONTEXT_CORE_PROFILE_BIT))
   {
-    return false;
+    throw std::runtime_error("OpenGL context lacks the core profile");
   }
 
-  EnableDebugOutput(context, version);
-  loadedContext = &context;
-  return true;
+  // A core driver can provide debug output without advertising KHR_debug.
+  if (!KHR_debug && version >= GLAD_MAKE_VERSION(4, 3))
+  {
+    DebugMessageCallback = reinterpret_cast<PFNGLDEBUGMESSAGECALLBACKPROC>(
+      context.GetProcAddress("glDebugMessageCallback"));
+  }
+  if (DebugMessageCallback)
+  {
+    Enable(GL_DEBUG_OUTPUT);
+    DebugMessageCallback(LogGLMessage, nullptr);
+  }
+  s_active = this;
 }
 
 //--------------------------------------------
 //
-// Reloads GLAD only when switching to another initialized context.
+// Leaves another window's active table untouched.
 //
 //--------------------------------------------
-bool ActivateContext(IOpenGLContext & context) noexcept
+OpenGL::~OpenGL()
 {
-  if (!context.MakeCurrent())
+  if (s_active == this)
   {
-    loadedContext = nullptr;
-    return false;
+    s_active = nullptr;
   }
-  if (loadedContext != &context)
-  {
-    if (!LoadEntryPoints(context) || !glGetIntegerv)
-    {
-      return false;
-    }
-    loadedContext = &context;
-  }
-  return true;
 }
 
 //--------------------------------------------
 //
-// Clears the cached identity without disturbing the current context during scene teardown.
+// Selects the window and its already loaded functions together.
 //
 //--------------------------------------------
-void ForgetContext(const IOpenGLContext & context) noexcept
+bool OpenGL::Activate() noexcept
 {
-  if (loadedContext == &context)
-  {
-    loadedContext = nullptr;
-  }
+  s_active = m_context && m_context->MakeCurrent() ? this : nullptr;
+  return s_active != nullptr;
+}
+
+//--------------------------------------------
+//
+// Supplies the selected instance to the generated OpenGL aliases.
+//
+//--------------------------------------------
+OpenGL * OpenGL::GetActiveOpenGL() noexcept
+{
+  return s_active;
 }
 } // namespace RenderPluginGL

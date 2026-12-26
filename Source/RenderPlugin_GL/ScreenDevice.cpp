@@ -1,7 +1,5 @@
 ﻿#include "ScreenDevice.hpp"
 
-#include "OpenGL.h"
-
 namespace RenderPluginGL
 {
 using namespace GameFramework;
@@ -9,15 +7,15 @@ using namespace GameFramework;
 ScreenDevice::ScreenDevice(IWindow & window, IOpenGLContext & context)
   : m_window(&window)
   , m_context(&context)
+  , m_openGL(context)
 {
 }
 
 ScreenDevice::~ScreenDevice()
 {
-  if (ActivateContext(*m_context))
+  if (m_openGL.Activate())
   {
     glUseProgram(0);
-    ForgetContext(*m_context);
     return;
   }
 
@@ -57,7 +55,7 @@ const IWindow & ScreenDevice::GetWindow() const & noexcept
 bool ScreenDevice::BeginFrame()
 {
   const auto [width, height] = m_context->GetFramebufferSize();
-  if (width <= 0 || height <= 0 || !ActivateContext(*m_context))
+  if (width <= 0 || height <= 0 || !m_openGL.Activate())
   {
     return false;
   }

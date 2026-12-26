@@ -2,7 +2,6 @@
 
 #include <GameFramework.hpp>
 
-#include "OpenGL.h"
 #include "ScreenDevice.hpp"
 
 namespace
@@ -19,7 +18,7 @@ public:
   GameFramework::ScreenDeviceUPtr CreateScreenDevice(GameFramework::IWindow & window) override
   {
     auto * context = dynamic_cast<GameFramework::IOpenGLContext *>(&window);
-    if (!context || !RenderPluginGL::InitializeContext(*context))
+    if (!context)
     {
       GameFramework::Log(GameFramework::LogMessageType::Error,
                          "Cannot initialize OpenGL core profile for window ", window.GetId());
