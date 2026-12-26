@@ -55,7 +55,19 @@ The [Hello3D example](../Examples/Hello3D/dllmain.cpp) submits alternating red a
 
 ## Loading and drawing
 
-The launcher scopes [cache registration](../Source/Assets/CacheRegistration.cpp) around plugin lifetimes. It preloads all registered materials before the renderer preload hook. The [material cache](../Source/Assets/Materials/MaterialCache.cpp) reads later additions on first use. Both values of the inherited async argument load synchronously. A successful lookup returns a complete material. A failed load returns null and is remembered by UUID. Entries stay resident until cache teardown.
+The launcher owns a single [cache registration](../Source/Assets/CacheRegistration.cpp) around the plugin lifetimes. Its constructor registers the caches and its destructor removes them. Keep this scope unique. The launcher preloads all registered materials synchronously before the renderer preload hook.
+
+[`Material::ReadText(path)`](../Source/Assets/Materials/Material.cpp) opens the virtual file, parses the JSON and validates the shader reference. It returns a complete material or null. `Material::WriteText(stream, material)` writes the logical shader path back to JSON. Direct reads bypass caching.
+
+Use the [material cache](../Source/Assets/Materials/MaterialCache.cpp) on the launcher thread to share results by UUID.
+
+| Request | Behavior |
+|---|---|
+| `Load<Assets::Material>(asset)` | On a miss, queue one read and return null. Repeated requests while pending also return null. |
+| `Load<Assets::Material>(asset, false)` | Read immediately if missing or pending. A previously queued task then skips the read. Preload and OpenGL submission use this path. |
+| `Get<Assets::Material>(asset)` | Return the loaded object or null without starting work. |
+
+The launcher drains the framework task queue on its main thread before rendering. Deferred reads can still take frame time. Successful loads and failures remain cached until teardown. Destroying the cache before a task runs cancels that pending read.
 
 Games using cube UUIDs need only GameFramework. Consumers of concrete material data link both `Assets` and `GameFramework` directly and include `<Assets.hpp>`. The JSON parser stays private to Assets.
 
