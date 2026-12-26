@@ -15,7 +15,7 @@ namespace
 using namespace GameFramework;
 using namespace RenderPluginGL;
 
-TEST_CASE("GLAD follows the active window and recovers after failed activation", "[.windows-gl]")
+TEST_CASE("GLAD follows the active window and recovers after failed activation", "[OpenGL]")
 {
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
   auto * factory = dynamic_cast<IOpenGLWindowFactory *>(loader->GetInstance());

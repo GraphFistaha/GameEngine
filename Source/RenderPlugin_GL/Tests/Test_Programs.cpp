@@ -5,25 +5,28 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <Files/FileManager.hpp>
+#include <PluginInterfaces/OpenGLContext.hpp>
 #include <Program.hpp>
 #include <Render3D/CubePipeline.hpp>
-
-//--------------------------------------------
-//
-// Selects an empty table for the headless tests to populate.
-//
-//--------------------------------------------
-RenderPluginGL::OpenGL::OpenGL() noexcept
-  : Base{}
-  , m_context(nullptr)
-{
-  s_active = this;
-}
 
 namespace
 {
 using namespace GameFramework;
 using namespace RenderPluginGL;
+
+//--------------------------------------------
+//
+// Creates a real context while the caller keeps the window plugin loaded.
+//
+//--------------------------------------------
+WindowUPtr CreateTestWindow(IPluginLoader & loader)
+{
+  auto * factory = dynamic_cast<IOpenGLWindowFactory *>(loader.GetInstance());
+  REQUIRE(factory);
+  WindowUPtr window = factory->NewOpenGLWindow(1, "OpenGL program test", 128, 128, OpenGLContextRequirements{});
+  REQUIRE(window);
+  return window;
+}
 
 GLuint nextProgram = 1;
 GLuint nextShader = 1;
@@ -81,24 +84,26 @@ void InstallGLStubs()
 }
 } // namespace
 
-TEST_CASE("OpenGL clears the selector on teardown and failed activation", "[OpenGL]")
+TEST_CASE("OpenGL selects a real context and clears it on teardown", "[OpenGL]")
 {
   REQUIRE(OpenGL::GetActiveOpenGL() == nullptr);
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
   {
-    OpenGL active;
+    OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
     REQUIRE(OpenGL::GetActiveOpenGL() == &active);
-    CHECK(glClear == nullptr);
+    REQUIRE(glClear != nullptr);
+    glClear(GL_COLOR_BUFFER_BIT);
+    CHECK(glGetError() == GL_NO_ERROR);
   }
-  CHECK(OpenGL::GetActiveOpenGL() == nullptr);
-
-  OpenGL unavailable;
-  CHECK_FALSE(unavailable.Activate());
   CHECK(OpenGL::GetActiveOpenGL() == nullptr);
 }
 
 TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[OpenGL]")
 {
-  OpenGL active;
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
+  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs();
   Program program;
   program.AttachShader("RenderPluginGLData/Shaders/Cube.vert")
@@ -136,7 +141,9 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
 
 TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]")
 {
-  OpenGL active;
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
+  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs();
   const Render::Cube cube;
   const Mat4f transform;
