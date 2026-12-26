@@ -5,8 +5,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <fstream>
+#include <string>
 #include <string_view>
 #include <tuple>
 #include <vector>
@@ -417,4 +419,63 @@ TEST_CASE("Scene3D sorts cubes by shader and caches device-local pipelines", "[O
   scene.Draw();
   CHECK(Recorded("draw").size() == 1);
   CHECK(Recorded("model", 2) == std::vector<GLfloat>{1});
+}
+
+//--------------------------------------------
+//
+// Bounds pipeline changes for a large opaque scene.
+//
+// 1. Mount five distinct fragment shaders and matching materials, then preload the cache.
+// 2. Submit 10,000 cubes cycling through the five materials and clear the setup trace.
+// 3. Draw once. Expect five program and VAO binds and five uploads of each camera matrix.
+// 4. Expect 10,000 model uploads and draws, with no fallback draws or additional links.
+//
+//--------------------------------------------
+TEST_CASE("Scene3D binds five pipelines for 10000 interleaved cubes", "[OpenGL][Material]")
+{
+  constexpr size_t cubeCount = 10'000;
+  std::array<Uuid, 5> materials;
+  const std::filesystem::path root = std::filesystem::path(OPENGL_TEST_MATERIALS) / "LargeScene";
+  std::filesystem::create_directories(root);
+  {
+    std::ofstream manifest(root / ".assetList");
+    manifest << "uuid;type;path\n";
+    for (size_t i = 0; i < materials.size(); ++i)
+    {
+      const std::string name = "Batch" + std::to_string(i);
+      materials[i] = Uuid::MakeRandomUuid();
+      manifest << Uuid::MakeRandomUuid().ToString() << ";ShaderSource;" << name << ".frag\n"
+               << materials[i].ToString() << ";Material;" << name << ".mat\n";
+      std::ofstream(root / (name + ".mat")) << "{\"fragmentShader\":\"" << name << ".frag\"}";
+      std::ofstream(root / (name + ".gl.frag")) << "void main() {}";
+    }
+  }
+  Assets::CacheRegistration registration;
+  GetAssetsRegistry().LoadDatabase(root);
+  registration.Preload();
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
+  GLCalls calls;
+  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
+  InstallGLStubs(calls);
+  Scene3D scene;
+  scene.BeginFrame();
+  {
+    const Render::Scene3DUPtr submission = scene.Acquire();
+    for (size_t i = 0; i < cubeCount; ++i)
+    {
+      submission->AddCube(Render::Cube({static_cast<float>(i), 0, 0}, materials[i % materials.size()]));
+    }
+  }
+  REQUIRE(linkCalls == materials.size() + 1);
+  calls.clear();
+  scene.Draw();
+  CHECK(Recorded("program").size() == materials.size());
+  CHECK(Recorded("vao").size() == materials.size());
+  CHECK(Recorded("view").size() == materials.size());
+  CHECK(Recorded("projection").size() == materials.size());
+  CHECK(Recorded("model").size() == cubeCount);
+  CHECK(Recorded("draw").size() == cubeCount);
+  CHECK(Recorded("draw", 1).empty());
+  CHECK(linkCalls == materials.size() + 1);
 }
