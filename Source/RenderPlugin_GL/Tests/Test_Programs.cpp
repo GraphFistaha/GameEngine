@@ -8,6 +8,20 @@
 #include <Program.hpp>
 #include <Render3D/CubePipeline.hpp>
 
+#if defined(GLAD_OPTION_GL_MX)
+//--------------------------------------------
+//
+// Selects an empty table for the headless tests to populate.
+//
+//--------------------------------------------
+RenderPluginGL::OpenGL::OpenGL() noexcept
+  : Base{}
+  , m_context(nullptr)
+{
+  s_active = this;
+}
+#endif
+
 namespace
 {
 using namespace GameFramework;
@@ -37,33 +51,33 @@ void InstallGLStubs()
   deletedPrograms = deletedShaders = deletedVertexArrays = linkCalls = 0;
   compileSuccess = linkSuccess = true;
 
-  glad_glCreateProgram = []() -> GLuint { return nextProgram++; };
-  glad_glCreateShader = [](GLenum) -> GLuint { return nextShader++; };
-  glad_glDeleteProgram = [](GLuint) { ++deletedPrograms; };
-  glad_glDeleteShader = [](GLuint) { ++deletedShaders; };
-  glad_glShaderSource = [](GLuint, GLsizei, const GLchar * const *, const GLint *) {};
-  glad_glCompileShader = [](GLuint) {};
-  glad_glGetShaderiv = [](GLuint, GLenum parameter, GLint * value)
+  glCreateProgram = []() -> GLuint { return nextProgram++; };
+  glCreateShader = [](GLenum) -> GLuint { return nextShader++; };
+  glDeleteProgram = [](GLuint) { ++deletedPrograms; };
+  glDeleteShader = [](GLuint) { ++deletedShaders; };
+  glShaderSource = [](GLuint, GLsizei, const GLchar * const *, const GLint *) {};
+  glCompileShader = [](GLuint) {};
+  glGetShaderiv = [](GLuint, GLenum parameter, GLint * value)
   {
     *value = parameter == GL_COMPILE_STATUS && compileSuccess ? GL_TRUE : GL_FALSE;
   };
-  glad_glGetShaderInfoLog = [](GLuint, GLsizei, GLsizei *, GLchar *) {};
-  glad_glAttachShader = [](GLuint, GLuint) {};
-  glad_glDetachShader = [](GLuint, GLuint) {};
-  glad_glLinkProgram = [](GLuint) { ++linkCalls; };
-  glad_glGetProgramiv = [](GLuint, GLenum parameter, GLint * value)
+  glGetShaderInfoLog = [](GLuint, GLsizei, GLsizei *, GLchar *) {};
+  glAttachShader = [](GLuint, GLuint) {};
+  glDetachShader = [](GLuint, GLuint) {};
+  glLinkProgram = [](GLuint) { ++linkCalls; };
+  glGetProgramiv = [](GLuint, GLenum parameter, GLint * value)
   {
     *value = parameter == GL_LINK_STATUS && linkSuccess ? GL_TRUE : GL_FALSE;
   };
-  glad_glGetProgramInfoLog = [](GLuint, GLsizei, GLsizei *, GLchar *) {};
-  glad_glUseProgram = [](GLuint program) { boundProgram = program; };
-  glad_glGenVertexArrays = [](GLsizei, GLuint * array) { *array = nextVertexArray++; };
-  glad_glDeleteVertexArrays = [](GLsizei, const GLuint *) { ++deletedVertexArrays; };
-  glad_glBindVertexArray = [](GLuint array) { boundVertexArray = array; };
-  glad_glGetUniformLocation = [](GLuint, const GLchar *) -> GLint { return 0; };
-  glad_glUniformMatrix4fv = [](GLint, GLsizei, GLboolean, const GLfloat *) {};
-  glad_glEnable = [](GLenum) {};
-  glad_glDrawArrays = [](GLenum, GLint, GLsizei) {};
+  glGetProgramInfoLog = [](GLuint, GLsizei, GLsizei *, GLchar *) {};
+  glUseProgram = [](GLuint program) { boundProgram = program; };
+  glGenVertexArrays = [](GLsizei, GLuint * array) { *array = nextVertexArray++; };
+  glDeleteVertexArrays = [](GLsizei, const GLuint *) { ++deletedVertexArrays; };
+  glBindVertexArray = [](GLuint array) { boundVertexArray = array; };
+  glGetUniformLocation = [](GLuint, const GLchar *) -> GLint { return 0; };
+  glUniformMatrix4fv = [](GLint, GLsizei, GLboolean, const GLfloat *) {};
+  glEnable = [](GLenum) {};
+  glDrawArrays = [](GLenum, GLint, GLsizei) {};
 
   GetFileManager().Mount("RenderPluginGLData/Shaders", CreateDirectoryMountPoint(OPENGL_TEST_SHADERS));
 }
@@ -71,6 +85,9 @@ void InstallGLStubs()
 
 TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[OpenGL]")
 {
+#if defined(GLAD_OPTION_GL_MX)
+  OpenGL active;
+#endif
   InstallGLStubs();
   Program program;
   program.AttachShader("RenderPluginGLData/Shaders/Cube.vert")
@@ -108,6 +125,9 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
 
 TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]")
 {
+#if defined(GLAD_OPTION_GL_MX)
+  OpenGL active;
+#endif
   InstallGLStubs();
   const Render::Cube cube;
   const Mat4f transform;

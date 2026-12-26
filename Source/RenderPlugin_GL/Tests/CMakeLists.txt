@@ -9,8 +9,9 @@ add_executable(${test_target}
   ../Program.cpp
   ../Render3D/CubePipeline.cpp
 )
-target_include_directories(${test_target} PRIVATE ..)
+target_include_directories(${test_target} PRIVATE .. ${CMAKE_CURRENT_BINARY_DIR}/../generated)
 target_compile_definitions(${test_target} PRIVATE
+  OPENGL_TEST_STUBS
   WINDOW_PLUGIN_PATH="$<TARGET_FILE_DIR:GlfwWindowPlugin>/GlfwWindowPlugin"
   OPENGL_TEST_SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/../Assets/Shaders"
   NOMINMAX WIN32_LEAN_AND_MEAN
