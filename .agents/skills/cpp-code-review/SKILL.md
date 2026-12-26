@@ -124,6 +124,24 @@ int MyFunc(A a)
 
 ```
 
+### Test scenario banners
+
+Place a scenario banner immediately above every new or modified unit, integration, or smoke test case. Give it a short English title and number the steps in execution order. Describe the concrete inputs, actions, and expected results. Use the separator style below for C++ tests. For smoke scripts, use the same structure with the script's comment syntax.
+
+```cpp
+//--------------------------------------------
+//
+// Reads a file from a mounted directory.
+//
+// 1. Create a file containing known bytes.
+// 2. Mount the directory containing the file.
+// 3. Open and read the file through the file manager.
+// 4. Expect the returned bytes to match the original contents.
+//
+//--------------------------------------------
+TEST_CASE("Read a file from a mounted directory", "[Files]")
+```
+
 ## Ownership and RAII
 
 - Never declare a variable with static storage duration without explicit user approval. Flag such declarations during review even when the `static` keyword is absent. This includes global and anonymous-namespace variables, function-local statics, static data members, and any `const` or `constexpr` variables with static storage duration.
@@ -160,6 +178,7 @@ Do not add `try` or `catch` blocks. Let exceptions propagate to the existing han
 
 ## Unit-test coverage and findings
 
+- Check every new or modified test case against [Test scenario banners](#test-scenario-banners). Flag missing, incomplete, or outdated banners.
 - Create generated virtual-file fixtures before constructing their directory mount. The directory mount indexes the files it sees at construction, so remount after creating a file when a test needs it to appear later.
 - Map each changed behavior to existing unit tests and their assertions. Check representative success paths, relevant boundaries, and reachable failures. For fixes, look for a regression test that fails before the fix and passes after it. For resource ownership or exception guarantees, look for tests that exercise partial failure and verify cleanup, rollback, or the documented post-failure state.
 - Run the relevant tests where possible. For GameEngine framework changes, build `GameFramework_Tests` and run the Catch2 executable directly from the selected build configuration. Use the repository's integration checks when behavior crosses module or plugin boundaries.
