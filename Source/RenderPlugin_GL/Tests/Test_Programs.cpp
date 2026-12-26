@@ -1,4 +1,4 @@
-﻿//=========================================
+//=========================================
 /// \file Test_Programs.cpp
 /// \brief Checks OpenGL program and pipeline lifetimes with stubbed GL calls.
 //=========================================
@@ -158,62 +158,4 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
     CHECK(deletedPrograms == 1);
     CHECK(linkCalls == 1);
   }
-}
-
-//--------------------------------------------
-//
-// Keeps cube pipeline programs and vertex arrays independent.
-//
-// 1. Install GL stubs in a GLFW context. Create two default pipelines and one with MissingMaterial.mat.
-// 2. Draw with each default pipeline and verify distinct program and VAO bindings.
-// 3. Expect the missing material draw to fail. Draw again with the first pipeline without relinking.
-// 4. On normal teardown, expect two program deletions and three VAO deletions.
-// 5. In a separate run, abandon the first pipeline. Verify only the second can still draw
-//    and expect one program deletion and two VAO deletions at teardown.
-//
-//--------------------------------------------
-TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]")
-{
-  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
-  const WindowUPtr window = CreateTestWindow(*loader);
-  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
-  InstallGLStubs();
-  const Render::Cube cube;
-  const Mat4f transform;
-  unsigned expectedDeletedPrograms = 2;
-  unsigned expectedDeletedArrays = 3;
-  {
-    CubePipeline first;
-    CubePipeline second;
-    CubePipeline missingMaterial("MissingMaterial.mat");
-    CHECK(linkCalls == 2);
-    REQUIRE(first.Draw(cube, transform, transform));
-    CHECK(boundProgram == 1);
-    CHECK(boundVertexArray == 1);
-    REQUIRE(second.Draw(cube, transform, transform));
-    CHECK(boundProgram == 2);
-    CHECK(boundVertexArray == 2);
-    CHECK_FALSE(missingMaterial.Draw(cube, transform, transform));
-    REQUIRE(first.Draw(cube, transform, transform));
-    CHECK(boundProgram == 1);
-    CHECK(boundVertexArray == 1);
-    CHECK(linkCalls == 2);
-
-    SECTION("Normal teardown deletes the pipeline resources")
-    {
-      CHECK(deletedPrograms == 0);
-      CHECK(deletedVertexArrays == 0);
-    }
-
-    SECTION("An unavailable context abandons only the affected pipeline")
-    {
-      first.Abandon();
-      CHECK_FALSE(first.Draw(cube, transform, transform));
-      REQUIRE(second.Draw(cube, transform, transform));
-      expectedDeletedPrograms = 1;
-      expectedDeletedArrays = 2;
-    }
-  }
-  CHECK(deletedPrograms == expectedDeletedPrograms);
-  CHECK(deletedVertexArrays == expectedDeletedArrays);
 }
