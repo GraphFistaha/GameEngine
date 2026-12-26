@@ -11,7 +11,7 @@ Rect2DPipeline::Rect2DPipeline(const GladGLContext & gl)
   , m_program(gl)
 {
   InitShaders();
-  m_gl.GenVertexArrays(1, &m_vao);
+  glGenVertexArrays(1, &m_vao);
   if (!m_vao)
     throw std::runtime_error("Cannot create OpenGL VAO for Rect2DPipeline");
 }
@@ -19,7 +19,7 @@ Rect2DPipeline::Rect2DPipeline(const GladGLContext & gl)
 Rect2DPipeline::~Rect2DPipeline()
 {
   if (m_vao)
-    m_gl.DeleteVertexArrays(1, &m_vao);
+    glDeleteVertexArrays(1, &m_vao);
 }
 
 void Rect2DPipeline::Abandon() noexcept
@@ -48,13 +48,13 @@ void Rect2DPipeline::Draw(std::span<const Render::Rect2d> rectangles)
   if (!m_program)
     return;
 
-  m_gl.BindVertexArray(m_vao);
+  glBindVertexArray(m_vao);
   m_program.Bind();
-  m_gl.Disable(GL_DEPTH_TEST);
+  glDisable(GL_DEPTH_TEST);
   for (const auto & rect : rectangles)
   {
-    m_gl.Uniform4f(m_rect, rect.X(), rect.Y(), rect.Width(), rect.Height());
-    m_gl.DrawArrays(GL_TRIANGLES, 0, 6);
+    glUniform4f(m_rect, rect.X(), rect.Y(), rect.Width(), rect.Height());
+    glDrawArrays(GL_TRIANGLES, 0, 6);
   }
 }
 } // namespace RenderPluginGL

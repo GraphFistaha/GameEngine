@@ -18,12 +18,12 @@ void GLAD_API_PTR LogGLMessage(GLenum, GLenum type, GLuint id, GLenum, GLsizei,
     std::fprintf(stderr, "OpenGL debug error %u: %s\n", id, message);
 }
 
-void EnableDebugOutput(const GladGLContext & gl, int version)
+void EnableDebugOutput(int version)
 {
-  if (gl.DebugMessageCallback && (version >= GLAD_MAKE_VERSION(4, 3) || gl.KHR_debug))
+  if (glDebugMessageCallback && (version >= GLAD_MAKE_VERSION(4, 3) || GLAD_GL_KHR_debug))
   {
-    gl.Enable(GL_DEBUG_OUTPUT);
-    gl.DebugMessageCallback(LogGLMessage, nullptr);
+    glEnable(GL_DEBUG_OUTPUT);
+    glDebugMessageCallback(LogGLMessage, nullptr);
   }
 }
 #endif
@@ -37,28 +37,35 @@ IOpenGLContext & ActivateContext(IWindow & window)
   return *context;
 }
 
-/// @brief Loads the dispatch table while the owning window's GL context is current.
-GladGLContext LoadContext(IOpenGLContext & context, int windowId)
+/// @brief Loads the generated GL entry points for the current context.
+int LoadEntryPoints(IOpenGLContext & context) noexcept
 {
-  GladGLContext gl{};
   const auto resolve = [](void * user, const char * name) -> GLADapiproc
   {
     return static_cast<IOpenGLContext *>(user)->GetProcAddress(name);
   };
-  const int version = gladLoadGLContextUserPtr(&gl, resolve, &context);
+  return gladLoadGLUserPtr(resolve, &context);
+}
+
+/// @brief Validates and configures the context before creating any GL resources.
+RenderPluginGL::GladGLContext LoadContext(IOpenGLContext & context, int windowId)
+{
+  const int version = LoadEntryPoints(context);
   if (!version)
     throw std::runtime_error("Cannot load OpenGL functions for window " + std::to_string(windowId));
 
   GLint profile = 0;
-  if (version >= GLAD_MAKE_VERSION(3, 3) && gl.GetIntegerv)
-    gl.GetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
+  if (version >= GLAD_MAKE_VERSION(3, 3) && glGetIntegerv)
+  {
+    glGetIntegerv(GL_CONTEXT_PROFILE_MASK, &profile);
+  }
   if (!(profile & GL_CONTEXT_CORE_PROFILE_BIT))
     throw std::runtime_error("Window " + std::to_string(windowId) + " needs OpenGL 3.3 core");
 
 #ifndef NDEBUG
-  EnableDebugOutput(gl, version);
+  EnableDebugOutput(version);
 #endif
-  return gl;
+  return nullptr;
 }
 
 } // namespace
@@ -76,9 +83,9 @@ ScreenDevice::ScreenDevice(IWindow & window)
 
 ScreenDevice::~ScreenDevice()
 {
-  if (m_context.MakeCurrent())
+  if (m_context.MakeCurrent() && LoadEntryPoints(m_context) >= GLAD_MAKE_VERSION(3, 3))
   {
-    m_gl.UseProgram(0);
+    glUseProgram(0);
     return;
   }
 
@@ -118,22 +125,23 @@ const IWindow & ScreenDevice::GetWindow() const & noexcept
 bool ScreenDevice::BeginFrame()
 {
   const auto [width, height] = m_context.GetFramebufferSize();
-  if (width <= 0 || height <= 0 || !m_context.MakeCurrent())
+  if (width <= 0 || height <= 0 || !m_context.MakeCurrent() ||
+      LoadEntryPoints(m_context) < GLAD_MAKE_VERSION(3, 3))
     return false;
 
   m_aspectRatio = static_cast<float>(width) / static_cast<float>(height);
   m_frameActive = true;
   m_scene2D.BeginFrame();
   m_scene3D.BeginFrame();
-  m_gl.Viewport(0, 0, width, height);
+  glViewport(0, 0, width, height);
   return true;
 }
 
 void ScreenDevice::EndFrame()
 {
   m_frameActive = false;
-  m_gl.ClearColor(0, 0, 0, 1);
-  m_gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  glClearColor(0, 0, 0, 1);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   m_scene2D.Draw();
   m_scene3D.Draw();
   m_context.SwapBuffers();

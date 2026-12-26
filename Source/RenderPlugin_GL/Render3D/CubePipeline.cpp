@@ -15,7 +15,7 @@ CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path mater
   , m_materialPath(std::move(material))
 {
   InitShaders();
-  m_gl.GenVertexArrays(1, &m_vao);
+  glGenVertexArrays(1, &m_vao);
   if (!m_vao)
     throw std::runtime_error("Cannot create OpenGL VAO for CubePipeline");
 }
@@ -23,7 +23,7 @@ CubePipeline::CubePipeline(const GladGLContext & gl, std::filesystem::path mater
 CubePipeline::~CubePipeline()
 {
   if (m_vao)
-    m_gl.DeleteVertexArrays(1, &m_vao);
+    glDeleteVertexArrays(1, &m_vao);
 }
 
 void CubePipeline::Abandon() noexcept
@@ -63,13 +63,13 @@ bool CubePipeline::Draw(const Render::Cube & cube, const Mat4f & view, const Mat
   if (!m_program)
     return false;
 
-  m_gl.BindVertexArray(m_vao);
+  glBindVertexArray(m_vao);
   m_program.Bind();
-  m_gl.Enable(GL_DEPTH_TEST);
-  m_gl.UniformMatrix4fv(m_model, 1, GL_FALSE, cube.GetTransform().m);
-  m_gl.UniformMatrix4fv(m_view, 1, GL_FALSE, view.m);
-  m_gl.UniformMatrix4fv(m_projection, 1, GL_FALSE, projection.m);
-  m_gl.DrawArrays(GL_TRIANGLES, 0, 36);
+  glEnable(GL_DEPTH_TEST);
+  glUniformMatrix4fv(m_model, 1, GL_FALSE, cube.GetTransform().m);
+  glUniformMatrix4fv(m_view, 1, GL_FALSE, view.m);
+  glUniformMatrix4fv(m_projection, 1, GL_FALSE, projection.m);
+  glDrawArrays(GL_TRIANGLES, 0, 36);
   return true;
 }
 } // namespace RenderPluginGL

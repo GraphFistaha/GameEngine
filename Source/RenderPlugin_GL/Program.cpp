@@ -37,10 +37,10 @@ GLenum ShaderStage(const std::filesystem::path & path)
 }
 
 /// @brief Compiles one shader stage and reports failures against its source path.
-GLuint CompileShader(const GladGLContext & gl, GLenum stage, const std::filesystem::path & path,
+GLuint CompileShader(GLenum stage, const std::filesystem::path & path,
                      const std::string & source)
 {
-  TemporaryObject shader{gl.CreateShader(stage), gl.DeleteShader};
+  TemporaryObject shader{glCreateShader(stage), glDeleteShader};
   if (!shader.id)
   {
     Log(LogMessageType::Error, "Cannot create OpenGL shader ", path);
@@ -48,18 +48,18 @@ GLuint CompileShader(const GladGLContext & gl, GLenum stage, const std::filesyst
   }
 
   const char * text = source.c_str();
-  gl.ShaderSource(shader.id, 1, &text, nullptr);
-  gl.CompileShader(shader.id);
+  glShaderSource(shader.id, 1, &text, nullptr);
+  glCompileShader(shader.id);
 
   GLint compiled = 0;
-  gl.GetShaderiv(shader.id, GL_COMPILE_STATUS, &compiled);
+  glGetShaderiv(shader.id, GL_COMPILE_STATUS, &compiled);
   if (compiled)
     return std::exchange(shader.id, 0);
 
   GLint length = 0;
-  gl.GetShaderiv(shader.id, GL_INFO_LOG_LENGTH, &length);
+  glGetShaderiv(shader.id, GL_INFO_LOG_LENGTH, &length);
   std::string message(std::max(length, 1), '\0');
-  gl.GetShaderInfoLog(shader.id, static_cast<GLsizei>(message.size()), nullptr, message.data());
+  glGetShaderInfoLog(shader.id, static_cast<GLsizei>(message.size()), nullptr, message.data());
   Log(LogMessageType::Error, "OpenGL compilation failed for ", path, ": ", message.c_str());
   return 0;
 }
@@ -133,8 +133,7 @@ bool Program::Link()
     }
   }
 
-  const auto & gl = *m_gl;
-  TemporaryObject candidate{gl.CreateProgram(), gl.DeleteProgram};
+  TemporaryObject candidate{glCreateProgram(), glDeleteProgram};
   if (!candidate.id)
   {
     Log(LogMessageType::Error, "Cannot create OpenGL program");
@@ -145,26 +144,26 @@ bool Program::Link()
   shaders.reserve(sources.size());
   for (const auto & source : sources)
   {
-    TemporaryObject shader{CompileShader(gl, source.stage, source.path, *source.text),
-                           gl.DeleteShader};
+    TemporaryObject shader{CompileShader(source.stage, source.path, *source.text),
+                           glDeleteShader};
     if (!shader.id)
       return false;
-    gl.AttachShader(candidate.id, shader.id);
+    glAttachShader(candidate.id, shader.id);
     shaders.push_back(shader.id);
   }
 
-  gl.LinkProgram(candidate.id);
+  glLinkProgram(candidate.id);
   for (const auto shader : shaders)
-    gl.DetachShader(candidate.id, shader);
+    glDetachShader(candidate.id, shader);
 
   GLint linked = 0;
-  gl.GetProgramiv(candidate.id, GL_LINK_STATUS, &linked);
+  glGetProgramiv(candidate.id, GL_LINK_STATUS, &linked);
   if (!linked)
   {
     GLint length = 0;
-    gl.GetProgramiv(candidate.id, GL_INFO_LOG_LENGTH, &length);
+    glGetProgramiv(candidate.id, GL_INFO_LOG_LENGTH, &length);
     std::string message(std::max(length, 1), '\0');
-    gl.GetProgramInfoLog(candidate.id, static_cast<GLsizei>(message.size()), nullptr,
+    glGetProgramInfoLog(candidate.id, static_cast<GLsizei>(message.size()), nullptr,
                          message.data());
     for (const auto & source : sources)
       Log(LogMessageType::Error, "OpenGL program shader: ", source.path);
@@ -178,12 +177,12 @@ bool Program::Link()
 
 void Program::Bind() const noexcept
 {
-  m_gl->UseProgram(m_id);
+  glUseProgram(m_id);
 }
 
 GLint Program::UniformLocation(const char * name) const noexcept
 {
-  return m_gl->GetUniformLocation(m_id, name);
+  return glGetUniformLocation(m_id, name);
 }
 
 void Program::Abandon() noexcept
@@ -194,6 +193,6 @@ void Program::Abandon() noexcept
 void Program::Release() noexcept
 {
   if (m_id)
-    m_gl->DeleteProgram(std::exchange(m_id, 0));
+    glDeleteProgram(std::exchange(m_id, 0));
 }
 } // namespace RenderPluginGL

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include <glad/gl.h>
+#include "OpenGL.h"
 
 namespace RenderPluginGL
 {

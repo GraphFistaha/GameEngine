@@ -11,7 +11,7 @@ BackgroundPipeline::BackgroundPipeline(const GladGLContext & gl)
   , m_program(gl)
 {
   InitShaders();
-  m_gl.GenVertexArrays(1, &m_vao);
+  glGenVertexArrays(1, &m_vao);
   if (!m_vao)
     throw std::runtime_error("Cannot create OpenGL VAO for BackgroundPipeline");
 }
@@ -19,7 +19,7 @@ BackgroundPipeline::BackgroundPipeline(const GladGLContext & gl)
 BackgroundPipeline::~BackgroundPipeline()
 {
   if (m_vao)
-    m_gl.DeleteVertexArrays(1, &m_vao);
+    glDeleteVertexArrays(1, &m_vao);
 }
 
 void BackgroundPipeline::Abandon() noexcept
@@ -45,10 +45,10 @@ void BackgroundPipeline::Draw(const Render::Color3f & color)
   if (!m_program)
     return;
 
-  m_gl.BindVertexArray(m_vao);
+  glBindVertexArray(m_vao);
   m_program.Bind();
-  m_gl.Disable(GL_DEPTH_TEST);
-  m_gl.Uniform3fv(m_color, 1, color.data());
-  m_gl.DrawArrays(GL_TRIANGLES, 0, 3);
+  glDisable(GL_DEPTH_TEST);
+  glUniform3fv(m_color, 1, color.data());
+  glDrawArrays(GL_TRIANGLES, 0, 3);
 }
 } // namespace RenderPluginGL
