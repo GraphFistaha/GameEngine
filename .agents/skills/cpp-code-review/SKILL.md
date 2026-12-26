@@ -126,6 +126,8 @@ int MyFunc(A a)
 
 ## Ownership and RAII
 
+- Never declare a variable with static storage duration without explicit user approval. Flag such declarations during review even when the `static` keyword is absent. This includes global and anonymous-namespace variables, function-local statics, static data members, and any `const` or `constexpr` variables with static storage duration.
+- Prefer instance members or automatic local variables with clear ownership. When requesting approval for static storage, explain why it is necessary, which alternatives you considered, and how initialization, lifetime, cleanup, and thread safety are managed.
 - Acquire resources into RAII owners and release them through destruction. Check early returns, partial construction, moves, and exception unwinding so that every acquired resource is released exactly once. Automatic cleanup matters for memory, locks, files, library handles, and GPU resources.
 - Prefer value members and existing RAII wrappers. Use `std::unique_ptr` for single ownership and `std::shared_ptr` only for an actual shared lifetime. Prefer the Rule of Zero. For a custom resource owner, verify copy and move semantics and destruction order. Check that plugin-created objects are destroyed before their libraries unload and that GPU resources remain alive until their last use completes.
 - Keep references scoped to parameters or local variables by default. Flag new or newly proposed reference data members, including reference members hidden behind aliases. Ask the user for permission before accepting or implementing an exception. Explain why value ownership or a short-lived borrow is unsuitable and how the referent is guaranteed to outlive the holder through construction, use, moves, and destruction.
