@@ -1,6 +1,9 @@
 ﻿#pragma once
 
-#include <Render/Primitive3d/Cube.hpp>
+#include <filesystem>
+#include <memory>
+
+#include <Game/Math.hpp>
 
 #include "../Program.hpp"
 
@@ -10,23 +13,26 @@ namespace RenderPluginGL
 class CubePipeline final
 {
 public:
-  /// @brief Allocates the pipeline's VAO on the current GL context.
-  explicit CubePipeline(std::filesystem::path material = {});
+  /// @brief Links on the current context. Returns null when the shaders cannot link.
+  static std::unique_ptr<CubePipeline> Create(const std::filesystem::path & fragmentShader);
   /// @brief Deletes the VAO and program while the owning GL context is current.
   ~CubePipeline();
-  /// @brief Draws a cube or returns false when no program is available.
-  bool Draw(const GameFramework::Render::Cube & cube, const GameFramework::Mat4f & view,
-            const GameFramework::Mat4f & projection);
+  CubePipeline(const CubePipeline &) = delete;
+  CubePipeline & operator=(const CubePipeline &) = delete;
+
+  /// @brief Binds once for a group of cubes sharing the same camera and program.
+  void Bind(const GameFramework::Mat4f & view, const GameFramework::Mat4f & projection);
+  /// @brief Draws one cube while this pipeline is bound.
+  void Draw(const GameFramework::Mat4f & transform);
 
   /// @brief Drops the GL handles when the owning context is unavailable.
   void Abandon() noexcept;
 
 private:
-  /// @brief Links the pipeline program and looks up its uniforms.
-  void InitShaders();
+  /// @brief Takes the linked program and acquires its device-local VAO.
+  explicit CubePipeline(std::unique_ptr<Program> linkedProgram);
 
-  Program m_program;
-  const std::filesystem::path m_materialPath;
+  std::unique_ptr<Program> m_program;
   GLuint m_vao = 0;
   GLint m_model = -1;
   GLint m_view = -1;

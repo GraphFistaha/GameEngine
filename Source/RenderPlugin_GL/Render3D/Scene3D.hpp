@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <vector>
 
 #include <Render/Scene3d.hpp>
@@ -26,9 +27,22 @@ public:
 private:
   struct Submission;
 
-  CubePipeline m_defaultPipeline;
-  std::map<std::filesystem::path, CubePipeline> m_materialPipelines;
+  /// @brief One opaque cube borrowing a device pipeline for the current frame.
+  struct CubeDrawCommand
+  {
+    CubePipeline * pipeline;
+    GameFramework::Mat4f transform;
+  };
+
+  /// @brief Resolves the program on the current context and records a drawable cube.
+  void SubmitCube(const GameFramework::Render::Cube & cube);
+  /// @brief Returns a custom or fallback pipeline, or null if neither is available.
+  CubePipeline * ResolvePipeline(const GameFramework::Asset * material);
+
+  std::unique_ptr<CubePipeline> m_defaultPipeline =
+    CubePipeline::Create("RenderPluginGLData/Shaders/Fallback.frag");
+  std::map<std::filesystem::path, std::unique_ptr<CubePipeline>> m_cubePipelines;
   GameFramework::Render::Camera m_camera;
-  std::vector<GameFramework::Render::Cube> m_cubes;
+  std::vector<CubeDrawCommand> m_drawCommands;
 };
 } // namespace RenderPluginGL

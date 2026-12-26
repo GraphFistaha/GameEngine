@@ -28,7 +28,7 @@ add_library(${this_target} SHARED
   ScreenDevice.cpp
 )
 
-target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
+target_link_libraries(${this_target} PRIVATE GameFramework Assets glad::glad)
 target_include_directories(${this_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 TARGET_ASSETS_DIRECTORY(
