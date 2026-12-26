@@ -1,15 +1,15 @@
 ﻿//=========================================
 /// \file Test_Material.cpp
-/// \brief Exercises JSON material authoring through the asset cache.
+/// \brief Exercises JSON material reads and writes through virtual paths.
 //=========================================
-#include <catch2/catch_test_macros.hpp>
-
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <type_traits>
 
 #include <Assets.hpp>
 #include <Assets/AssetsRegistry.hpp>
+#include <catch2/catch_test_macros.hpp>
 #include <Files/FileStream.hpp>
 
 namespace
@@ -26,8 +26,8 @@ static_assert(!std::is_abstract_v<Material>);
 // Reads a multiline material and round trips its logical shader path.
 //
 // 1. Register Color.frag, a multiline source material and an empty destination.
-// 2. Load the source through MaterialCache and expect the logical path Color.frag.
-// 3. Serialize it into the destination, reload by its own UUID and expect the same path.
+// 2. Read Source.mat directly by virtual path and expect the logical path Color.frag.
+// 3. Serialize it into Copy.mat and read the output back with the same shader path.
 //
 //--------------------------------------------
 TEST_CASE("Material JSON preserves the logical fragment shader", "[Material]")
@@ -43,12 +43,7 @@ TEST_CASE("Material JSON preserves the logical fragment shader", "[Material]")
   std::ofstream(root / "Copy.mat").close();
   GetAssetsRegistry().LoadDatabase(root);
 
-  MaterialCache cache;
-  const Asset * source = GetAssetsRegistry().GetAsset("Source.mat");
-  const Asset * destination = GetAssetsRegistry().GetAsset("Copy.mat");
-  REQUIRE(source);
-  REQUIRE(destination);
-  const auto material = cache.Load<Material>(source, false /*async*/);
+  const std::shared_ptr<Material> material = Material::ReadText("Source.mat");
   REQUIRE(material);
   CHECK(material->GetFragmentShader() == "Color.frag");
   {
@@ -56,7 +51,7 @@ TEST_CASE("Material JSON preserves the logical fragment shader", "[Material]")
     REQUIRE(output);
     Material::WriteText(*output, *material);
   }
-  const auto copy = cache.Load<Material>(destination);
+  const std::shared_ptr<Material> copy = Material::ReadText("Copy.mat");
   REQUIRE(copy);
   CHECK(copy != material);
   CHECK(copy->GetFragmentShader() == "Color.frag");
@@ -67,9 +62,8 @@ TEST_CASE("Material JSON preserves the logical fragment shader", "[Material]")
 // Rejects malformed documents and invalid shader references.
 //
 // 1. Register a known fragment shader and a picture, then mount a writable material.
-// 2. Replace its contents with each malformed document or invalid reference in turn.
-// 3. For each fresh cache, expect both load and lookup to return null.
-// 4. Repair the file. Expect the existing cache to remember failure and a fresh cache to load it.
+// 2. Expect an empty path, a missing file and invalid documents or references to return null.
+// 3. Replace the contents with valid JSON and expect ReadText to return the registered path.
 //
 //--------------------------------------------
 TEST_CASE("Invalid material documents never publish partial data", "[Material]")
@@ -84,25 +78,21 @@ TEST_CASE("Invalid material documents never publish partial data", "[Material]")
   const std::filesystem::path path = root / "Invalid.mat";
   std::ofstream(path).close();
   GetAssetsRegistry().LoadDatabase(root);
-  const Asset * asset = GetAssetsRegistry().GetAsset("Invalid.mat");
-  REQUIRE(asset);
+  CHECK_FALSE(Material::ReadText({}));
+  CHECK_FALSE(Material::ReadText("Absent.mat"));
 
-  for (const char * document : {"", "{", "{}", "[]", R"({"fragmentShader":42})",
-                                R"({"fragmentShader":""})", R"({"fragmentShader":"Unknown.frag"})",
-                                R"({"fragmentShader":"Picture.frag"})",
-                                R"({"fragmentShader":"Valid.frag"} trailing)"})
+  for (const char * document :
+       {"", "{", "{}", "[]", R"({"fragmentShader":42})", R"({"fragmentShader":""})",
+        R"({"fragmentShader":"Unknown.frag"})", R"({"fragmentShader":"Picture.frag"})",
+        R"({"fragmentShader":"Valid.frag"} trailing)"})
   {
     CAPTURE(document);
     std::ofstream(path, std::ios::trunc) << document;
-    MaterialCache cache;
-    CHECK_FALSE(cache.Load<Material>(asset));
-    CHECK_FALSE(cache.Get<Material>(asset));
-    std::ofstream(path, std::ios::trunc) << R"({"fragmentShader":"Valid.frag"})";
-    CHECK_FALSE(cache.Load<Material>(asset, false /*async*/));
-    MaterialCache fresh;
-    const auto repaired = fresh.Load<Material>(asset);
-    REQUIRE(repaired);
-    CHECK(repaired->GetFragmentShader() == "Valid.frag");
+    CHECK_FALSE(Material::ReadText("Invalid.mat"));
   }
+  std::ofstream(path, std::ios::trunc) << R"({"fragmentShader":"Valid.frag"})";
+  const std::shared_ptr<Material> repaired = Material::ReadText("Invalid.mat");
+  REQUIRE(repaired);
+  CHECK(repaired->GetFragmentShader() == "Valid.frag");
 }
 } // namespace
