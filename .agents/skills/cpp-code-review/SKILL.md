@@ -9,6 +9,10 @@ Read the applicable repository instructions and the complete in-scope diff, incl
 
 ## GameEngine organization and validation
 
+- Never use operating-system preprocessor conditions in project C++ code. Reject `#ifdef _WIN32`, `#if defined(__linux__)`, `__APPLE__`, and equivalent tests. Use portable interfaces or let CMake select platform-specific translation units.
+- Never condition project C++ code on `NDEBUG`, including `#ifndef NDEBUG` and equivalent expressions. Use runtime capabilities or explicit configuration for optional behavior.
+- Flag duplicated configuration values. Keep each requirement in its existing configuration object and check operation results at the point of use.
+
 - Identify affected modules and contracts first. Keep changes in the responsible module, reuse framework services, and keep functions focused. Name constants that carry domain meaning and limit formatting changes to edited code.
 - Use C++20, the `GameFramework` namespace for framework code, and existing plugin namespaces for plugin implementations. Use `.hpp` with `#pragma once` and place translation-unit helpers in anonymous namespaces. Save project source and documentation as UTF-8 with BOM.
 - Give classes with out-of-line methods matching, class-named `.hpp` and `.cpp` files, including substantial adapters and submission classes. Keep small implementation-only helpers in their consuming `.cpp`. Group related files by responsibility and use `Render2D/` and `Render3D/` for the corresponding scenes, submissions, and concrete pipelines.
@@ -145,7 +149,7 @@ Do not add `try` or `catch` blocks. Let exceptions propagate to the existing han
 ## Headers and library boundaries
 
 - Use angle brackets for includes, including project headers. Use paths relative to a configured include directory, for example `#include <Assets/Assets_def.h>`. If you include .hpp for .cpp with same name - use quote include, f.e `#include "Class.hpp"`
-- Define shared-library import and export macros in a checked-in `<moduleName>_def.h` header. Follow `Source/GameFramework/GameFramework_def.h` for platform-specific symbol visibility. Keep the module build macro private to its CMake target. Do not use CMake's `generate_export_header`.
+- Define shared-library import and export macros in a checked-in `<moduleName>_def.h` header. Select platform-specific visibility definitions through the build system. Keep the module build macro private to its CMake target. Do not use CMake's `generate_export_header`.
 - Keep ordinary function bodies in `.cpp` files, including simple accessors. Avoid writing `inline` definitions or in-class bodies for ordinary functions. Keep declarations in the matching `.hpp`. Allow header definitions when callers need them for open-ended template instantiation or constant evaluation. Move template-independent work to `.cpp` and consider explicit instantiation when the supported types are intentionally fixed.
 - Keep headers self-contained and include the standard headers needed by their declarations. Prefer moving implementation-only standard and third-party includes to `.cpp`. Forward-declare project types where incomplete types suffice. Use vendor-provided forward declarations when available and avoid declaring standard library types yourself.
 - For wide file streams, test EOF queries followed by a relative seek on the target standard library. On MSVC, peeking a wide character can buffer it and change the position used by a subsequent seek.
