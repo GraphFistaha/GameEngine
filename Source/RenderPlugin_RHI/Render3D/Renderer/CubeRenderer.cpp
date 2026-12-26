@@ -80,14 +80,12 @@ void CubeRenderer::Submit()
   if (m_renderPass && m_renderPass->ShouldBeInvalidated() && !m_matricesCpuBuffer.empty())
   {
     auto extent = GetScene().GetDevice().GetFramebuffer().GetExtent();
-    if (m_renderPass->BeginPass())
-    {
-      m_renderPass->SetScissor(0, 0, extent[0], extent[1]);
-      m_renderPass->SetViewport(static_cast<float>(extent[0]), static_cast<float>(extent[1]));
-      m_renderPass->BindVertexBuffer(0, *m_matricesBuffer);
-      m_renderPass->DrawVertices(36, m_matricesCpuBuffer.size());
-      m_renderPass->EndPass();
-    }
+    m_renderPass->BeginPass();
+    m_renderPass->SetScissor(0, 0, extent[0], extent[1]);
+    m_renderPass->SetViewport(static_cast<float>(extent[0]), static_cast<float>(extent[1]));
+    m_renderPass->BindVertexBuffer(0, *m_matricesBuffer);
+    m_renderPass->DrawVertices(36, m_matricesCpuBuffer.size());
+    m_renderPass->EndPass();
   }
 }
 
