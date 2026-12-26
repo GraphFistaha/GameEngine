@@ -23,6 +23,10 @@ target_include_directories(${this_target}
 find_package(nlohmann_json CONFIG REQUIRED)
 target_link_libraries(${this_target} PRIVATE GameFramework nlohmann_json::nlohmann_json)
 
+if(BUILD_TESTING)
+  add_subdirectory(Tests)
+endif()
+
 install(TARGETS ${this_target}
   RUNTIME DESTINATION Bin
   LIBRARY DESTINATION Lib
