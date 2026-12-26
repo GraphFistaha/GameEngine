@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Hello3D (OpenGL Debug)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/out/install/debug/Bin/Launcher.exe",
+            "cwd": "${workspaceFolder}/out/install/debug/Bin",
+            "args": [".\\Examples\\Hello3D", ".\\GlfwWindowPlugin", ".\\RenderPlugin_GL"]
+        },
+        {
+            "name": "SimpleGame (OpenGL Debug)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/out/install/debug/Bin/Launcher.exe",
+            "cwd": "${workspaceFolder}/out/install/debug/Bin",
+            "args": [".\\Examples\\SimpleGame", ".\\GlfwWindowPlugin", ".\\RenderPlugin_GL"]
+        }
+    ]
+}
