@@ -30,12 +30,6 @@ void Scene2D::Draw()
   m_rectanglePipeline.Draw(m_rectangles);
 }
 
-void Scene2D::Invalidate()
-{
-  m_backgroundPipeline.Invalidate();
-  m_rectanglePipeline.Invalidate();
-}
-
 void Scene2D::Abandon() noexcept
 {
   m_backgroundPipeline.Abandon();

@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include <chrono>
-
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <PluginInterfaces/RenderPlugin.hpp>
 
@@ -28,9 +26,6 @@ public:
   const GameFramework::IWindow & GetWindow() const & noexcept override;
 
 private:
-  /// @brief Coalesces refresh requests and reloads shaders with this device's GL context current.
-  void RefreshShaders();
-
   GameFramework::IWindow & m_window;
   GameFramework::IOpenGLContext & m_context;
   GladGLContext m_gl;
@@ -38,7 +33,5 @@ private:
   Scene3D m_scene3D;
   float m_aspectRatio = 1.0f;
   bool m_frameActive = false;
-  bool m_refreshRequested = false;
-  std::chrono::steady_clock::time_point m_nextRefresh{};
 };
 } // namespace RenderPluginGL
