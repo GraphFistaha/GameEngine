@@ -97,7 +97,7 @@ OpenGL::~OpenGL()
 //--------------------------------------------
 bool OpenGL::Activate() noexcept
 {
-  s_active = m_context && m_context->MakeCurrent() ? this : nullptr;
+  s_active = m_context->MakeCurrent() ? this : nullptr;
   return s_active != nullptr;
 }
 

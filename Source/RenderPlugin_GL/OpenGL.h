@@ -27,11 +27,6 @@ public:
   OpenGL(const OpenGL &) = delete;
   OpenGL & operator=(const OpenGL &) = delete;
 
-#if defined(OPENGL_TEST_STUBS)
-  /// Selects an empty table for headless program tests.
-  OpenGL() noexcept;
-#endif
-
   /// Makes this window current on the launcher thread without reloading entry points.
   bool Activate() noexcept;
   /// Returns the active table on the launcher thread, or null when no table is selected.
