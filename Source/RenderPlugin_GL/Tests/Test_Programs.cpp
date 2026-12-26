@@ -8,7 +8,6 @@
 #include <Program.hpp>
 #include <Render3D/CubePipeline.hpp>
 
-#if defined(GLAD_OPTION_GL_MX)
 //--------------------------------------------
 //
 // Selects an empty table for the headless tests to populate.
@@ -20,7 +19,6 @@ RenderPluginGL::OpenGL::OpenGL() noexcept
 {
   s_active = this;
 }
-#endif
 
 namespace
 {
@@ -83,11 +81,24 @@ void InstallGLStubs()
 }
 } // namespace
 
+TEST_CASE("OpenGL clears the selector on teardown and failed activation", "[OpenGL]")
+{
+  REQUIRE(OpenGL::GetActiveOpenGL() == nullptr);
+  {
+    OpenGL active;
+    REQUIRE(OpenGL::GetActiveOpenGL() == &active);
+    CHECK(glClear == nullptr);
+  }
+  CHECK(OpenGL::GetActiveOpenGL() == nullptr);
+
+  OpenGL unavailable;
+  CHECK_FALSE(unavailable.Activate());
+  CHECK(OpenGL::GetActiveOpenGL() == nullptr);
+}
+
 TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[OpenGL]")
 {
-#if defined(GLAD_OPTION_GL_MX)
   OpenGL active;
-#endif
   InstallGLStubs();
   Program program;
   program.AttachShader("RenderPluginGLData/Shaders/Cube.vert")
@@ -125,9 +136,7 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
 
 TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]")
 {
-#if defined(GLAD_OPTION_GL_MX)
   OpenGL active;
-#endif
   InstallGLStubs();
   const Render::Cube cube;
   const Mat4f transform;
