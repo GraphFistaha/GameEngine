@@ -5,37 +5,28 @@
 #include "CacheRegistration.hpp"
 
 #include <Assets/AssetsRegistry.hpp>
-
 #include <Materials/MaterialCache.hpp>
 
 namespace Assets
 {
 //--------------------------------------------
 //
-// Leave a cache registered by an enclosing owner intact.
+// Register the shared material cache.
 //
 //--------------------------------------------
 CacheRegistration::CacheRegistration()
 {
-  GameFramework::AssetCacheRegistry & registry = GameFramework::GetAssetCacheRegistry();
-  if (!registry.Get<MaterialCache>())
-  {
-    registry.ConstructCache<MaterialCache>();
-    m_ownsRegistration = true;
-  }
+  GameFramework::GetAssetCacheRegistry().ConstructCache<MaterialCache>();
 }
 
 //--------------------------------------------
 //
-// Remove only the cache registered by this scope.
+// Release the shared material cache.
 //
 //--------------------------------------------
 CacheRegistration::~CacheRegistration() noexcept
 {
-  if (m_ownsRegistration)
-  {
-    GameFramework::GetAssetCacheRegistry().DestroyCache<MaterialCache>();
-  }
+  GameFramework::GetAssetCacheRegistry().DestroyCache<MaterialCache>();
 }
 
 //--------------------------------------------

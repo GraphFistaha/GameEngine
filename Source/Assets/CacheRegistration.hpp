@@ -8,13 +8,13 @@
 
 namespace Assets
 {
-/// @brief Keeps shared asset caches registered for the lifetime of the launcher plugins.
+/// @brief The launcher's single registration scope for shared asset caches.
 class ASSETS_API CacheRegistration final
 {
 public:
-  /// @brief Registers the material cache unless another owner already registered it.
+  /// @brief Registers the material cache before the plugins load.
   CacheRegistration();
-  /// @brief Removes only the cache registered by this instance.
+  /// @brief Removes the material cache after plugin teardown.
   ~CacheRegistration() noexcept;
   /// @brief Registration ownership belongs to one scope.
   CacheRegistration(const CacheRegistration &) = delete;
@@ -23,8 +23,5 @@ public:
 
   /// @brief Loads all materials from the currently mounted databases synchronously.
   void Preload() const;
-
-private:
-  bool m_ownsRegistration = false;
 };
 } // namespace Assets
