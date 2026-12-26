@@ -17,7 +17,7 @@ The launcher owns startup, callback order, and shutdown. Its three arguments are
 | 2 | Call the game's `ProcessInput()` to dispatch queued actions. Drain framework tasks with `GetAsyncWorker().DoTasks()`. |
 | 3 | Call the renderer's `Tick()` hook. |
 | 4 | Visit each screen device in output order. When `BeginFrame()` succeeds, call the game's `Render(IDevice&)` and then `EndFrame()`. |
-| 5 | Drain game signals. A binding update rebuilds input processors, a render-cache invalidation calls `Refresh()` on each device, and a quit signal exits immediately. |
+| 5 | Drain game signals. A binding update rebuilds input processors, a render-cache invalidation calls `Refresh()` on each device, and a quit signal exits immediately. OpenGL retains its programs for the device lifetime. |
 | 6 | Call the game's `Tick(deltaTime)` with elapsed time in seconds. |
 
 Input callbacks can affect rendering in the same iteration because input is dispatched before rendering. Game state advanced in `Tick()` is available to the following iteration's render callback. Initial input bindings become active during the first signal drain, after its input phase. The framework task queue executes work on the thread that drains it. [Launcher](../Source/Launcher/main.cpp) · [Timing](../Source/GameFramework/Game/Time.cpp) · [Task queue](../Source/GameFramework/Game/Async.cpp)
