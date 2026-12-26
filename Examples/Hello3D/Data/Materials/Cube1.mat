@@ -1,1 +1,3 @@
-Shaders/Cube1.frag
+{
+  "fragmentShader": "Shaders/Cube1.frag"
+}

@@ -57,8 +57,16 @@ Hello3D::Hello3D(const std::filesystem::path & path)
   m_camera.SetPosition(Vec3f{0, 0, 10});
 
   GetAssetsRegistry().LoadDatabase(path / "Hello3D_Data");
-  mat1 = GetAssetsRegistry().GetAsset("Materials/Cube1.mat")->GetUUID();
-  mat2 = GetAssetsRegistry().GetAsset("Materials/Cube2.mat")->GetUUID();
+  const Asset * red = GetAssetsRegistry().GetAsset("Materials/Cube1.mat");
+  const Asset * blue = GetAssetsRegistry().GetAsset("Materials/Cube2.mat");
+  if (red && red->GetType() == AssetType::Material)
+  {
+    mat1 = red->GetUUID();
+  }
+  if (blue && blue->GetType() == AssetType::Material)
+  {
+    mat2 = blue->GetUUID();
+  }
 }
 
 std::vector<InputBinding> Hello3D::GetInputConfiguration() const
@@ -131,8 +139,14 @@ void Hello3D::Render(GameFramework::IDevice & device)
     cam.SetPerspectiveSettings(
       Render::PerspectiveSettings{45.0f, device.GetAspectRatio(), {0.1f, 100.0f}});
     scene->SetCamera(cam);
+    // Interleave materials so the renderer can group opaque cubes by program.
+    scene->AddCube(Render::Cube(Vec3f{-3, 2, 0}, mat1));
+    scene->AddCube(Render::Cube(Vec3f{0, 2, 0}, mat2));
+    scene->AddCube(Render::Cube(Vec3f{3, 2, 0}, mat1));
     scene->AddCube(Render::Cube());
-    scene->AddCube(Render::Cube(Vec3f{3, -3.0, 0.0f}, mat2));
+    scene->AddCube(Render::Cube(Vec3f{-3, -2, 0}, mat2));
+    scene->AddCube(Render::Cube(Vec3f{0, -2, 0}, mat1));
+    scene->AddCube(Render::Cube(Vec3f{3, -2, 0}, mat2));
   }
 }
 
