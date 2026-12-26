@@ -4,8 +4,10 @@
 //=========================================
 #include <catch2/catch_test_macros.hpp>
 
+#include <cstdlib>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 
 #include <OpenGL.h>
 #include <PluginInterfaces/OpenGLContext.hpp>
@@ -35,6 +37,13 @@ TEST_CASE("GLAD follows the active window and recovers after failed activation",
   REQUIRE(unavailable);
   std::optional<OpenGL> firstGL(std::in_place, *a);
   REQUIRE(OpenGL::GetActiveOpenGL() == &*firstGL);
+  if (const char * driver = std::getenv("GALLIUM_DRIVER"); driver && std::string_view(driver) == "llvmpipe")
+  {
+    const auto * renderer = reinterpret_cast<const char *>(glGetString(GL_RENDERER));
+    REQUIRE(renderer);
+    INFO("GL_RENDERER = " << renderer);
+    REQUIRE(std::string_view(renderer).starts_with("llvmpipe"));
+  }
   {
     OpenGL secondGL(*b);
     REQUIRE(OpenGL::GetActiveOpenGL() == &secondGL);
