@@ -27,10 +27,6 @@ add_library(${this_target} SHARED
 )
 
 target_link_libraries(${this_target} PRIVATE GameFramework glad::glad)
-if(WIN32)
-  target_link_libraries(${this_target} PRIVATE opengl32 gdi32)
-endif()
-target_compile_definitions(${this_target} PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
 
 TARGET_ASSETS_DIRECTORY(
   TARGET ${this_target}

@@ -26,7 +26,7 @@ The renderer calls standard OpenGL functions such as `glClear` and `glDrawArrays
 | Scenes | Each screen device owns its `Scene2D` and `Scene3D` by value. |
 | Programs and VAOs | Each pipeline owns one program and one VAO for its device's context. |
 
-Each window's context has independent GL objects. The global GLAD entry points operate on the context that is current. On Windows, the renderer reloads GLAD on context activation when the windows use different WGL pixel formats or GL implementations. [WGL procedure lookup](https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-wglgetprocaddress)
+Each window's context has independent GL objects. GLFW requests the version specified by `OpenGLContextRequirements`. The renderer checks that GLAD loaded successfully and the context has a core profile. It loads entry points for every new context and reloads them when switching windows on the launcher thread. Consecutive frames on the same context reuse the loaded functions. Failed activation or device teardown clears the cached context identity.
 
 ### Conan options
 
@@ -42,7 +42,7 @@ These options control the GLAD source Conan generates. At runtime, the loader in
 | `extensions=GL_KHR_debug` | Limits extension generation to the debug extension. An empty extension list in the recipe includes all extensions. |
 | `debug_layer=False` | Disables GLAD call wrappers, which the recipe otherwise enables in Debug builds. |
 
-All seven options remain explicit in [conanfile.txt](../../conanfile.txt). Debug builds register a driver debug callback when the current context supports it and GLAD loads the callback entry point.
+All seven options remain explicit in [conanfile.txt](../../conanfile.txt). All builds register a driver error callback when the context supports KHR_debug or core debug output and the callback entry point resolves.
 
 ## Frame lifecycle
 

@@ -22,7 +22,7 @@ public:
     if (!context || !RenderPluginGL::InitializeContext(*context))
     {
       GameFramework::Log(GameFramework::LogMessageType::Error,
-                         "Cannot initialize OpenGL 3.3 core for window ", window.GetId());
+                         "Cannot initialize OpenGL core profile for window ", window.GetId());
       return {};
     }
     return std::make_unique<RenderPluginGL::ScreenDevice>(window, *context);

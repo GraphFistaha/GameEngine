@@ -17,6 +17,7 @@ ScreenDevice::~ScreenDevice()
   if (ActivateContext(*m_context))
   {
     glUseProgram(0);
+    ForgetContext(*m_context);
     return;
   }
 
