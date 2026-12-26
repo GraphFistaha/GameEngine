@@ -4,6 +4,8 @@
 //=========================================
 #pragma once
 
+#include <memory>
+#include <optional>
 #include <unordered_map>
 
 #include <Assets/AssetCache.hpp>
@@ -23,16 +25,16 @@ public:
   virtual ~MaterialCache() override;
 
 private:
-  /// @brief Reads and validates the logical shader reference or returns an empty path.
-  static std::filesystem::path ReadFragmentShader(const std::filesystem::path & materialPath);
+  // No result means queued. A completed null result remembers a failed read.
+  using LoadResult = std::optional<std::shared_ptr<Material>>;
 
-  /// @brief Loads synchronously for either async value. Returns null on failure.
+  /// @brief On the launcher thread, queue a read or complete it now. Pending loads return null.
   virtual std::shared_ptr<GameFramework::IAssetData> LoadBase(const GameFramework::Asset * asset,
                                                               bool async = true) override;
   /// @brief Looks up a cached material without reading files or inserting entries.
   virtual std::shared_ptr<GameFramework::IAssetData> GetBase(
     const GameFramework::Asset * asset) const noexcept override;
 
-  std::unordered_map<GameFramework::Uuid, std::shared_ptr<Material>> m_materials;
+  std::unordered_map<GameFramework::Uuid, std::shared_ptr<LoadResult>> m_materials;
 };
 } // namespace Assets
