@@ -10,10 +10,12 @@
 #include <type_traits>
 #include <utility>
 
+#include <Assets/AssetSlot.hpp>
 #include <Assets/AssetsRegistry.hpp>
 #include <Assets/Utils.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <Files/FileStream.hpp>
+#include <Render/Primitive3d/Cube.hpp>
 
 static const std::filesystem::path s_testDir = "./AssetsTest";
 static constexpr std::wstring_view s_MainModule = L"MainData";
@@ -66,6 +68,7 @@ TestContext::TestContext()
     WriteAssetToBase(f, AssetType::ShaderBinary, "Shaders/cube_vert.spv");
     WriteAssetToBase(f, AssetType::Picture, "Textures/Cube.png");
     WriteAssetToBase(f, AssetType::Picture, "Textures/Cube_n.png");
+    WriteAssetToBase(f, AssetType::Material, "Materials/Slot.mat");
   }
   std::filesystem::create_directory(s_testDir / s_ModModule1);
   {
@@ -101,28 +104,57 @@ using namespace GameFramework;
 
 //--------------------------------------------
 //
-// Resolves a shader across mounted databases.
+// Restores the previous entry when an overriding database is removed.
 //
-// 1. Load the base manifest and both overrides.
-// 2. Expect the fragment shader to be a binary shader.
-// 3. Unload all three databases.
+// 1. Load a texture and resolve its UUID.
+// 2. Load two overrides and check the latest path and original UUID independently.
+// 3. Remove the overrides and verify the original entry returns.
+// 4. Remove the base and verify misses and previously copied metadata.
 //
 //--------------------------------------------
-TEST_CASE("Upload databases", "[AssetsRegistry]")
+TEST_CASE("Registry lookups return independent metadata", "[AssetsRegistry]")
 {
-  GetAssetsRegistry().LoadDatabase(s_testDir / s_MainModule);
-  GetAssetsRegistry().LoadDatabase(s_testDir / s_ModModule1);
-  GetAssetsRegistry().LoadDatabase(s_testDir / s_ModModule2);
+  const std::filesystem::path path = "Textures/Cube.png";
+  AssetsRegistry & registry = GetAssetsRegistry();
+  registry.LoadDatabase(s_testDir / s_MainModule);
+  const Asset base = registry.GetAsset(path);
+  REQUIRE(base);
+  registry.LoadDatabase(s_testDir / s_ModModule1);
+  const Asset first = registry.GetAsset(path);
+  CHECK(registry.GetAsset("Shaders/cube_frag.spv").GetType() == AssetType::ShaderBinary);
+  registry.LoadDatabase(s_testDir / s_ModModule2);
+  const Asset second = registry.GetAsset(path);
+  CHECK(first);
+  CHECK(second);
+  CHECK(first.GetUUID() != base.GetUUID());
+  CHECK(second.GetUUID() != first.GetUUID());
+  CHECK(second.GetUUID() != base.GetUUID());
+  const Asset byId = registry.GetAsset(base.GetUUID());
+  CHECK(byId.GetPath() == path);
+  CHECK(byId.GetUUID() == base.GetUUID());
 
-  const Asset asset = GetAssetsRegistry().GetAsset("Shaders/cube_frag.spv");
-  REQUIRE(asset);
-  REQUIRE(asset.GetType() == AssetType::ShaderBinary);
-
-  GetAssetsRegistry().DeleteDatabase(s_testDir / s_MainModule);
-  GetAssetsRegistry().DeleteDatabase(s_testDir / s_ModModule1);
-  GetAssetsRegistry().DeleteDatabase(s_testDir / s_ModModule2);
+  registry.DeleteDatabase(s_testDir / s_ModModule2);
+  CHECK(registry.GetAsset(path).GetUUID() == first.GetUUID());
+  registry.DeleteDatabase(s_testDir / s_ModModule1);
+  CHECK(registry.GetAsset(path).GetUUID() == base.GetUUID());
+  registry.DeleteDatabase(s_testDir / s_MainModule);
+  for (const Asset & missing : {registry.GetAsset(path), registry.GetAsset(base.GetUUID())})
+  {
+    CHECK_FALSE(missing);
+    CHECK(missing.GetUUID().IsNull());
+    CHECK(missing.GetType() == AssetType::Unknown);
+    CHECK(missing.GetPath().empty());
+  }
+  CHECK(second.GetPath() == path);
+  CHECK(byId.GetType() == AssetType::Picture);
+  CHECK(byId.GetPath() == path);
 }
 
+static_assert(std::is_same_v<decltype(GetAssetsRegistry().GetAsset(Uuid{})), Asset>);
+static_assert(
+  std::is_same_v<decltype(GetAssetsRegistry().GetAsset(std::filesystem::path{})), Asset>);
+static_assert(std::is_same_v<decltype(std::declval<const AssetSlot &>().GetAsset()), Asset>);
+static_assert(std::is_same_v<decltype(std::declval<const Render::Cube &>().GetMaterial()), Asset>);
 static_assert(std::is_default_constructible_v<Asset>);
 static_assert(std::is_copy_constructible_v<Asset>);
 static_assert(std::is_copy_assignable_v<Asset>);
@@ -192,4 +224,80 @@ TEST_CASE("Binary UUID reads preserve complete identifiers", "[Uuid]")
   REQUIRE(result == id);
   CHECK(reader->ReadValue(result) == 1);
   CHECK(result == id);
+}
+
+//--------------------------------------------
+//
+// Keeps typed material selections independent of the catalog.
+//
+// 1. Select a material by path and UUID and reject missing and wrong-type entries.
+// 2. Copy the slot and build a cube before removing the database.
+// 3. Clear the original slot and verify the snapshots retain their metadata.
+//
+//--------------------------------------------
+TEST_CASE("Slots and cubes retain their own materials", "[AssetSlot]")
+{
+  AssetsRegistry & registry = GetAssetsRegistry();
+  registry.LoadDatabase(s_testDir / s_MainModule);
+  AssetSlot slot(AssetType::Material);
+  CHECK_FALSE(slot.GetAsset());
+  CHECK_FALSE(Render::Cube{}.GetMaterial());
+  slot.SetAsset("Materials/Slot.mat");
+  const Asset selected = slot.GetAsset();
+  REQUIRE(selected);
+  const Uuid id = selected.GetUUID();
+  slot.ClearAsset();
+  CHECK_FALSE(slot.GetAsset());
+  slot.SetAsset(id);
+  CHECK(slot.GetAsset().GetUUID() == id);
+  slot.SetAsset("Textures/Cube.png");
+  slot.SetAsset(registry.GetAsset("Textures/Cube.png").GetUUID());
+  slot.SetAsset("Missing.mat");
+  slot.SetAsset(Uuid::MakeRandomUuid());
+  CHECK(slot.GetAsset().GetUUID() == id);
+  const AssetSlot copy = slot;
+  const Render::Cube cube({1, 2, 3}, id);
+  registry.DeleteDatabase(s_testDir / s_MainModule);
+  CHECK(slot.GetAsset().GetUUID() == id);
+  slot.ClearAsset();
+  CHECK_FALSE(slot.GetAsset());
+  CHECK(selected.GetPath() == "Materials/Slot.mat");
+  CHECK(copy.GetAsset().GetUUID() == id);
+  CHECK(cube.GetMaterial().GetUUID() == id);
+}
+
+//--------------------------------------------
+//
+// Round-trips populated and empty slots through UUID records.
+//
+// 1. Write a selected slot, an empty slot and a partial UUID.
+// 2. Read back the selection and then verify the null record clears it.
+// 3. Restore the selection and verify a short read leaves it intact.
+//
+//--------------------------------------------
+TEST_CASE("Asset slots preserve the binary UUID format", "[AssetSlot]")
+{
+  AssetsRegistry & registry = GetAssetsRegistry();
+  registry.LoadDatabase(s_testDir / s_MainModule);
+  const auto file = s_testDir / "slot.bin";
+  AssetSlot slot(AssetType::Material);
+  slot.SetAsset("Materials/Slot.mat");
+  const Uuid id = slot.GetAsset().GetUUID();
+  REQUIRE_FALSE(id.IsNull());
+  {
+    auto writer = OpenBinaryFileWrite(file);
+    writer->WriteValue(slot);
+    slot.ClearAsset();
+    writer->WriteValue(slot);
+    writer->WriteValue('x');
+  }
+  auto reader = OpenBinaryFileRead(file);
+  CHECK(reader->ReadValue(slot) == 16);
+  CHECK(slot.GetAsset().GetUUID() == id);
+  CHECK(reader->ReadValue(slot) == 16);
+  CHECK_FALSE(slot.GetAsset());
+  slot.SetAsset(id);
+  CHECK(reader->ReadValue(slot) == 1);
+  CHECK(slot.GetAsset().GetUUID() == id);
+  registry.DeleteDatabase(s_testDir / s_MainModule);
 }
