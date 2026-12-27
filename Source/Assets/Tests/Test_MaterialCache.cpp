@@ -107,7 +107,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
 //
 // Defers reads until task execution and publishes one complete object per material.
 //
-// 1. Mount Deferred.mat and register Deferred.frag. Request the same material twice.
+// 1. Register Deferred.mat and its shader. Let the first lookup expire before the next request.
 // 2. Queue a file corruption between those requests. Expect null before draining and a valid
 //    result afterward, proving the second request did not replace the first result.
 // 3. In a fresh cache, complete a pending request synchronously. Drain after corrupting the
@@ -135,7 +135,11 @@ TEST_CASE("Deferred material requests publish once and respect cache lifetime", 
   AsyncJobWorker & worker = GetAsyncWorker();
   {
     MaterialCache cache;
-    CHECK_FALSE(cache.Load<Material>(&asset));
+    {
+      const Asset temporary = GetAssetsRegistry().GetAsset("Deferred.mat");
+      REQUIRE(temporary);
+      CHECK_FALSE(cache.Load<Material>(&temporary));
+    }
     CHECK_FALSE(cache.Get<Material>(&asset));
     worker.ScheduleTask([path] { std::ofstream(path) << "{}"; });
     CHECK_FALSE(cache.Load<Material>(&asset, true /*async*/));
