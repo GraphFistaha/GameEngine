@@ -1,11 +1,16 @@
 ﻿#pragma once
 
 #include <filesystem>
-#include <optional>
-#include <string>
+#include <memory>
 #include <vector>
 
+#include <Assets/Asset.hpp>
 #include "OpenGL.h"
+
+namespace Assets
+{
+class GLSLShader;
+}
 
 namespace RenderPluginGL
 {
@@ -20,7 +25,9 @@ public:
   /// @brief Deletes the linked program while its GL context is current.
   ~Program();
 
-  /// @brief Queues a shader file for linking and returns this builder for chaining.
+  /// Queues a cached source for the next Link call. Invalid attachments fail that link.
+  Program & AttachShader(const GameFramework::Asset & shader);
+  /// Transitional path entry point for pipelines awaiting migration.
   Program & AttachShader(const std::filesystem::path & path);
   /// @brief Consumes the queued shader sources and creates a linked program.
   bool Link();
@@ -34,11 +41,11 @@ public:
   void Abandon() noexcept;
 
 private:
+  /// Holds the loaded source and its diagnostic path until linking consumes the queue.
   struct ShaderSource
   {
-    GLenum stage;
     std::filesystem::path path;
-    std::optional<std::string> text;
+    std::shared_ptr<Assets::GLSLShader> shader;
   };
 
   /// @brief Deletes the linked handle and clears its ID.

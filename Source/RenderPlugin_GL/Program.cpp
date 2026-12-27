@@ -1,10 +1,13 @@
 ﻿#include "Program.hpp"
 
 #include <algorithm>
-#include <span>
+#include <string>
+#include <string_view>
 #include <utility>
 
+#include <Assets/AssetCache.hpp>
 #include <GameFramework.hpp>
+#include <Shaders/GLSLShaderCache.hpp>
 
 namespace
 {
@@ -19,27 +22,45 @@ struct TemporaryObject
   ~TemporaryObject()
   {
     if (id)
+    {
       destroy(id);
+    }
   }
 };
 
-/// @brief Identifies the OpenGL shader stage from the shader file extension.
-GLenum ShaderStage(const std::filesystem::path & path)
+//--------------------------------------------
+//
+// Translate the shared shader stage at the OpenGL boundary.
+//
+//--------------------------------------------
+GLenum ToOpenGLShaderStage(Assets::ShaderStage stage)
 {
-  const auto extension = path.extension();
-  if (extension == ".vert")
-    return GL_VERTEX_SHADER;
-  if (extension == ".frag")
-    return GL_FRAGMENT_SHADER;
-  if (extension == ".geom")
-    return GL_GEOMETRY_SHADER;
+  switch (stage)
+  {
+    case Assets::ShaderStage::Vertex:
+      return GL_VERTEX_SHADER;
+    case Assets::ShaderStage::Fragment:
+      return GL_FRAGMENT_SHADER;
+    case Assets::ShaderStage::Geometry:
+      return GL_GEOMETRY_SHADER;
+  }
   return GL_NONE;
 }
 
-/// @brief Compiles one shader stage and reports failures against its source path.
-GLuint CompileShader(GLenum stage, const std::filesystem::path & path,
-                     const std::string & source)
+//--------------------------------------------
+//
+// Compile the borrowed text while the program retains its source.
+//
+//--------------------------------------------
+GLuint CompileShader(const Assets::GLSLShader & source, const std::filesystem::path & path)
 {
+  const std::string_view text = source.GetSource();
+  if (!std::in_range<GLint>(text.size()))
+  {
+    Log(LogMessageType::Error, "OpenGL shader exceeds the source length limit: ", path);
+    return 0;
+  }
+  const GLenum stage = ToOpenGLShaderStage(source.GetStage());
   TemporaryObject shader{glCreateShader(stage), glDeleteShader};
   if (!shader.id)
   {
@@ -47,14 +68,17 @@ GLuint CompileShader(GLenum stage, const std::filesystem::path & path,
     return 0;
   }
 
-  const char * text = source.c_str();
-  glShaderSource(shader.id, 1, &text, nullptr);
+  const GLchar * data = text.data();
+  const GLint sourceLength = static_cast<GLint>(text.size());
+  glShaderSource(shader.id, 1, &data, &sourceLength);
   glCompileShader(shader.id);
 
   GLint compiled = 0;
   glGetShaderiv(shader.id, GL_COMPILE_STATUS, &compiled);
   if (compiled)
+  {
     return std::exchange(shader.id, 0);
+  }
 
   GLint length = 0;
   glGetShaderiv(shader.id, GL_INFO_LOG_LENGTH, &length);
@@ -72,39 +96,49 @@ Program::~Program()
   Release();
 }
 
-Program & Program::AttachShader(const std::filesystem::path & path)
+//--------------------------------------------
+//
+// Hold the shared source through Link, including a failed attachment in the queue.
+//
+//--------------------------------------------
+Program & Program::AttachShader(const GameFramework::Asset & shader)
 {
-  if (m_id)
-    return *this;
-
-  ShaderSource source{ShaderStage(path), path, std::nullopt};
-  if (const auto file = GetFileManager().OpenReadBinary(path))
+  if (!m_id)
   {
-    auto & text = source.text.emplace(file->Size(), '\0');
-    text.resize(file->Read(std::as_writable_bytes(std::span(text.data(), text.size()))));
-    if (text.starts_with("\xEF\xBB\xBF"))
-      text.erase(0, 3);
+    Assets::GLSLShaderCache * cache = GetAssetCacheRegistry().Get<Assets::GLSLShaderCache>();
+    m_sources.push_back({shader.GetPath(),
+                         cache ? cache->Load<Assets::GLSLShader>(&shader, false) : nullptr});
   }
-  m_sources.push_back(std::move(source));
   return *this;
 }
 
+Program & Program::AttachShader(const std::filesystem::path & path)
+{
+  if (!m_id)
+  {
+    m_sources.push_back({path, Assets::GLSLShader::ReadText(path)});
+  }
+  return *this;
+}
+
+//--------------------------------------------
+//
+// Consume all attachments and publish a program only after a successful link.
+//
+//--------------------------------------------
 bool Program::Link()
 {
   const auto sources = std::exchange(m_sources, {});
   if (m_id || sources.empty())
-    return false;
-
-  for (const auto & source : sources)
   {
-    if (source.stage == GL_NONE)
+    return false;
+  }
+
+  for (const ShaderSource & source : sources)
+  {
+    if (!source.shader)
     {
-      Log(LogMessageType::Error, "Unsupported OpenGL shader extension: ", source.path);
-      return false;
-    }
-    if (!source.text)
-    {
-      Log(LogMessageType::Error, "OpenGL shader is missing: ", source.path);
+      Log(LogMessageType::Error, "Cannot load OpenGL shader: ", source.path);
       return false;
     }
   }
@@ -118,19 +152,23 @@ bool Program::Link()
 
   std::vector<GLuint> shaders;
   shaders.reserve(sources.size());
-  for (const auto & source : sources)
+  for (const ShaderSource & source : sources)
   {
-    TemporaryObject shader{CompileShader(source.stage, source.path, *source.text),
+    TemporaryObject shader{CompileShader(*source.shader, source.path),
                            glDeleteShader};
     if (!shader.id)
+    {
       return false;
+    }
     glAttachShader(candidate.id, shader.id);
     shaders.push_back(shader.id);
   }
 
   glLinkProgram(candidate.id);
-  for (const auto shader : shaders)
+  for (const GLuint shader : shaders)
+  {
     glDetachShader(candidate.id, shader);
+  }
 
   GLint linked = 0;
   glGetProgramiv(candidate.id, GL_LINK_STATUS, &linked);
@@ -141,8 +179,10 @@ bool Program::Link()
     std::string message(std::max(length, 1), '\0');
     glGetProgramInfoLog(candidate.id, static_cast<GLsizei>(message.size()), nullptr,
                          message.data());
-    for (const auto & source : sources)
+    for (const ShaderSource & source : sources)
+    {
       Log(LogMessageType::Error, "OpenGL program shader: ", source.path);
+    }
     Log(LogMessageType::Error, "OpenGL link failed: ", message.c_str());
     return false;
   }
@@ -174,6 +214,8 @@ void Program::Abandon() noexcept
 void Program::Release() noexcept
 {
   if (m_id)
+  {
     glDeleteProgram(std::exchange(m_id, 0));
+  }
 }
 } // namespace RenderPluginGL
