@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include <MaterialGroup.hpp>
 #include <filesystem>
 #include <memory>
 
@@ -17,6 +18,8 @@ public:
   static std::unique_ptr<CubePipeline> Create(const std::filesystem::path & fragmentShader);
   /// @brief Deletes the VAO and program while the owning GL context is current.
   ~CubePipeline();
+  /// Returns the immutable batching key.
+  MaterialGroup GetMaterialGroup() const noexcept;
   CubePipeline(const CubePipeline &) = delete;
   CubePipeline & operator=(const CubePipeline &) = delete;
 
@@ -32,6 +35,7 @@ private:
   /// @brief Takes the linked program and acquires its device-local VAO.
   explicit CubePipeline(std::unique_ptr<Program> linkedProgram);
 
+  const MaterialGroup m_materialGroup;
   std::unique_ptr<Program> m_program;
   GLuint m_vao = 0;
   GLint m_model = -1;

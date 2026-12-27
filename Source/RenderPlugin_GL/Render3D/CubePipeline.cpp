@@ -35,7 +35,8 @@ std::unique_ptr<CubePipeline> CubePipeline::Create(const std::filesystem::path &
 //
 //--------------------------------------------
 CubePipeline::CubePipeline(std::unique_ptr<Program> linkedProgram)
-  : m_program(std::move(linkedProgram))
+  : m_materialGroup(AcquireMaterialGroup())
+  , m_program(std::move(linkedProgram))
   , m_model(m_program->UniformLocation("uModel"))
   , m_view(m_program->UniformLocation("uView"))
   , m_projection(m_program->UniformLocation("uProjection"))
@@ -94,5 +95,14 @@ void CubePipeline::Draw(const Mat4f & transform)
 {
   glUniformMatrix4fv(m_model, 1, GL_FALSE, transform.m);
   glDrawArrays(GL_TRIANGLES, 0, 36);
+}
+//--------------------------------------------
+//
+// Identifies all instances submitted for this material.
+//
+//--------------------------------------------
+MaterialGroup CubePipeline::GetMaterialGroup() const noexcept
+{
+  return m_materialGroup;
 }
 } // namespace RenderPluginGL
