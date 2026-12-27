@@ -4,14 +4,12 @@
 //=========================================
 #include "Scene3D.hpp"
 
-#include <algorithm>
-#include <functional>
+#include <cstdint>
 
 #include <Assets/AssetCache.hpp>
 #include <Materials/Material.hpp>
 #include <Materials/MaterialCache.hpp>
-
-#include "Scene3DSubmission.hpp"
+#include <Render3D/Scene3DSubmission.hpp>
 
 namespace RenderPluginGL
 {
@@ -35,7 +33,9 @@ Render::Scene3DUPtr Scene3D::Acquire()
 void Scene3D::BeginFrame() noexcept
 {
   m_camera = {};
-  m_drawCommands.clear();
+  m_cubeGeometryCache.Clear();
+  m_drawCallBuffer.Clear();
+  m_batches.clear();
 }
 
 //--------------------------------------------
@@ -45,9 +45,9 @@ void Scene3D::BeginFrame() noexcept
 //--------------------------------------------
 void Scene3D::SubmitCube(const Render::Cube & cube)
 {
-  if (CubePipeline * pipeline = ResolvePipeline(cube.GetMaterial()))
+  if (const CubePipeline * pipeline = ResolvePipeline(cube.GetMaterial()))
   {
-    m_drawCommands.push_back({pipeline, cube.GetTransform()});
+    m_cubeGeometryCache.Push(pipeline->GetMaterialGroup(), cube);
   }
 }
 
@@ -84,42 +84,73 @@ CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
 
 //--------------------------------------------
 //
-// Sorts the current frame so every active pipeline binds once.
+// Appends one indirect command for a nonempty group and records its pipeline.
+//
+//--------------------------------------------
+void Scene3D::PrepareBatch(CubePipeline * pipeline)
+{
+  if (pipeline)
+  {
+    const DrawCall draw = m_cubeGeometryCache.GetDrawCommand(pipeline->GetMaterialGroup());
+    if (!draw.transforms.empty())
+    {
+      const uint32_t index = m_drawCallBuffer.AddDrawCall(draw.command, draw.transforms);
+      if (index != UINT32_MAX)
+      {
+        m_batches.emplace_back(pipeline, index);
+      }
+    }
+  }
+}
+
+//--------------------------------------------
+//
+// Uploads all groups once and issues one indexed indirect draw per active pipeline.
 //
 //--------------------------------------------
 void Scene3D::Draw()
 {
+  PrepareBatch(m_defaultPipeline.get());
+  for (const auto & [path, pipeline] : m_cubePipelines)
+  {
+    PrepareBatch(pipeline.get());
+  }
+  if (m_batches.empty() || !m_drawCallBuffer.Upload())
+  {
+    return;
+  }
+
   const Mat4f view = m_camera.GetViewMatrix();
   Mat4f projection = m_camera.GetProjectionMatrix();
   if (m_camera.HasZeroToOneDepth())
   {
-    // Remap the projection's clip depth to the OpenGL 3.3 range.
+    // Remap the projection's clip depth to the OpenGL range.
     for (int column = 0; column < 16; column += 4)
     {
       projection.m[column + 2] = 2.0f * projection.m[column + 2] - projection.m[column + 3];
     }
   }
 
-  std::ranges::sort(m_drawCommands, std::less<>{}, &CubeDrawCommand::pipeline);
-  CubePipeline * currentPipeline = nullptr;
-  for (const CubeDrawCommand & command : m_drawCommands)
+  m_drawCallBuffer.Bind();
+  m_cubeGeometryCache.Bind();
+  for (const auto & [pipeline, index] : m_batches)
   {
-    if (command.pipeline != currentPipeline)
-    {
-      currentPipeline = command.pipeline;
-      currentPipeline->Bind(view, projection);
-    }
-    currentPipeline->Draw(command.transform);
+    pipeline->Bind(view, projection);
+    const uintptr_t offset = index * sizeof(MultiDrawElementsCommand);
+    glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT,
+                                reinterpret_cast<const void *>(offset), 1, 0);
   }
 }
 
 //--------------------------------------------
 //
-// Drops handles for every linked program if the owning context is unavailable.
+// Drops all device handles if the owning context is unavailable.
 //
 //--------------------------------------------
 void Scene3D::Abandon() noexcept
 {
+  m_cubeGeometryCache.Abandon();
+  m_drawCallBuffer.Abandon();
   if (m_defaultPipeline)
   {
     m_defaultPipeline->Abandon();

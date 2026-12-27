@@ -3,7 +3,11 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <utility>
 #include <vector>
+
+#include <DrawCallBuffer.hpp>
+#include <Render3D/CubeGeometryCache/CubeGeometryCache.hpp>
 
 #include <Render/Scene3d.hpp>
 
@@ -27,12 +31,8 @@ public:
 private:
   struct Submission;
 
-  /// @brief One opaque cube borrowing a device pipeline for the current frame.
-  struct CubeDrawCommand
-  {
-    CubePipeline * pipeline;
-    GameFramework::Mat4f transform;
-  };
+  /// Stages a nonempty pipeline group and remembers its command offset.
+  void PrepareBatch(CubePipeline * pipeline);
 
   /// @brief Resolves the program on the current context and records a drawable cube.
   void SubmitCube(const GameFramework::Render::Cube & cube);
@@ -43,6 +43,8 @@ private:
     CubePipeline::Create("RenderPluginGLData/Shaders/Fallback.frag");
   std::map<std::filesystem::path, std::unique_ptr<CubePipeline>> m_cubePipelines;
   GameFramework::Render::Camera m_camera;
-  std::vector<CubeDrawCommand> m_drawCommands;
+  CubeGeometryCache m_cubeGeometryCache;
+  DrawCallBuffer m_drawCallBuffer;
+  std::vector<std::pair<CubePipeline *, uint32_t>> m_batches;
 };
 } // namespace RenderPluginGL
