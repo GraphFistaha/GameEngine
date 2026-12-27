@@ -41,6 +41,7 @@ bool OpenGL::SupportsIndirectDrawing() const noexcept
 {
   if (!VERSION_4_3 || !ARB_shader_draw_parameters || !MultiDrawElementsIndirect || !GetInteger64v ||
       !GetBufferParameteri64v || !GetBufferParameteriv || !BindBufferBase || !BufferData || !BufferSubData ||
+      !GenVertexArrays || !BindVertexArray || !DeleteVertexArrays ||
       !GenBuffers || !BindBuffer || !DeleteBuffers || !VertexAttribPointer || !EnableVertexAttribArray)
   {
     std::fputs("OpenGL 4.3 core with GL_ARB_shader_draw_parameters and indirect drawing required\n", stderr);

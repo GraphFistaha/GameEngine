@@ -8,6 +8,8 @@ add_library(${this_target} SHARED
   dllmain.cpp
   OpenGL.h
   OpenGL.cpp
+  DrawCallBuffer.cpp
+  DrawCallBuffer.hpp
   DrawCall.hpp
   GeometryCache.hpp
   MaterialGroup.hpp
@@ -22,6 +24,8 @@ add_library(${this_target} SHARED
   Render2D/Scene2D.cpp
   Render2D/Scene2DSubmission.hpp
   Render2D/Scene2DSubmission.cpp
+  Render3D/CubeGeometryCache/CubeGeometryCache.hpp
+  Render3D/CubeGeometryCache/CubeGeometryCache.cpp
   Render3D/CubePipeline.hpp
   Render3D/CubePipeline.cpp
   Render3D/Scene3D.hpp
