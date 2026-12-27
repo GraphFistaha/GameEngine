@@ -53,4 +53,12 @@ Both `GetAsset()` overloads return an independent copy. A miss returns `Asset{}`
 | OpenGL built-in shaders | `Bin/RenderPluginGLData/Shaders` | Virtual paths relative to the root mounted from the launcher working directory. Start the installed launcher from `Bin`. |
 | `Hello3D` database, materials, and shaders | `Bin/Examples/Hello3D_Data` | The game's factory passes the library directory to the game, which loads the neighboring `Hello3D_Data` directory. The standard Windows install places the plugin in `Bin/Examples`. |
 
+The OpenGL plugin loads its [built-in shader manifest](../Source/RenderPlugin_GL/Assets/.assetList) before creating devices. Its virtual paths include the `RenderPluginGLData/` prefix and resolve from the launcher's working directory.
+
 The install rules use `TARGET_ASSETS_DIRECTORY` to stage the source directories. Preserve these relative paths when adding assets or changing packaging. [Asset install helper](../Source/assets.cmake) · [OpenGL install rules](../Source/RenderPlugin_GL/CMakeLists.txt) · [Hello3D install rules](../Examples/Hello3D/CMakeLists.txt)
+
+## GLSL source assets
+
+[`GLSLShader`](../Source/Assets/Shaders/GLSLShader.hpp) owns immutable source text and its `ShaderStage`. The final extension selects vertex (`.vert`), fragment (`.frag`, including `.gl.frag`) or geometry (`.geom`). `ReadText(path)` reads through the file manager and strips a UTF-8 BOM. Unsupported extensions, missing files, short reads, empty text and embedded nulls fail the read. Keep the shader alive while using the `std::string_view` from `GetSource()`. Compilation happens on the rendering device.
+
+The launcher's `Assets::CacheRegistration` registers [`GLSLShaderCache`](../Source/Assets/Shaders/GLSLShaderCache.cpp) alongside the material cache. Only materials are preloaded. On the launcher thread, pass a `ShaderSource` asset with a valid UUID and the resolved GLSL path to `Load<Assets::GLSLShader>(&asset, false)`. Both values of the async hint load synchronously. A successful read stays cached by UUID across windows. Use one resolved GLSL source per UUID. Failed reads can be retried and `Get` only looks up existing entries.
