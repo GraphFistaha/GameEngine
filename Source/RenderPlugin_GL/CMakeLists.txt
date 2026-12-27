@@ -1,4 +1,4 @@
-﻿set(this_target "RenderPlugin_GL")
+set(this_target "RenderPlugin_GL")
 
 find_package(glad CONFIG REQUIRED)
 include(GenerateOpenGLAliases.cmake)
@@ -8,6 +8,10 @@ add_library(${this_target} SHARED
   dllmain.cpp
   OpenGL.h
   OpenGL.cpp
+  DrawCall.hpp
+  GeometryCache.hpp
+  MaterialGroup.hpp
+  MaterialGroup.cpp
   Program.hpp
   Program.cpp
   Render2D/BackgroundPipeline.hpp
@@ -29,7 +33,7 @@ add_library(${this_target} SHARED
 )
 
 target_link_libraries(${this_target} PRIVATE GameFramework Assets glad::glad)
-target_include_directories(${this_target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_include_directories(${this_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 TARGET_ASSETS_DIRECTORY(
   TARGET ${this_target}
