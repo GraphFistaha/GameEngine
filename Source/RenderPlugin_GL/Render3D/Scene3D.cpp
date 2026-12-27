@@ -5,6 +5,8 @@
 #include "Scene3D.hpp"
 
 #include <cstdint>
+#include <filesystem>
+#include <memory>
 
 #include <Assets/AssetCache.hpp>
 #include <Materials/Material.hpp>

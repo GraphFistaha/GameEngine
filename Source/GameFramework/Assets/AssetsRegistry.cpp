@@ -8,6 +8,8 @@
 #include <deque>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -16,6 +18,7 @@
 #include <Assets/Utils.hpp>
 #include <Files/FileManager.hpp>
 #include <Files/FileStream.hpp>
+#include <Files/MountPoint.hpp>
 #include <GameFramework.hpp>
 #include <Utility/StringUtils.hpp>
 
@@ -120,11 +123,11 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
       std::vector<std::wstring_view> data = Utils::Split(v, L';');
       std::optional<Uuid> uuid = Uuid::MakeFromString(data[0]);
       AssetType type = details::StringToAssetType(data[1]);
-      std::filesystem::path asssetPath = data[2];
+      std::filesystem::path assetPath = data[2];
 
       if (uuid.has_value() && type != AssetType::Unknown)
       {
-        assets.emplace_back(type, *uuid, asssetPath);
+        assets.emplace_back(type, *uuid, assetPath);
       }
       else
       {
@@ -199,11 +202,6 @@ const std::vector<const Asset *> & AssetsRegistryImpl::GetAssetsByType(
   auto it = m_assetsByType.find(type);
   return it == m_assetsByType.end() ? s_emptyVec : it->second;
 }
-
-} // namespace GameFramework
-
-namespace GameFramework
-{
 
 //--------------------------------------------
 //

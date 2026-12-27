@@ -39,7 +39,7 @@ public:
   virtual ~Hello3D() override = default;
 
   /// Returns the sample name.
-  virtual std::string GetGameName() const override { return "Hello3D"; }
+  virtual std::string GetGameName() const override;
   /// Returns the camera and quit bindings.
   virtual std::vector<InputBinding> GetInputConfiguration() const override;
 
@@ -85,6 +85,16 @@ Hello3D::Hello3D(const std::filesystem::path & path)
   {
     mat2 = blue.GetUUID();
   }
+}
+
+//--------------------------------------------
+//
+// Supplies the name shown by the launcher.
+//
+//--------------------------------------------
+std::string Hello3D::GetGameName() const
+{
+  return "Hello3D";
 }
 
 //--------------------------------------------

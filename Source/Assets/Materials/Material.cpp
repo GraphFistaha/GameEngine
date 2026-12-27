@@ -8,6 +8,8 @@
 #include <string>
 #include <utility>
 
+#include <Assets/AssetsRegistry.hpp>
+#include <Files/FileManager.hpp>
 #include <GameFramework.hpp>
 #include <nlohmann/json.hpp>
 
