@@ -19,11 +19,9 @@ add_executable(${test_target}
   ../Render3D/Scene3DSubmission.cpp
 )
 target_include_directories(${test_target} PRIVATE .. ${CMAKE_CURRENT_BINARY_DIR}/../generated)
-configure_file(../Render3D/CubeGeometryCache/Cube.vert Shaders/Cube.vert COPYONLY)
-configure_file(../Assets/Shaders/Fallback.frag Shaders/Fallback.frag COPYONLY)
 target_compile_definitions(${test_target} PRIVATE
   WINDOW_PLUGIN_PATH="$<TARGET_FILE_DIR:GlfwWindowPlugin>/GlfwWindowPlugin"
-  OPENGL_TEST_SHADERS="${CMAKE_CURRENT_BINARY_DIR}/Shaders"
+  OPENGL_TEST_SHADERS="${CMAKE_CURRENT_SOURCE_DIR}/../Assets/Shaders"
   OPENGL_TEST_MATERIALS="${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>"
   NOMINMAX WIN32_LEAN_AND_MEAN
 )

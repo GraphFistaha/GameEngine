@@ -45,8 +45,6 @@ TARGET_ASSETS_DIRECTORY(
   RESULT_DIRECTORY "Bin/RenderPluginGLData"
 )
 
-install(FILES Render3D/CubeGeometryCache/Cube.vert DESTINATION Bin/RenderPluginGLData/Shaders)
-
 install(TARGETS ${this_target}
   RUNTIME DESTINATION Bin
   LIBRARY DESTINATION Lib

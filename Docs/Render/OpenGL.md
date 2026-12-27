@@ -67,7 +67,7 @@ The 2D shaders generate vertices procedurally. The [3D draw path](OpenGLImplemen
 
 ## Shaders and materials
 
-The [cube vertex shader](../../Source/RenderPlugin_GL/Render3D/CubeGeometryCache/Cube.vert) lives with the geometry cache. Background, rectangle and fallback shaders live under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
+The [cube vertex shader](../../Source/RenderPlugin_GL/Assets/Shaders/Cube.vert) and the background, rectangle and fallback shaders live under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
 
 Game materials use [JSON `.mat` files](../Materials.md) with a `fragmentShader` field. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
