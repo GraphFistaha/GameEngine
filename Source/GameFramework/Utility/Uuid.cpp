@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <functional>
 #include <new>
 
@@ -192,11 +191,12 @@ Uuid Uuid::MakeRandomUuid()
 //--------------------------------------------
 size_t Uuid::ReadBinary(IBinaryFileReader & stream, Uuid & uuid)
 {
-  std::array<std::byte, 16> src;
-  size_t read = stream.Read(src);
-  assert(read == 16);
-  std::span<std::byte> dst(uuid.m_bytes, 16);
-  std::copy(dst.begin(), dst.end(), src.begin());
+  std::array<std::byte, 16> bytes;
+  const size_t read = stream.Read(bytes);
+  if (read == bytes.size())
+  {
+    std::copy(bytes.begin(), bytes.end(), uuid.m_bytes);
+  }
   return read;
 }
 
