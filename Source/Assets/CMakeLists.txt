@@ -1,10 +1,14 @@
-set(this_target "Assets")
+﻿set(this_target "Assets")
 
 add_library(${this_target} SHARED
   Assets_def.h
   Assets.hpp
   CacheRegistration.hpp
   CacheRegistration.cpp
+  Shaders/GLSLShader.hpp
+  Shaders/GLSLShader.cpp
+  Shaders/GLSLShaderCache.hpp
+  Shaders/GLSLShaderCache.cpp
   Materials/Material.hpp
   Materials/Material.cpp
   Materials/MaterialCache.hpp

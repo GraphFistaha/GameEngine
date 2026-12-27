@@ -12,9 +12,9 @@ namespace Assets
 class ASSETS_API CacheRegistration final
 {
 public:
-  /// @brief Registers the material cache before the plugins load.
+  /// @brief Registers the material and GLSL caches before the plugins load.
   CacheRegistration();
-  /// @brief Removes the material cache after plugin teardown.
+  /// @brief Removes the material and GLSL caches after plugin teardown.
   ~CacheRegistration() noexcept;
   /// @brief Registration ownership belongs to one scope.
   CacheRegistration(const CacheRegistration &) = delete;

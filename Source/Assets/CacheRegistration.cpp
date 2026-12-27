@@ -6,26 +6,38 @@
 
 #include <Assets/AssetsRegistry.hpp>
 #include <Materials/MaterialCache.hpp>
+#include <Shaders/GLSLShaderCache.hpp>
 
 namespace Assets
 {
 //--------------------------------------------
 //
-// Register the shared material cache.
+// Register the shared material and GLSL caches.
 //
 //--------------------------------------------
 CacheRegistration::CacheRegistration()
 {
-  GameFramework::GetAssetCacheRegistry().ConstructCache<MaterialCache>();
+  GameFramework::AssetCacheRegistry & registry = GameFramework::GetAssetCacheRegistry();
+  registry.ConstructCache<MaterialCache>();
+  try
+  {
+    registry.ConstructCache<GLSLShaderCache>();
+  }
+  catch (...)
+  {
+    registry.DestroyCache<MaterialCache>();
+    throw;
+  }
 }
 
 //--------------------------------------------
 //
-// Release the shared material cache.
+// Release the shared material and GLSL caches.
 //
 //--------------------------------------------
 CacheRegistration::~CacheRegistration() noexcept
 {
+  GameFramework::GetAssetCacheRegistry().DestroyCache<GLSLShaderCache>();
   GameFramework::GetAssetCacheRegistry().DestroyCache<MaterialCache>();
 }
 

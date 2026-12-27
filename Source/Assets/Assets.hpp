@@ -7,3 +7,5 @@
 #include <CacheRegistration.hpp>
 #include <Materials/Material.hpp>
 #include <Materials/MaterialCache.hpp>
+#include <Shaders/GLSLShader.hpp>
+#include <Shaders/GLSLShaderCache.hpp>
