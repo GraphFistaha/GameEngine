@@ -1,3 +1,7 @@
+﻿//=========================================
+/// \file    AssetSlot.hpp
+/// \brief   Declares a typed asset selection.
+//=========================================
 #pragma once
 #include <GameFramework_def.h>
 
@@ -7,19 +11,28 @@
 namespace GameFramework
 {
 
+/// Selects a catalog entry of a specific type.
 struct GAME_FRAMEWORK_API AssetSlot final
 {
+  /// Creates an empty slot restricted to the supplied type.
   AssetSlot(AssetType type);
+  /// Releases the slot selection.
   ~AssetSlot();
 
 public:
+  /// Selects a matching UUID and preserves the selection on failure.
   void SetAsset(const Uuid & uuid);
+  /// Selects a matching path and preserves the selection on failure.
   void SetAsset(const std::filesystem::path & path);
+  /// Clears the selection.
   void ClearAsset();
+  /// Borrows the selected entry or returns null.
   const Asset * GetAsset() const noexcept;
 
 public:
+  /// Resolves the serialized UUID.
   static size_t ReadBinary(IBinaryFileReader & stream, AssetSlot & slot);
+  /// Writes the selected UUID.
   static void WriteBinary(IBinaryFileWriter & stream, const AssetSlot & slot);
 
 private:

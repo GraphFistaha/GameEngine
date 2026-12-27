@@ -1,9 +1,16 @@
+﻿//=========================================
+/// \file    AssetsRegistry.cpp
+/// \brief   Indexes assets loaded from mounted manifests.
+//=========================================
 #include "AssetsRegistry.hpp"
 
 #include <algorithm>
 #include <cassert>
 #include <deque>
+#include <optional>
+#include <stdexcept>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <Assets/Asset.hpp>
@@ -16,25 +23,27 @@
 namespace GameFramework
 {
 
+/// Owns catalog entries and maintains their lookup indexes.
 struct AssetsRegistryImpl : public AssetsRegistry
 {
+  /// Creates an empty registry.
   AssetsRegistryImpl() = default;
+  /// Releases the loaded databases.
   virtual ~AssetsRegistryImpl() override = default;
 
-  /// @brief deletes database from memory
+  /// Removes a database from all lookup indexes.
   virtual void DeleteDatabase(const std::filesystem::path & path) override;
 
-  /// @brief loads entire database of meta-assets to RAM
-  /// @param path to the file of database
+  /// Loads the manifest and mounts its directory.
   virtual void LoadDatabase(const std::filesystem::path & path) override;
 
-  /// @brief get asset by uuid
+  /// Borrows the matching entry or returns null.
   virtual const Asset * GetAsset(const Uuid & uuid) const override;
 
-  /// @brief get asset by path
+  /// Borrows the latest matching entry or returns null.
   virtual const Asset * GetAsset(const std::filesystem::path & path) const override;
 
-  /// @brief Get a list of assets by its type (for preload)
+  /// Borrows entries of one type until the registry changes.
   virtual const std::vector<const Asset *> & GetAssetsByType(
     AssetType type) const & noexcept override;
 
@@ -47,6 +56,11 @@ private:
   std::unordered_map<AssetType, std::vector<const Asset *>> m_assetsByType;
 };
 
+//--------------------------------------------
+//
+// Removes a database from all lookup indexes.
+//
+//--------------------------------------------
 void AssetsRegistryImpl::DeleteDatabase(const std::filesystem::path & directory)
 {
   auto modulePath = std::filesystem::canonical(directory);
@@ -75,6 +89,11 @@ void AssetsRegistryImpl::DeleteDatabase(const std::filesystem::path & directory)
   m_assetsModules.erase(it);
 }
 
+//--------------------------------------------
+//
+// Loads the manifest and mounts its directory.
+//
+//--------------------------------------------
 void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
 {
   bool res = false;
@@ -87,7 +106,6 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
     return;
   }
 
-  // read .assetList file (in csv format)
   if (std::filesystem::is_regular_file(moduleFilename))
   {
     TextFileReaderUPtr reader = OpenTextFileRead(moduleFilename);
@@ -125,7 +143,7 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
         path);
   }
 
-  // mount folder in virtual filesystem and fill internal containers
+  // Index entries only after the owning vector has reached its final location.
   if (res)
   {
     GetFileManager().Mount("/", CreateDirectoryMountPoint(modulePath));
@@ -144,24 +162,43 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
   }
 }
 
+//--------------------------------------------
+//
+// Borrows the matching entry or returns null.
+//
+//--------------------------------------------
 const Asset * AssetsRegistryImpl::GetAsset(const Uuid & uuid) const
 {
   auto it = m_assetsByUuids.find(uuid);
   if (it == m_assetsByUuids.end())
+  {
     return nullptr;
+  }
 
   return it->second;
 }
 
+//--------------------------------------------
+//
+// Borrows the latest matching entry or returns null.
+//
+//--------------------------------------------
 const Asset * AssetsRegistryImpl::GetAsset(const std::filesystem::path & path) const
 {
   auto it = m_assetsByPath.find(path);
   if (it == m_assetsByPath.end())
+  {
     return nullptr;
+  }
   assert(!it->second.empty());
   return it->second.empty() ? nullptr : it->second.back();
 }
 
+//--------------------------------------------
+//
+// Borrows entries of one type until the registry changes.
+//
+//--------------------------------------------
 const std::vector<const Asset *> & AssetsRegistryImpl::GetAssetsByType(
   AssetType type) const & noexcept
 {
@@ -175,6 +212,11 @@ const std::vector<const Asset *> & AssetsRegistryImpl::GetAssetsByType(
 namespace GameFramework
 {
 
+//--------------------------------------------
+//
+// Returns the process-wide asset registry.
+//
+//--------------------------------------------
 GAME_FRAMEWORK_API AssetsRegistry & GetAssetsRegistry()
 {
   static AssetsRegistryImpl s_instance;
