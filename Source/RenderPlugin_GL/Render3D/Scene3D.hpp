@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include <BuiltinShaders.hpp>
 #include <DrawCallBuffer.hpp>
 #include <Render3D/CubeGeometryCache/CubeGeometryCache.hpp>
 
@@ -40,7 +41,7 @@ private:
   CubePipeline * ResolvePipeline(const GameFramework::Asset * material);
 
   std::unique_ptr<CubePipeline> m_defaultPipeline =
-    CubePipeline::Create("RenderPluginGLData/Shaders/Fallback.frag");
+    CubePipeline::Create(BuiltinShaders::Get(BuiltinShaders::FallbackFragment));
   std::map<std::filesystem::path, std::unique_ptr<CubePipeline>> m_cubePipelines;
   GameFramework::Render::Camera m_camera;
   CubeGeometryCache m_cubeGeometryCache;

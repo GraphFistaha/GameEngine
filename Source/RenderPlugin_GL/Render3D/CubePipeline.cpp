@@ -17,10 +17,10 @@ using namespace GameFramework;
 // Links the shader pair before allocating a pipeline for the current context.
 //
 //--------------------------------------------
-std::unique_ptr<CubePipeline> CubePipeline::Create(const std::filesystem::path & fragmentShader)
+std::unique_ptr<CubePipeline> CubePipeline::Create(const Asset & fragmentShader)
 {
   auto program = std::make_unique<Program>();
-  if (!program->AttachShader(CubeGeometryCache::GetVertexShaderPath())
+  if (!program->AttachShader(CubeGeometryCache::GetVertexShader())
          .AttachShader(fragmentShader)
          .Link())
   {

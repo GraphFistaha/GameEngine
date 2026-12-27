@@ -7,6 +7,7 @@
 #include <iterator>
 #include <cstdio>
 
+#include <BuiltinShaders.hpp>
 #include <GeometryCache.hpp>
 #include <Render/Primitive3d/Cube.hpp>
 
@@ -116,9 +117,9 @@ void CubeGeometryCache::Abandon() noexcept
 // Supplies the shader matching the cube vertex layout.
 //
 //--------------------------------------------
-std::filesystem::path CubeGeometryCache::GetVertexShaderPath()
+Asset CubeGeometryCache::GetVertexShader()
 {
-  return "RenderPluginGLData/Shaders/Cube.vert";
+  return BuiltinShaders::Get(BuiltinShaders::CubeVertex);
 }
 
 //--------------------------------------------

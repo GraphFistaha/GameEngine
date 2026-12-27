@@ -27,7 +27,7 @@ public:
   CubeGeometryCache & operator=(const CubeGeometryCache &) = delete;
 
   /// Returns the installed shader matching the cube vertex layout.
-  static std::filesystem::path GetVertexShaderPath();
+  static GameFramework::Asset GetVertexShader();
   /// Clears instances while retaining group storage.
   void Clear() noexcept;
   /// Copies the transform into the resolved material group.

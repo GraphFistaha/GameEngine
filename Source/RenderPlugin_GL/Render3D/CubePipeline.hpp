@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <memory>
 
+#include <Assets/Asset.hpp>
 #include <Game/Math.hpp>
 
 #include <Program.hpp>
@@ -15,7 +16,13 @@ class CubePipeline final
 {
 public:
   /// @brief Links on the current context. Returns null when the shaders cannot link.
-  static std::unique_ptr<CubePipeline> Create(const std::filesystem::path & fragmentShader);
+  static std::unique_ptr<CubePipeline> Create(const GameFramework::Asset & fragmentShader);
+  /// Transitional entry point for path-based tests.
+  static std::unique_ptr<CubePipeline> Create(const std::filesystem::path & path)
+  {
+    return Create(GameFramework::Asset(GameFramework::AssetType::ShaderSource,
+                                       GameFramework::Uuid::MakeRandomUuid(), path));
+  }
   /// @brief Deletes the program while the owning GL context is current.
   ~CubePipeline();
   CubePipeline(const CubePipeline &) = delete;

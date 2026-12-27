@@ -74,13 +74,15 @@ CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
     return m_defaultPipeline.get();
   }
 
-  std::filesystem::path fragment = data->GetFragmentShader();
+  const Asset shader = data->GetFragmentShaderAsset();
+  std::filesystem::path fragment = shader.GetPath();
   fragment.replace_extension(".gl.frag");
   auto [entry, inserted] = m_cubePipelines.try_emplace(fragment);
   if (inserted)
   {
     // A null entry remembers a failed link so later submissions use the fallback immediately.
-    entry->second = CubePipeline::Create(fragment);
+    const Asset variant(shader.GetType(), shader.GetUUID(), fragment);
+    entry->second = CubePipeline::Create(variant);
   }
   return entry->second ? entry->second.get() : m_defaultPipeline.get();
 }
