@@ -1,6 +1,7 @@
 ﻿#include <filesystem>
 #include <fstream>
 #include <memory>
+#include <string_view>
 
 #include <Assets.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -26,7 +27,8 @@ TEST_CASE("GLSL source loading resolves the final extension", "[GLSLShader]")
   std::filesystem::create_directories(root);
   for (const char * name : {"test.vert", "test.gl.frag", "test.geom", "test.txt", "test"})
   {
-    std::ofstream(root / name, std::ios::binary) << "\xEF\xBB\xBF" "void main() {}\n";
+    std::ofstream(root / name, std::ios::binary) << "\xEF\xBB\xBF"
+                                                    "void main() {}\n";
   }
   std::ofstream(root / "empty.vert").close();
   std::ofstream(root / "bom.vert", std::ios::binary) << "\xEF\xBB\xBF";
@@ -43,10 +45,11 @@ TEST_CASE("GLSL source loading resolves the final extension", "[GLSLShader]")
   CHECK(fragment->GetStage() == ShaderStage::Fragment);
   CHECK(geometry->GetStage() == ShaderStage::Geometry);
   CHECK(vertex->GetSource() == "void main() {}\n");
-  CHECK(vertex->GetSource().data() == vertex->GetSource().data());
+  const std::string_view view = vertex->GetSource();
+  CHECK(view.data() == vertex->GetSource().data());
 
-  for (const char * name : {"test.txt", "test", "missing.frag", "empty.vert", "bom.vert",
-                            "null.vert"})
+  for (const char * name :
+       {"test.txt", "test", "missing.frag", "empty.vert", "bom.vert", "null.vert"})
   {
     CAPTURE(name);
     CHECK_FALSE(GLSLShader::ReadText(std::filesystem::path("Stages") / name));
