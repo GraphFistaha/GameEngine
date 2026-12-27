@@ -1,4 +1,4 @@
-# Assets and caches
+﻿# Assets and caches
 
 Get an asset's metadata from the registry and request its loaded data from the cache. An `Asset` identifies the resource by UUID, type, and virtual path. A concrete `IAssetData` owns the resulting resource. The cache creates and loads these objects on behalf of callers. [Asset.hpp](../Source/GameFramework/Assets/Asset.hpp) · [AssetCache.hpp](../Source/GameFramework/Assets/AssetCache.hpp)
 
@@ -8,7 +8,7 @@ Get an asset's metadata from the registry and request its loaded data from the c
 | --- | --- |
 | [`Asset`](../Source/GameFramework/Assets/Asset.hpp) | Holds a catalog entry with its UUID, `AssetType`, and virtual path. |
 | [`AssetsRegistry`](../Source/GameFramework/Assets/AssetsRegistry.hpp) | Owns catalog entries loaded from `.assetList` and indexes them by UUID, virtual path, and type. |
-| [`AssetSlot`](../Source/GameFramework/Assets/AssetSlot.hpp) | Holds a borrowed reference to an `Asset` of an expected type. A cube uses a slot for its material. |
+| [`AssetSlot`](../Source/GameFramework/Assets/AssetSlot.hpp) | Owns an `Asset` of the expected type or an empty value. A cube uses a slot for its material. |
 | [`IAssetData`](../Source/GameFramework/Assets/Asset.hpp) | Represents usable resource data. The legacy `IsReadyToUse()` query is deprecated. |
 | [`IAssetCache`](../Source/GameFramework/Assets/AssetCache.hpp) | Lets callers request shared runtime data for an `Asset`. The concrete cache controls loading, reuse, and eviction. |
 | [`AssetCacheRegistry`](../Source/GameFramework/Assets/AssetCache.hpp) | Owns registered caches and finds them by the C++ type of the data they cache. |
@@ -16,8 +16,8 @@ Get an asset's metadata from the registry and request its loaded data from the c
 ## Request and reuse loaded data
 
 1. Look up the catalog entry with `GetAssetsRegistry().GetAsset(uuid)` or its path overload and handle a missing entry. Find the concrete cache with `GetAssetCacheRegistry().Get<CacheType>()`. [AssetsRegistry.hpp](../Source/GameFramework/Assets/AssetsRegistry.hpp) · [AssetCache.hpp](../Source/GameFramework/Assets/AssetCache.hpp)
-2. Call `cache->Load<DataType>(asset)` to request the loaded resource. A cache can look up the UUID and return a shared reference to a resource it already holds. On a miss, the cache decides when to invoke the reader. For example, `Material::ReadText()` opens the virtual file, validates its contents and constructs the material. [AssetCache.hpp](../Source/GameFramework/Assets/AssetCache.hpp) · [Virtual file system](VirtualFileSystem.md)
-3. Use the returned data when the pointer is non-null. The concrete cache defines what `Load()` returns on failure or while a read is pending, and how it handles the `async` argument. `Get<DataType>(asset)` is the lookup for data already in the cache. Reuse avoids repeating file reads, decoding, or resource creation for each caller. [Asset.hpp](../Source/GameFramework/Assets/Asset.hpp) · [AssetCache.hpp](../Source/GameFramework/Assets/AssetCache.hpp)
+2. Call `cache->Load<DataType>(&asset)` to request the loaded resource. A cache can look up the UUID and return a shared reference to a resource it already holds. On a miss, the cache decides when to invoke the reader. For example, `Material::ReadText()` opens the virtual file, validates its contents and constructs the material. [AssetCache.hpp](../Source/GameFramework/Assets/AssetCache.hpp) · [Virtual file system](VirtualFileSystem.md)
+3. Use the returned data when the pointer is non-null. The concrete cache defines what `Load()` returns on failure or while a read is pending, and how it handles the `async` argument. `Get<DataType>(&asset)` is the lookup for data already in the cache. Reuse avoids repeating file reads, decoding, or resource creation for each caller. [Asset.hpp](../Source/GameFramework/Assets/Asset.hpp) · [AssetCache.hpp](../Source/GameFramework/Assets/AssetCache.hpp)
 
 ### Make room with LRU eviction
 
@@ -29,7 +29,11 @@ Removing a cache entry releases the cache's `shared_ptr`. The payload stays aliv
 
 `LoadDatabase(path)` reads a directory's `.assetList`. Each row after the header records a UUID, type, and virtual path, separated by semicolons. The registry mounts the directory at `/` and owns its `Asset` objects until the database is deleted or the registry is destroyed. Path lookup returns the latest registered asset at that path. [AssetsRegistry.cpp](../Source/GameFramework/Assets/AssetsRegistry.cpp) · [Hello3D manifest](../Examples/Hello3D/Data/.assetList)
 
-Pointers from `GetAsset()` and `AssetSlot::GetAsset()` are borrowed. A `shared_ptr<IAssetData>` keeps the loaded resource alive through its last owner, independently of the catalog entry. Clear borrowed references before deleting a database. When scheduling a read, copy the UUID or path if the job needs it after the metadata can be released. `DeleteDatabase()` removes metadata from the UUID, path and type indices. The directory remains mounted and cached data stays resident. [AssetsRegistry.cpp](../Source/GameFramework/Assets/AssetsRegistry.cpp) · [AssetSlot.cpp](../Source/GameFramework/Assets/AssetSlot.cpp)
+Both `GetAsset()` overloads return an independent copy. A miss returns `Asset{}` with type `Unknown`, a null UUID and an empty path. Check `if (asset)` before using its metadata. This checks for a known type and does not check file availability.
+
+`AssetSlot` keeps a copy of the selected metadata. A missing or wrong-type selection leaves the slot unchanged. `ClearAsset()` resets it. Binary records store a single UUID, with a null UUID representing an empty slot. `AssetSlot::GetAsset()` and `Cube::GetMaterial()` return copies that survive clearing the slot or removing the database.
+
+`GetAssetsByType()` still exposes borrowed entries. Release these references before changing the registry. Cache methods borrow the address of a local asset for the call. Deferred reads must copy any required path or UUID. A `shared_ptr<IAssetData>` keeps the resource alive through its last owner. `DeleteDatabase()` removes metadata from the UUID, path and type indices. The directory remains mounted and cached data stays resident. [AssetsRegistry.cpp](../Source/GameFramework/Assets/AssetsRegistry.cpp) · [AssetSlot.cpp](../Source/GameFramework/Assets/AssetSlot.cpp)
 
 ## Add a new asset type
 

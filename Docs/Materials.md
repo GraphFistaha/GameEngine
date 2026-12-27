@@ -41,10 +41,10 @@ GameFramework::Uuid red;
 // During game construction
 auto & registry = GameFramework::GetAssetsRegistry();
 registry.LoadDatabase(gameDirectory / "Hello3D_Data");
-const GameFramework::Asset * asset = registry.GetAsset("Materials/Cube1.mat");
-if (asset && asset->GetType() == GameFramework::AssetType::Material)
+const GameFramework::Asset asset = registry.GetAsset("Materials/Cube1.mat");
+if (asset && asset.GetType() == GameFramework::AssetType::Material)
 {
-  red = asset->GetUUID();
+  red = asset.GetUUID();
 }
 
 // Inside Render after acquiring the scene and setting the camera
@@ -59,13 +59,13 @@ The launcher owns a single [cache registration](../Source/Assets/CacheRegistrati
 
 [`Material::ReadText(path)`](../Source/Assets/Materials/Material.cpp) opens the virtual file, parses the JSON and validates the shader reference. It returns a complete material or null. `Material::WriteText(stream, material)` writes the logical shader path back to JSON. Direct reads bypass caching.
 
-Use the [material cache](../Source/Assets/Materials/MaterialCache.cpp) on the launcher thread to share results by UUID.
+Use the [material cache](../Source/Assets/Materials/MaterialCache.cpp) on the launcher thread to share results by UUID. Pass the address of a valid local asset. Deferred reads copy the path before returning.
 
 | Request | Behavior |
 |---|---|
-| `Load<Assets::Material>(asset)` | On a miss, queue one read and return null. Repeated requests while pending also return null. |
-| `Load<Assets::Material>(asset, false)` | Read immediately if missing or pending. A previously queued task then skips the read. Preload and OpenGL submission use this path. |
-| `Get<Assets::Material>(asset)` | Return the loaded object or null without starting work. |
+| `Load<Assets::Material>(&asset)` | On a miss, queue one read and return null. Repeated requests while pending also return null. |
+| `Load<Assets::Material>(&asset, false)` | Read immediately if missing or pending. A previously queued task then skips the read. Preload and OpenGL submission use this path. |
+| `Get<Assets::Material>(&asset)` | Return the loaded object or null without starting work. |
 
 The launcher drains the framework task queue on its main thread before rendering. Deferred reads can still take frame time. Successful loads and failures remain cached until teardown. Destroying the cache before a task runs cancels that pending read.
 
