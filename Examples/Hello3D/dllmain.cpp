@@ -1,15 +1,19 @@
-﻿#include <cassert>
+﻿//=========================================
+/// \file    dllmain.cpp
+/// \brief   Renders a cube material sample with a movable camera.
+//=========================================
 #include <cmath>
-#include <iostream>
+#include <filesystem>
 #include <memory>
+#include <string>
 #include <vector>
 
+#include <FPSCamera.hpp>
 #include <GameFramework.hpp>
-
-#include "FPSCamera.hpp"
 
 using namespace GameFramework;
 
+/// Identifies the input bindings used by the sample.
 enum ActionCode
 {
   Quit,
@@ -20,6 +24,7 @@ enum ActionCode
   RotateCamera
 };
 
+/// Displays cubes using two registered materials and the default pipeline.
 class Hello3D : public GameFramework::GamePlugin
 {
   float t = 0.0;
@@ -28,23 +33,31 @@ class Hello3D : public GameFramework::GamePlugin
   GameFramework::Uuid mat2;
 
 public:
+  /// Loads the game data from the plugin directory.
   Hello3D(const std::filesystem::path & path);
+  /// Releases the game state.
   virtual ~Hello3D() override = default;
 
+  /// Returns the sample name.
   virtual std::string GetGameName() const override { return "Hello3D"; }
+  /// Returns the camera and quit bindings.
   virtual std::vector<InputBinding> GetInputConfiguration() const override;
 
-  ///
+  /// Updates the animation time.
   virtual void Tick(double deltaTime) override;
 
-  /// Loop over game object and choose the way to render it
+  /// Submits one frame to the device.
   virtual void Render(GameFramework::IDevice & device) override;
 
+  /// Returns the initial window configuration.
   virtual std::vector<ProtoWindow> GetOutputConfiguration() const override;
 
 private:
+  /// Handles quit events.
   virtual void OnAction(const EventAction & action) override;
+  /// Handles camera movement.
   virtual void OnAction(const ContinousAction & action) override;
+  /// Handles camera rotation.
   virtual void OnAction(const AxisAction & action) override;
 
 private:
@@ -52,6 +65,11 @@ private:
   std::vector<SignalsQueue *> m_boundSignalsQueue;
 };
 
+//--------------------------------------------
+//
+// Loads the material database and positions the camera.
+//
+//--------------------------------------------
 Hello3D::Hello3D(const std::filesystem::path & path)
 {
   m_camera.SetPosition(Vec3f{0, 0, 10});
@@ -69,6 +87,11 @@ Hello3D::Hello3D(const std::filesystem::path & path)
   }
 }
 
+//--------------------------------------------
+//
+// Binds movement, rotation and quit actions.
+//
+//--------------------------------------------
 std::vector<InputBinding> Hello3D::GetInputConfiguration() const
 {
   // clang-format off
@@ -83,41 +106,80 @@ std::vector<InputBinding> Hello3D::GetInputConfiguration() const
   return actions;
 }
 
+//--------------------------------------------
+//
+// Requests a single game window.
+//
+//--------------------------------------------
 std::vector<ProtoWindow> Hello3D::GetOutputConfiguration() const
 {
   std::vector<ProtoWindow> windows{{1, "Hello3D", 800, 600}};
   return windows;
 }
 
+//--------------------------------------------
+//
+// Requests shutdown on the quit action.
+//
+//--------------------------------------------
 void Hello3D::OnAction(const EventAction & action)
 {
   if (action.code == ActionCode::Quit)
+  {
     GenerateSignal(GameSignal::Quit);
+  }
 }
 
+//--------------------------------------------
+//
+// Moves the camera for held keys.
+//
+//--------------------------------------------
 void Hello3D::OnAction(const ContinousAction & action)
 {
   if (action.code == ActionCode::MoveForward)
+  {
     m_camera.MoveCamera(m_camera.GetFrontVector());
+  }
   if (action.code == ActionCode::MoveBackward)
+  {
     m_camera.MoveCamera(-m_camera.GetFrontVector());
+  }
   if (action.code == ActionCode::MoveLeft)
+  {
     m_camera.MoveCamera(m_camera.GetRightVector());
+  }
   if (action.code == ActionCode::MoveRight)
+  {
     m_camera.MoveCamera(-m_camera.GetRightVector());
+  }
 }
 
+//--------------------------------------------
+//
+// Rotates the camera from mouse or joystick input.
+//
+//--------------------------------------------
 void Hello3D::OnAction(const AxisAction & axis)
 {
   if (axis.code == ActionCode::RotateCamera)
   {
     if (axis.device == InputDevice::MOUSE)
+    {
       m_camera.RotateCamera({-axis.deltaValue[0], -axis.deltaValue[1]});
+    }
     if (!!(axis.device & InputDevice::ANY_JOYSTICK))
+    {
       m_camera.RotateCamera({-axis.axisValue[0], -axis.axisValue[1]});
+    }
   }
 }
 
+//--------------------------------------------
+//
+// Advances the animation and invalidates the render cache.
+//
+//--------------------------------------------
 void Hello3D::Tick(double deltaTime)
 {
   t += static_cast<float>(deltaTime);
@@ -126,6 +188,11 @@ void Hello3D::Tick(double deltaTime)
                      " FPS: ", 1.0 / deltaTime);
 }
 
+//--------------------------------------------
+//
+// Submits the background and the material sample cubes.
+//
+//--------------------------------------------
 void Hello3D::Render(GameFramework::IDevice & device)
 {
   if (auto scene = device.AcquireScene2D())
@@ -150,7 +217,11 @@ void Hello3D::Render(GameFramework::IDevice & device)
   }
 }
 
-/// creates global game instance
+//--------------------------------------------
+//
+// Creates the game using the plugin directory.
+//
+//--------------------------------------------
 PLUGIN_API std::unique_ptr<GameFramework::IPluginInstance> CreateInstance(
   const GameFramework::IPluginLoader & loader)
 {
