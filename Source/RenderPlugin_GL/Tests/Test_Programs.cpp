@@ -13,6 +13,7 @@
 
 #include <Assets.hpp>
 #include <Assets/AssetsRegistry.hpp>
+#include <BuiltinShaders.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <DrawCall.hpp>
 #include <Files/FileManager.hpp>
@@ -61,6 +62,22 @@ unsigned deletedShaders = 0;
 unsigned linkCalls = 0;
 bool compileSuccess = true;
 bool linkSuccess = true;
+std::vector<GLenum> stages;
+
+//--------------------------------------------
+//
+// Use the production catalog with the same virtual prefix as the installed renderer.
+//
+//--------------------------------------------
+void LoadBuiltinShaders()
+{
+  if (!BuiltinShaders::Get(BuiltinShaders::CubeVertex))
+  {
+    const std::filesystem::path root = std::filesystem::path(OPENGL_TEST_SHADERS).parent_path();
+    GetAssetsRegistry().LoadDatabase(root);
+    GetFileManager().Mount("RenderPluginGLData", CreateDirectoryMountPoint(root));
+  }
+}
 
 //--------------------------------------------
 //
@@ -73,6 +90,7 @@ void InstallGLStubs(GLCalls & calls)
   nextProgram = nextShader = 1;
   boundProgram = 0;
   calls.clear();
+  stages.clear();
   deletedPrograms = deletedShaders = linkCalls = 0;
   compileSuccess = linkSuccess = true;
 
@@ -80,8 +98,9 @@ void InstallGLStubs(GLCalls & calls)
   {
     return nextProgram++;
   };
-  glCreateShader = [](GLenum) -> GLuint
+  glCreateShader = [](GLenum stage) -> GLuint
   {
+    stages.push_back(stage);
     return nextShader++;
   };
   glDeleteProgram = [](GLuint)
@@ -183,8 +202,7 @@ void InstallGLStubs(GLCalls & calls)
     }
   };
 
-  GetFileManager().Mount("RenderPluginGLData/Shaders",
-                         CreateDirectoryMountPoint(OPENGL_TEST_SHADERS));
+  LoadBuiltinShaders();
 }
 
 //--------------------------------------------
@@ -249,9 +267,10 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
   GLCalls calls;
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs(calls);
+  Assets::CacheRegistration registration;
   Program program;
-  program.AttachShader("RenderPluginGLData/Shaders/Cube.vert")
-    .AttachShader("RenderPluginGLData/Shaders/Fallback.frag");
+  program.AttachShader(CubeGeometryCache::GetVertexShader())
+    .AttachShader(BuiltinShaders::Get(BuiltinShaders::FallbackFragment));
 
   SECTION("Successful link releases the stages and retains the program")
   {
@@ -285,6 +304,58 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
 
 //--------------------------------------------
 //
+// Check the asset boundary and source lifetime before compilation.
+//
+// 1. Resolve the cube vertex asset and a geometry fixture through the shader cache.
+// 2. Reject invalid metadata and unsupported stages before allocating a program.
+// 3. Share sources across two builders and destroy the cache before linking.
+// 4. Verify all GL stage translations and release the final queued reference.
+//
+//--------------------------------------------
+TEST_CASE("Program retains shared shader sources through linking", "[OpenGL][GLSLShader]")
+{
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
+  GLCalls calls;
+  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
+  InstallGLStubs(calls);
+  const Asset vertex = CubeGeometryCache::GetVertexShader();
+  REQUIRE(vertex.GetType() == AssetType::ShaderSource);
+  REQUIRE(vertex.GetUUID() == BuiltinShaders::CubeVertex);
+  const Asset fragment = BuiltinShaders::Get(BuiltinShaders::FallbackFragment);
+  const std::filesystem::path root = std::filesystem::path(OPENGL_TEST_MATERIALS) / "Geometry";
+  std::filesystem::create_directories(root);
+  std::ofstream(root / "test.geom") << "void main() {}";
+  GetFileManager().Mount("Geometry", CreateDirectoryMountPoint(root));
+  const Asset geometry(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Geometry/test.geom");
+  Program first;
+  Program second;
+  std::weak_ptr<Assets::GLSLShader> held;
+  {
+    Assets::CacheRegistration registration;
+    const Asset wrong(AssetType::Material, vertex.GetUUID(), vertex.GetPath());
+    const Asset unsupported(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "test.txt");
+    for (const Asset & invalid : {Asset{}, wrong, unsupported})
+    {
+      CHECK_FALSE(first.AttachShader(vertex).AttachShader(invalid).Link());
+      CHECK(nextProgram == 1);
+    }
+    first.AttachShader(vertex).AttachShader(geometry).AttachShader(fragment);
+    second.AttachShader(vertex).AttachShader(fragment);
+    Assets::GLSLShaderCache * cache = GetAssetCacheRegistry().Get<Assets::GLSLShaderCache>();
+    REQUIRE(cache);
+    held = cache->Get<Assets::GLSLShader>(&vertex);
+  }
+  REQUIRE_FALSE(held.expired());
+  REQUIRE(first.Link());
+  CHECK(stages == std::vector<GLenum>{GL_VERTEX_SHADER, GL_GEOMETRY_SHADER, GL_FRAGMENT_SHADER});
+  CHECK_FALSE(held.expired());
+  REQUIRE(second.Link());
+  CHECK(held.expired());
+}
+
+//--------------------------------------------
+//
 // Keeps cube pipeline programs and material groups independent.
 //
 // 1. Create two pipelines for Fallback.frag and reject Missing.frag before linking.
@@ -301,13 +372,16 @@ TEST_CASE("Each OpenGL cube pipeline retains its own program and material group"
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs(calls);
   const Mat4f transform;
+  Assets::CacheRegistration registration;
+  const Asset fallback = BuiltinShaders::Get(BuiltinShaders::FallbackFragment);
+  const Asset missing(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Missing.frag");
   unsigned expectedDeletions = 2;
   {
-    const auto first = CubePipeline::Create("RenderPluginGLData/Shaders/Fallback.frag");
-    const auto second = CubePipeline::Create("RenderPluginGLData/Shaders/Fallback.frag");
+    const auto first = CubePipeline::Create(fallback);
+    const auto second = CubePipeline::Create(fallback);
     REQUIRE(first);
     REQUIRE(second);
-    CHECK_FALSE(CubePipeline::Create("RenderPluginGLData/Shaders/Missing.frag"));
+    CHECK_FALSE(CubePipeline::Create(missing));
     CHECK(linkCalls == 2);
     const MaterialGroup group = first->GetMaterialGroup();
     CHECK(group != second->GetMaterialGroup());
@@ -577,8 +651,8 @@ TEST_CASE("Scene3D draws 10000 real cube instances with the fallback shader", "[
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
   const WindowUPtr window = CreateTestWindow(*loader);
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
-  GetFileManager().Mount("RenderPluginGLData/Shaders",
-                         CreateDirectoryMountPoint(OPENGL_TEST_SHADERS));
+  Assets::CacheRegistration registration;
+  LoadBuiltinShaders();
   Scene3D scene;
   scene.BeginFrame();
   constexpr GLuint cubeCount = 10'000;
