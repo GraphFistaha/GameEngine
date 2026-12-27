@@ -13,6 +13,7 @@
 #include <Assets/AssetsRegistry.hpp>
 #include <Assets/Utils.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <Files/FileStream.hpp>
 
 static const std::filesystem::path s_testDir = "./AssetsTest";
 static constexpr std::wstring_view s_MainModule = L"MainData";
@@ -165,4 +166,30 @@ TEST_CASE("Asset values own their metadata", "[Asset]")
   CHECK(value.GetType() == AssetType::Material);
   CHECK(value.GetPath() == path);
   CHECK(value.GetUUID() == id);
+}
+
+//--------------------------------------------
+//
+// Reads UUID bytes only from complete records.
+//
+// 1. Write a random UUID and a single trailing byte.
+// 2. Expect the original UUID on the first read.
+// 3. Expect the short read to leave the destination unchanged.
+//
+//--------------------------------------------
+TEST_CASE("Binary UUID reads preserve complete identifiers", "[Uuid]")
+{
+  const auto file = s_testDir / "uuid.bin";
+  const Uuid id = Uuid::MakeRandomUuid();
+  {
+    auto writer = OpenBinaryFileWrite(file);
+    writer->WriteValue(id);
+    writer->WriteValue('x');
+  }
+  auto reader = OpenBinaryFileRead(file);
+  Uuid result;
+  REQUIRE(reader->ReadValue(result) == 16);
+  REQUIRE(result == id);
+  CHECK(reader->ReadValue(result) == 1);
+  CHECK(result == id);
 }
