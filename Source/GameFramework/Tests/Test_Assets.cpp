@@ -211,14 +211,14 @@ TEST_CASE("Asset values own their metadata", "[Asset]")
 //--------------------------------------------
 TEST_CASE("Binary UUID reads preserve complete identifiers", "[Uuid]")
 {
-  const auto file = s_testDir / "uuid.bin";
+  const std::filesystem::path file = s_testDir / "uuid.bin";
   const Uuid id = Uuid::MakeRandomUuid();
   {
-    auto writer = OpenBinaryFileWrite(file);
+    BinaryFileWriterUPtr writer = OpenBinaryFileWrite(file);
     writer->WriteValue(id);
     writer->WriteValue('x');
   }
-  auto reader = OpenBinaryFileRead(file);
+  BinaryFileReaderUPtr reader = OpenBinaryFileRead(file);
   Uuid result;
   REQUIRE(reader->ReadValue(result) == 16);
   REQUIRE(result == id);
@@ -279,19 +279,19 @@ TEST_CASE("Asset slots preserve the binary UUID format", "[AssetSlot]")
 {
   AssetsRegistry & registry = GetAssetsRegistry();
   registry.LoadDatabase(s_testDir / s_MainModule);
-  const auto file = s_testDir / "slot.bin";
+  const std::filesystem::path file = s_testDir / "slot.bin";
   AssetSlot slot(AssetType::Material);
   slot.SetAsset("Materials/Slot.mat");
   const Uuid id = slot.GetAsset().GetUUID();
   REQUIRE_FALSE(id.IsNull());
   {
-    auto writer = OpenBinaryFileWrite(file);
+    BinaryFileWriterUPtr writer = OpenBinaryFileWrite(file);
     writer->WriteValue(slot);
     slot.ClearAsset();
     writer->WriteValue(slot);
     writer->WriteValue('x');
   }
-  auto reader = OpenBinaryFileRead(file);
+  BinaryFileReaderUPtr reader = OpenBinaryFileRead(file);
   CHECK(reader->ReadValue(slot) == 16);
   CHECK(slot.GetAsset().GetUUID() == id);
   CHECK(reader->ReadValue(slot) == 16);
