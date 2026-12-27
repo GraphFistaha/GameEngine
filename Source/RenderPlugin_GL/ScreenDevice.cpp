@@ -4,16 +4,16 @@ namespace RenderPluginGL
 {
 using namespace GameFramework;
 
-ScreenDevice::ScreenDevice(IWindow & window, IOpenGLContext & context)
+ScreenDevice::ScreenDevice(IWindow & window, IOpenGLContext & context, std::unique_ptr<OpenGL> gl)
   : m_window(&window)
   , m_context(&context)
-  , m_openGL(context)
+  , m_openGL(std::move(gl))
 {
 }
 
 ScreenDevice::~ScreenDevice()
 {
-  if (m_openGL.Activate())
+  if (m_openGL->Activate())
   {
     glUseProgram(0);
     return;
@@ -55,7 +55,7 @@ const IWindow & ScreenDevice::GetWindow() const & noexcept
 bool ScreenDevice::BeginFrame()
 {
   const auto [width, height] = m_context->GetFramebufferSize();
-  if (width <= 0 || height <= 0 || !m_openGL.Activate())
+  if (width <= 0 || height <= 0 || !m_openGL->Activate())
   {
     return false;
   }

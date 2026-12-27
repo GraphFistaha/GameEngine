@@ -27,6 +27,9 @@ public:
   OpenGL(const OpenGL &) = delete;
   OpenGL & operator=(const OpenGL &) = delete;
 
+  /// Checks indirect drawing and vertex-stage storage on this active context.
+  bool SupportsIndirectDrawing() const noexcept;
+
   /// Makes this window current on the launcher thread without reloading entry points.
   bool Activate() noexcept;
   /// Returns the active table on the launcher thread, or null when no table is selected.

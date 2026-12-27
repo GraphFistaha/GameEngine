@@ -16,10 +16,10 @@ vulkan-memory-allocator/3.3.0
 [options]
 glad/*:shared=False
 glad/*:gl_profile=core
-glad/*:gl_version=3.3
+glad/*:gl_version=4.3
 glad/*:multicontext=True
 glad/*:no_loader=True
-glad/*:extensions=GL_KHR_debug
+glad/*:extensions=GL_KHR_debug,GL_ARB_shader_draw_parameters
 glad/*:debug_layer=False
 
 [generators]

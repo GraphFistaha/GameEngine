@@ -12,7 +12,7 @@ class GLPlugin final : public GameFramework::RenderPlugin,
 public:
   GameFramework::OpenGLContextRequirements GetOpenGLContextRequirements() const noexcept override
   {
-    return {};
+    return {4, 3, 24};
   }
 
   GameFramework::ScreenDeviceUPtr CreateScreenDevice(GameFramework::IWindow & window) override
@@ -24,7 +24,12 @@ public:
                          "Cannot initialize OpenGL core profile for window ", window.GetId());
       return {};
     }
-    return std::make_unique<RenderPluginGL::ScreenDevice>(window, *context);
+    auto gl = std::make_unique<RenderPluginGL::OpenGL>(*context);
+    if (!gl->SupportsIndirectDrawing())
+    {
+      return {};
+    }
+    return std::make_unique<RenderPluginGL::ScreenDevice>(window, *context, std::move(gl));
   }
 
   void PreloadResources() override {}
