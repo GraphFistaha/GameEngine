@@ -17,10 +17,10 @@ namespace Assets
 {
 //--------------------------------------------
 //
-// Take ownership of the validated logical shader path.
+// Take ownership of the validated logical shader asset.
 //
 //--------------------------------------------
-Material::Material(std::filesystem::path fragmentShader)
+Material::Material(GameFramework::Asset fragmentShader)
   : m_fragmentShader(std::move(fragmentShader))
 {
 }
@@ -30,7 +30,17 @@ Material::Material(std::filesystem::path fragmentShader)
 // Return the path used by the asset registry.
 //
 //--------------------------------------------
-const std::filesystem::path & Material::GetFragmentShader() const & noexcept
+std::filesystem::path Material::GetFragmentShader() const
+{
+  return m_fragmentShader.GetPath();
+}
+
+//--------------------------------------------
+//
+// Copy the logical shader metadata independently of the registry.
+//
+//--------------------------------------------
+GameFramework::Asset Material::GetFragmentShaderAsset() const
 {
   return m_fragmentShader;
 }
@@ -84,7 +94,7 @@ std::shared_ptr<Material> Material::ReadText(const std::filesystem::path & mater
                        " in material ", materialPath);
     return {};
   }
-  return std::shared_ptr<Material>(new Material(shader.GetPath()));
+  return std::shared_ptr<Material>(new Material(shader));
 }
 
 //--------------------------------------------
@@ -94,7 +104,7 @@ std::shared_ptr<Material> Material::ReadText(const std::filesystem::path & mater
 //--------------------------------------------
 void Material::WriteText(GameFramework::ITextFileWriter & stream, const Material & material)
 {
-  const std::u8string shader = material.GetFragmentShader().generic_u8string();
+  const std::u8string shader = material.m_fragmentShader.GetPath().generic_u8string();
   const nlohmann::json document = {{"fragmentShader", std::string(shader.begin(), shader.end())}};
   const std::string text = document.dump(-1, ' ', true /*ensure_ascii*/);
   stream.WriteLine(std::wstring(text.begin(), text.end()));

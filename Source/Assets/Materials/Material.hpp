@@ -18,8 +18,10 @@ namespace Assets
 class ASSETS_API Material final : public GameFramework::IAssetData
 {
 public:
-  /// @brief Returns the registered logical fragment shader path.
-  const std::filesystem::path & GetFragmentShader() const & noexcept;
+  /// Returns independent metadata for the logical shader.
+  GameFramework::Asset GetFragmentShaderAsset() const;
+  /// Returns the logical path during migration of existing callers.
+  std::filesystem::path GetFragmentShader() const;
 
   /// @brief Reads a virtual JSON file and returns null for an invalid material or shader reference.
   static std::shared_ptr<Material> ReadText(const std::filesystem::path & materialPath);
@@ -28,9 +30,9 @@ public:
   static void WriteText(GameFramework::ITextFileWriter & stream, const Material & material);
 
 private:
-  /// @brief Takes ownership of a shader path validated by ReadText.
-  explicit Material(std::filesystem::path fragmentShader);
+  /// @brief Takes ownership of a shader asset validated by ReadText.
+  explicit Material(GameFramework::Asset fragmentShader);
 
-  const std::filesystem::path m_fragmentShader;
+  const GameFramework::Asset m_fragmentShader;
 };
 } // namespace Assets
