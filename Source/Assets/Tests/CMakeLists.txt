@@ -1,7 +1,9 @@
-set(test_target Assets_Tests)
+﻿set(test_target Assets_Tests)
 find_package(Catch2 CONFIG REQUIRED)
 
 add_executable(${test_target}
+  Test_GLSLShader.cpp
+  Test_GLSLShaderCache.cpp
   Test_Material.cpp
   Test_MaterialCache.cpp
 )
