@@ -1,4 +1,4 @@
-set(this_target "RenderPlugin_GL")
+﻿set(this_target "RenderPlugin_GL")
 
 find_package(glad CONFIG REQUIRED)
 include(GenerateOpenGLAliases.cmake)
@@ -6,6 +6,7 @@ generate_opengl_aliases("${glad_INCLUDE_DIR}/glad/gl.h" "${CMAKE_CURRENT_BINARY_
 
 add_library(${this_target} SHARED
   dllmain.cpp
+  BuiltinShaders.hpp
   OpenGL.h
   OpenGL.cpp
   DrawCallBuffer.cpp

@@ -1,0 +1,6 @@
+﻿uuid;type;path
+2e0b95ca-c19a-427b-b158-294555bc8cba;ShaderSource;RenderPluginGLData/Shaders/Background.vert
+21c9ec54-e3a3-412d-9c3e-2a73bbd23959;ShaderSource;RenderPluginGLData/Shaders/Background.frag
+47041f27-0ccb-4f68-be8b-7292feab86bf;ShaderSource;RenderPluginGLData/Shaders/Rectangle.vert
+e30d988c-3dcb-4147-81f6-20a3096ad518;ShaderSource;RenderPluginGLData/Shaders/Cube.vert
+57992810-98fa-46bb-a077-214a961adfda;ShaderSource;RenderPluginGLData/Shaders/Fallback.frag

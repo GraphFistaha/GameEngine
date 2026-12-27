@@ -1,4 +1,7 @@
-﻿#include <PluginInterfaces/OpenGLContext.hpp>
+﻿#include <filesystem>
+
+#include <Assets/AssetsRegistry.hpp>
+#include <PluginInterfaces/OpenGLContext.hpp>
 
 #include <GameFramework.hpp>
 
@@ -6,10 +9,37 @@
 
 namespace
 {
+const std::filesystem::path shaderDatabase = "./RenderPluginGLData";
+
+/// Owns the built-in shader catalog for the lifetime of the renderer.
 class GLPlugin final : public GameFramework::RenderPlugin,
                        public GameFramework::IOpenGLContextRequirements
 {
 public:
+  /// Register built-ins before any window creates its pipelines.
+  GLPlugin()
+  {
+    if (std::filesystem::is_regular_file(shaderDatabase / ".assetList"))
+    {
+      GameFramework::GetAssetsRegistry().LoadDatabase(shaderDatabase);
+      m_loaded = true;
+    }
+    else
+    {
+      GameFramework::Log(GameFramework::LogMessageType::Error,
+                         "Missing OpenGL shader database in ", shaderDatabase);
+    }
+  }
+
+  /// Release the catalog after devices have been destroyed.
+  virtual ~GLPlugin() override
+  {
+    if (m_loaded)
+    {
+      GameFramework::GetAssetsRegistry().DeleteDatabase(shaderDatabase);
+    }
+  }
+
   GameFramework::OpenGLContextRequirements GetOpenGLContextRequirements() const noexcept override
   {
     return {4, 3, 24};
@@ -34,6 +64,9 @@ public:
 
   void PreloadResources() override {}
   void Tick() override {}
+
+private:
+  bool m_loaded = false;
 };
 } // namespace
 
