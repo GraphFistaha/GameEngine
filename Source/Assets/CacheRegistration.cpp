@@ -19,15 +19,7 @@ CacheRegistration::CacheRegistration()
 {
   GameFramework::AssetCacheRegistry & registry = GameFramework::GetAssetCacheRegistry();
   registry.ConstructCache<MaterialCache>();
-  try
-  {
-    registry.ConstructCache<GLSLShaderCache>();
-  }
-  catch (...)
-  {
-    registry.DestroyCache<MaterialCache>();
-    throw;
-  }
+  registry.ConstructCache<GLSLShaderCache>();
 }
 
 //--------------------------------------------

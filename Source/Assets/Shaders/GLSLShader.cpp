@@ -88,7 +88,7 @@ ShaderStage GLSLShader::GetStage() const noexcept
 // Expose the source without copying it.
 //
 //--------------------------------------------
-std::string_view GLSLShader::GetSource() const & noexcept
+std::string_view GLSLShader::GetSource() const noexcept
 {
   return m_source;
 }

@@ -29,9 +29,7 @@ public:
   /// Returns the stage inferred when loading the source.
   ShaderStage GetStage() const noexcept;
   /// Borrows the source for the lifetime of this shader.
-  std::string_view GetSource() const & noexcept;
-  /// Prevents borrowing from a temporary shader.
-  std::string_view GetSource() const && = delete;
+  std::string_view GetSource() const noexcept;
 
 private:
   /// Takes ownership of validated source text.
