@@ -46,7 +46,7 @@ TEST_CASE("Material JSON preserves the logical fragment shader", "[Material]")
 
   const std::shared_ptr<Material> material = Material::ReadText("Source.mat");
   REQUIRE(material);
-  CHECK(material->GetFragmentShaderAsset().GetPath() == "Color.frag");
+  CHECK(material->GetFragmentShader().GetPath() == "Color.frag");
   {
     const TextFileWriterUPtr output = OpenTextFileWrite(root / "Copy.mat");
     REQUIRE(output);
@@ -58,10 +58,10 @@ TEST_CASE("Material JSON preserves the logical fragment shader", "[Material]")
   const Asset shader = GetAssetsRegistry().GetAsset("Color.frag");
   REQUIRE(shader);
   GetAssetsRegistry().DeleteDatabase(root);
-  CHECK(copy->GetFragmentShaderAsset().GetPath() == "Color.frag");
-  CHECK(copy->GetFragmentShaderAsset().GetType() == AssetType::ShaderSource);
-  CHECK(copy->GetFragmentShaderAsset().GetUUID() == shader.GetUUID());
-  CHECK(material->GetFragmentShaderAsset().GetUUID() == shader.GetUUID());
+  CHECK(copy->GetFragmentShader().GetPath() == "Color.frag");
+  CHECK(copy->GetFragmentShader().GetType() == AssetType::ShaderSource);
+  CHECK(copy->GetFragmentShader().GetUUID() == shader.GetUUID());
+  CHECK(material->GetFragmentShader().GetUUID() == shader.GetUUID());
 }
 
 //--------------------------------------------
@@ -100,6 +100,6 @@ TEST_CASE("Invalid material documents never publish partial data", "[Material]")
   std::ofstream(path, std::ios::trunc) << R"({"fragmentShader":"Valid.frag"})";
   const std::shared_ptr<Material> repaired = Material::ReadText("Invalid.mat");
   REQUIRE(repaired);
-  CHECK(repaired->GetFragmentShaderAsset().GetPath() == "Valid.frag");
+  CHECK(repaired->GetFragmentShader().GetPath() == "Valid.frag");
 }
 } // namespace

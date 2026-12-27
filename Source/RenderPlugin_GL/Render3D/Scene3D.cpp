@@ -74,7 +74,7 @@ CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
     return m_defaultPipeline.get();
   }
 
-  const Asset shader = data->GetFragmentShaderAsset();
+  const Asset shader = data->GetFragmentShader();
   std::filesystem::path fragment = shader.GetPath();
   fragment.replace_extension(".gl.frag");
   auto [entry, inserted] = m_cubePipelines.try_emplace(fragment);

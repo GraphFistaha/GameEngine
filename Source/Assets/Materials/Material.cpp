@@ -27,20 +27,10 @@ Material::Material(GameFramework::Asset fragmentShader)
 
 //--------------------------------------------
 //
-// Return the path used by the asset registry.
+// Return independent shader metadata.
 //
 //--------------------------------------------
-std::filesystem::path Material::GetFragmentShader() const
-{
-  return m_fragmentShader.GetPath();
-}
-
-//--------------------------------------------
-//
-// Copy the logical shader metadata independently of the registry.
-//
-//--------------------------------------------
-GameFramework::Asset Material::GetFragmentShaderAsset() const
+GameFramework::Asset Material::GetFragmentShader() const
 {
   return m_fragmentShader;
 }

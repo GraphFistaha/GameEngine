@@ -112,15 +112,6 @@ Program & Program::AttachShader(const GameFramework::Asset & shader)
   return *this;
 }
 
-Program & Program::AttachShader(const std::filesystem::path & path)
-{
-  if (!m_id)
-  {
-    m_sources.push_back({path, Assets::GLSLShader::ReadText(path)});
-  }
-  return *this;
-}
-
 //--------------------------------------------
 //
 // Consume all attachments and publish a program only after a successful link.

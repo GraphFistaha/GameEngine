@@ -27,8 +27,6 @@ public:
 
   /// Queues a cached source for the next Link call. Invalid attachments fail that link.
   Program & AttachShader(const GameFramework::Asset & shader);
-  /// Transitional path entry point for pipelines awaiting migration.
-  Program & AttachShader(const std::filesystem::path & path);
   /// @brief Consumes the queued shader sources and creates a linked program.
   bool Link();
   /// @brief Reports whether the object owns a linked program.

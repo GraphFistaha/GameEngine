@@ -19,10 +19,7 @@ class ASSETS_API Material final : public GameFramework::IAssetData
 {
 public:
   /// Returns independent metadata for the logical shader.
-  GameFramework::Asset GetFragmentShaderAsset() const;
-  /// Returns the logical path during migration of existing callers.
-  std::filesystem::path GetFragmentShader() const;
-
+  GameFramework::Asset GetFragmentShader() const;
   /// @brief Reads a virtual JSON file and returns null for an invalid material or shader reference.
   static std::shared_ptr<Material> ReadText(const std::filesystem::path & materialPath);
 
