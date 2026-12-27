@@ -1,5 +1,12 @@
+﻿//=========================================
+/// \file    Test_Assets.cpp
+/// \brief   Checks asset values and registry lifetimes.
+//=========================================
+#include <filesystem>
 #include <fstream>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 
 #include <Assets/AssetsRegistry.hpp>
 #include <Assets/Utils.hpp>
@@ -13,18 +20,31 @@ static constexpr std::wstring_view s_ModModule2 = L"Mod2";
 namespace
 {
 
+//--------------------------------------------
+//
+// Writes a manifest row with a fresh UUID.
+//
+//--------------------------------------------
 void WriteAssetToBase(std::ofstream & f, GameFramework::AssetType type, std::filesystem::path path)
 {
   f << GameFramework::Uuid::MakeRandomUuid().ToString() << ";"
     << GameFramework::details::AssetTypeToString(type) << ";" << path.string() << std::endl;
 }
 
+/// Owns the base and override manifests for registry tests.
 struct TestContext final
 {
+  /// Creates the test manifests.
   TestContext();
+  /// Removes the test directory.
   ~TestContext();
 };
 
+//--------------------------------------------
+//
+// Builds manifests with overlapping virtual paths.
+//
+//--------------------------------------------
 TestContext::TestContext()
 {
   using namespace GameFramework;
@@ -60,6 +80,11 @@ TestContext::TestContext()
   }
 }
 
+//--------------------------------------------
+//
+// Removes the manifests after the suite finishes.
+//
+//--------------------------------------------
 TestContext::~TestContext()
 {
   std::error_code ec;
@@ -71,6 +96,15 @@ static ::TestContext ctx;
 
 using namespace GameFramework;
 
+//--------------------------------------------
+//
+// Resolves a shader across mounted databases.
+//
+// 1. Load the base manifest and both overrides.
+// 2. Expect the fragment shader to be a binary shader.
+// 3. Unload all three databases.
+//
+//--------------------------------------------
 TEST_CASE("Upload databases", "[AssetsRegistry]")
 {
   GetAssetsRegistry().LoadDatabase(s_testDir / s_MainModule);

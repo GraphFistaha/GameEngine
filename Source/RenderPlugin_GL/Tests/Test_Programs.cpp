@@ -5,6 +5,7 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -19,8 +20,7 @@
 #include <Program.hpp>
 #include <Render3D/CubePipeline.hpp>
 #include <Render3D/Scene3D.hpp>
-
-#include "TestWindow.hpp"
+#include <Tests/TestWindow.hpp>
 
 namespace RenderPluginGL::Tests
 {
