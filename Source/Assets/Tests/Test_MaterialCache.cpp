@@ -57,46 +57,46 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
     IAssetCache * generic = caches.Get<IAssetCache, Material>();
     REQUIRE(generic == cache);
     GetAssetsRegistry().LoadDatabase(root);
-    const Asset * source = GetAssetsRegistry().GetAsset("Shared.mat");
-    const Asset * shader = GetAssetsRegistry().GetAsset("Shared.frag");
-    const Asset * missing = GetAssetsRegistry().GetAsset("Missing.mat");
+    const Asset source = GetAssetsRegistry().GetAsset("Shared.mat");
+    const Asset shader = GetAssetsRegistry().GetAsset("Shared.frag");
+    const Asset missing = GetAssetsRegistry().GetAsset("Missing.mat");
     REQUIRE(source);
     REQUIRE(shader);
     REQUIRE(missing);
     CHECK_FALSE(cache->Get<Material>(nullptr));
     CHECK_FALSE(cache->Load<Material>(nullptr));
-    CHECK_FALSE(cache->Get<Material>(shader));
-    CHECK_FALSE(cache->Load<Material>(shader));
-    CHECK_FALSE(cache->Get<Material>(source));
+    CHECK_FALSE(cache->Get<Material>(&shader));
+    CHECK_FALSE(cache->Load<Material>(&shader));
+    CHECK_FALSE(cache->Get<Material>(&source));
 
     registration.Preload();
-    held = cache->Get<Material>(source);
+    held = cache->Get<Material>(&source);
     REQUIRE(held);
     CHECK(held->GetFragmentShader() == "Shared.frag");
     registration.Preload();
-    CHECK(generic->Load<Material>(source) == held);
-    const Asset sameId(AssetType::Material, source->GetUUID(), source->GetPath());
+    CHECK(generic->Load<Material>(&source) == held);
+    const Asset sameId(AssetType::Material, source.GetUUID(), source.GetPath());
     CHECK(cache->Get<Material>(&sameId) == held);
-    CHECK_FALSE(cache->Load<Material>(missing));
-    CHECK_FALSE(cache->Get<Material>(missing));
+    CHECK_FALSE(cache->Load<Material>(&missing));
+    CHECK_FALSE(cache->Get<Material>(&missing));
 
     const size_t count = GetAssetsRegistry().GetAssetsByType(AssetType::Material).size();
     GetAssetsRegistry().LoadDatabase(extra);
     REQUIRE(GetAssetsRegistry().GetAssetsByType(AssetType::Material).size() == count + 1);
-    const Asset * late = GetAssetsRegistry().GetAsset("Extra.mat");
+    const Asset late = GetAssetsRegistry().GetAsset("Extra.mat");
     REQUIRE(late);
-    CHECK_FALSE(cache->Get<Material>(late));
-    unheld = cache->Load<Material>(late, false /*async*/);
+    CHECK_FALSE(cache->Get<Material>(&late));
+    unheld = cache->Load<Material>(&late, false /*async*/);
     REQUIRE_FALSE(unheld.expired());
     CHECK(unheld.lock() != held);
-    CHECK(cache->Get<Material>(late) == unheld.lock());
-    const Uuid lateId = late->GetUUID();
+    CHECK(cache->Get<Material>(&late) == unheld.lock());
+    const Uuid lateId = late.GetUUID();
     GetAssetsRegistry().DeleteDatabase(extra);
     REQUIRE(GetAssetsRegistry().GetAssetsByType(AssetType::Material).size() == count);
     CHECK_FALSE(GetAssetsRegistry().GetAsset("Extra.mat"));
     CHECK_FALSE(GetAssetsRegistry().GetAsset(lateId));
     registration.Preload();
-    CHECK(cache->Get<Material>(source) == held);
+    CHECK(cache->Get<Material>(&source) == held);
   }
   CHECK_FALSE(caches.Get<MaterialCache>());
   CHECK(unheld.expired());
@@ -130,56 +130,56 @@ TEST_CASE("Deferred material requests publish once and respect cache lifetime", 
   const char * valid = R"({"fragmentShader":"Deferred.frag"})";
   std::ofstream(path) << valid;
   GetAssetsRegistry().LoadDatabase(root);
-  const Asset * asset = GetAssetsRegistry().GetAsset("Deferred.mat");
+  const Asset asset = GetAssetsRegistry().GetAsset("Deferred.mat");
   REQUIRE(asset);
   AsyncJobWorker & worker = GetAsyncWorker();
   {
     MaterialCache cache;
-    CHECK_FALSE(cache.Load<Material>(asset));
-    CHECK_FALSE(cache.Get<Material>(asset));
+    CHECK_FALSE(cache.Load<Material>(&asset));
+    CHECK_FALSE(cache.Get<Material>(&asset));
     worker.ScheduleTask([path] { std::ofstream(path) << "{}"; });
-    CHECK_FALSE(cache.Load<Material>(asset, true /*async*/));
-    CHECK_FALSE(cache.Get<Material>(asset));
+    CHECK_FALSE(cache.Load<Material>(&asset, true /*async*/));
+    CHECK_FALSE(cache.Get<Material>(&asset));
     worker.DoTasks();
-    const std::shared_ptr<Material> first = cache.Get<Material>(asset);
+    const std::shared_ptr<Material> first = cache.Get<Material>(&asset);
     REQUIRE(first);
     CHECK(first->GetFragmentShader() == "Deferred.frag");
-    CHECK(cache.Load<Material>(asset) == first);
+    CHECK(cache.Load<Material>(&asset) == first);
   }
   std::ofstream(path) << valid;
   {
     MaterialCache cache;
-    CHECK_FALSE(cache.Load<Material>(asset));
-    const std::shared_ptr<Material> immediate = cache.Load<Material>(asset, false /*async*/);
+    CHECK_FALSE(cache.Load<Material>(&asset));
+    const std::shared_ptr<Material> immediate = cache.Load<Material>(&asset, false /*async*/);
     REQUIRE(immediate);
-    CHECK(cache.Get<Material>(asset) == immediate);
+    CHECK(cache.Get<Material>(&asset) == immediate);
     std::ofstream(path) << "{}";
     worker.DoTasks();
-    CHECK(cache.Get<Material>(asset) == immediate);
+    CHECK(cache.Get<Material>(&asset) == immediate);
   }
   {
     MaterialCache cache;
-    CHECK_FALSE(cache.Load<Material>(asset));
+    CHECK_FALSE(cache.Load<Material>(&asset));
     worker.DoTasks();
-    CHECK_FALSE(cache.Get<Material>(asset));
+    CHECK_FALSE(cache.Get<Material>(&asset));
     std::ofstream(path) << valid;
-    CHECK_FALSE(cache.Load<Material>(asset, false /*async*/));
-    CHECK_FALSE(cache.Load<Material>(asset));
+    CHECK_FALSE(cache.Load<Material>(&asset, false /*async*/));
+    CHECK_FALSE(cache.Load<Material>(&asset));
     worker.DoTasks();
-    CHECK_FALSE(cache.Get<Material>(asset));
+    CHECK_FALSE(cache.Get<Material>(&asset));
   }
   {
     CacheRegistration registration;
     MaterialCache * cache = GetAssetCacheRegistry().Get<MaterialCache>();
     REQUIRE(cache);
-    CHECK_FALSE(cache->Load<Material>(asset));
+    CHECK_FALSE(cache->Load<Material>(&asset));
   }
   CacheRegistration replacement;
   MaterialCache * cache = GetAssetCacheRegistry().Get<MaterialCache>();
   REQUIRE(cache);
   worker.DoTasks();
-  CHECK_FALSE(cache->Get<Material>(asset));
-  const std::shared_ptr<Material> repaired = cache->Load<Material>(asset, false /*async*/);
+  CHECK_FALSE(cache->Get<Material>(&asset));
+  const std::shared_ptr<Material> repaired = cache->Load<Material>(&asset, false /*async*/);
   REQUIRE(repaired);
   CHECK(repaired->GetFragmentShader() == "Deferred.frag");
 

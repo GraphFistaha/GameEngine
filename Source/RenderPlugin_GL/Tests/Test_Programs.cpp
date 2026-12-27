@@ -368,9 +368,9 @@ TEST_CASE("Scene3D groups cubes by shader and caches device-local pipelines", "[
   Assets::CacheRegistration registration;
   GetAssetsRegistry().LoadDatabase(root);
   registration.Preload();
-  const Asset * red = GetAssetsRegistry().GetAsset("Red.mat");
-  const Asset * alias = GetAssetsRegistry().GetAsset("Alias.mat");
-  const Asset * blue = GetAssetsRegistry().GetAsset("Blue.mat");
+  const Asset red = GetAssetsRegistry().GetAsset("Red.mat");
+  const Asset alias = GetAssetsRegistry().GetAsset("Alias.mat");
+  const Asset blue = GetAssetsRegistry().GetAsset("Blue.mat");
   REQUIRE(red);
   REQUIRE(alias);
   REQUIRE(blue);
@@ -380,18 +380,18 @@ TEST_CASE("Scene3D groups cubes by shader and caches device-local pipelines", "[
   GLCalls calls;
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs(calls);
-  const Render::Cube first({1, 0, 0}, red->GetUUID());
+  const Render::Cube first({1, 0, 0}, red.GetUUID());
   {
     Scene3D scene;
     scene.BeginFrame();
     {
       const Render::Scene3DUPtr submission = scene.Acquire();
       submission->AddCube(first);
-      submission->AddCube(Render::Cube({2, 0, 0}, blue->GetUUID()));
-      submission->AddCube(Render::Cube({3, 0, 0}, alias->GetUUID()));
-      submission->AddCube(Render::Cube({4, 0, 0}, blue->GetUUID()));
-      submission->AddCube(Render::Cube({5, 0, 0}, red->GetUUID()));
-      submission->AddCube(Render::Cube({6, 0, 0}, blue->GetUUID()));
+      submission->AddCube(Render::Cube({2, 0, 0}, blue.GetUUID()));
+      submission->AddCube(Render::Cube({3, 0, 0}, alias.GetUUID()));
+      submission->AddCube(Render::Cube({4, 0, 0}, blue.GetUUID()));
+      submission->AddCube(Render::Cube({5, 0, 0}, red.GetUUID()));
+      submission->AddCube(Render::Cube({6, 0, 0}, blue.GetUUID()));
     }
     REQUIRE(linkCalls == 3);
     scene.Draw();

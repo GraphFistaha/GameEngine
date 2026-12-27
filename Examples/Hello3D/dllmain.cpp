@@ -75,15 +75,15 @@ Hello3D::Hello3D(const std::filesystem::path & path)
   m_camera.SetPosition(Vec3f{0, 0, 10});
 
   GetAssetsRegistry().LoadDatabase(path / "Hello3D_Data");
-  const Asset * red = GetAssetsRegistry().GetAsset("Materials/Cube1.mat");
-  const Asset * blue = GetAssetsRegistry().GetAsset("Materials/Cube2.mat");
-  if (red && red->GetType() == AssetType::Material)
+  const Asset red = GetAssetsRegistry().GetAsset("Materials/Cube1.mat");
+  const Asset blue = GetAssetsRegistry().GetAsset("Materials/Cube2.mat");
+  if (red && red.GetType() == AssetType::Material)
   {
-    mat1 = red->GetUUID();
+    mat1 = red.GetUUID();
   }
-  if (blue && blue->GetType() == AssetType::Material)
+  if (blue && blue.GetType() == AssetType::Material)
   {
-    mat2 = blue->GetUUID();
+    mat2 = blue.GetUUID();
   }
 }
 

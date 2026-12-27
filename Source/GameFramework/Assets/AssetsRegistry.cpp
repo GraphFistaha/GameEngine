@@ -5,7 +5,6 @@
 #include "AssetsRegistry.hpp"
 
 #include <algorithm>
-#include <cassert>
 #include <deque>
 #include <optional>
 #include <stdexcept>
@@ -37,11 +36,11 @@ struct AssetsRegistryImpl : public AssetsRegistry
   /// Loads the manifest and mounts its directory.
   virtual void LoadDatabase(const std::filesystem::path & path) override;
 
-  /// Borrows the matching entry or returns null.
-  virtual const Asset * GetAsset(const Uuid & uuid) const override;
+  /// Returns a copy of the matching entry or an empty asset.
+  virtual Asset GetAsset(const Uuid & uuid) const override;
 
-  /// Borrows the latest matching entry or returns null.
-  virtual const Asset * GetAsset(const std::filesystem::path & path) const override;
+  /// Returns a copy of the latest matching entry or an empty asset.
+  virtual Asset GetAsset(const std::filesystem::path & path) const override;
 
   /// Borrows entries of one type until the registry changes.
   virtual const std::vector<const Asset *> & GetAssetsByType(
@@ -164,34 +163,28 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
 
 //--------------------------------------------
 //
-// Borrows the matching entry or returns null.
+// Returns a copy of the matching entry or an empty asset.
 //
 //--------------------------------------------
-const Asset * AssetsRegistryImpl::GetAsset(const Uuid & uuid) const
+Asset AssetsRegistryImpl::GetAsset(const Uuid & uuid) const
 {
-  auto it = m_assetsByUuids.find(uuid);
-  if (it == m_assetsByUuids.end())
-  {
-    return nullptr;
-  }
-
-  return it->second;
+  const auto it = m_assetsByUuids.find(uuid);
+  return it == m_assetsByUuids.end() ? Asset{} : *it->second;
 }
 
 //--------------------------------------------
 //
-// Borrows the latest matching entry or returns null.
+// Returns a copy of the latest matching entry or an empty asset.
 //
 //--------------------------------------------
-const Asset * AssetsRegistryImpl::GetAsset(const std::filesystem::path & path) const
+Asset AssetsRegistryImpl::GetAsset(const std::filesystem::path & path) const
 {
-  auto it = m_assetsByPath.find(path);
-  if (it == m_assetsByPath.end())
+  const auto it = m_assetsByPath.find(path);
+  if (it == m_assetsByPath.end() || it->second.empty())
   {
-    return nullptr;
+    return {};
   }
-  assert(!it->second.empty());
-  return it->second.empty() ? nullptr : it->second.back();
+  return *it->second.back();
 }
 
 //--------------------------------------------

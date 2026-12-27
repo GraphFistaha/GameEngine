@@ -30,11 +30,11 @@ struct AssetsRegistry
   /// Loads the manifest and mounts its directory.
   virtual void LoadDatabase(const std::filesystem::path & folder) = 0;
 
-  /// Borrows the matching entry or returns null.
-  virtual const Asset * GetAsset(const Uuid & uuid) const = 0;
+  /// Returns a copy of the matching entry or an empty asset.
+  virtual Asset GetAsset(const Uuid & uuid) const = 0;
 
-  /// Borrows the latest matching entry or returns null.
-  virtual const Asset * GetAsset(const std::filesystem::path & path) const = 0;
+  /// Returns a copy of the latest matching entry or an empty asset.
+  virtual Asset GetAsset(const std::filesystem::path & path) const = 0;
 
   /// Borrows entries of one type until the registry changes.
   virtual const std::vector<const Asset *> & GetAssetsByType(AssetType type) const & noexcept = 0;

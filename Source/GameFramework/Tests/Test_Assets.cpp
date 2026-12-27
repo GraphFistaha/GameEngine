@@ -114,9 +114,9 @@ TEST_CASE("Upload databases", "[AssetsRegistry]")
   GetAssetsRegistry().LoadDatabase(s_testDir / s_ModModule1);
   GetAssetsRegistry().LoadDatabase(s_testDir / s_ModModule2);
 
-  auto * asset = GetAssetsRegistry().GetAsset("Shaders/cube_frag.spv");
-  REQUIRE(asset != nullptr);
-  REQUIRE(asset->GetType() == AssetType::ShaderBinary);
+  const Asset asset = GetAssetsRegistry().GetAsset("Shaders/cube_frag.spv");
+  REQUIRE(asset);
+  REQUIRE(asset.GetType() == AssetType::ShaderBinary);
 
   GetAssetsRegistry().DeleteDatabase(s_testDir / s_MainModule);
   GetAssetsRegistry().DeleteDatabase(s_testDir / s_ModModule1);

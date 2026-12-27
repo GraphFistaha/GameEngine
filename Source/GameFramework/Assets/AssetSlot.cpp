@@ -4,6 +4,8 @@
 //=========================================
 #include "AssetSlot.hpp"
 
+#include <utility>
+
 #include <Assets/AssetsRegistry.hpp>
 
 namespace GameFramework
@@ -32,10 +34,10 @@ AssetSlot::~AssetSlot() = default;
 //--------------------------------------------
 void AssetSlot::SetAsset(const Uuid & uuid)
 {
-  const Asset * foundAsset = GetAssetsRegistry().GetAsset(uuid);
-  if (foundAsset && foundAsset->GetType() == m_assetType)
+  Asset foundAsset = GetAssetsRegistry().GetAsset(uuid);
+  if (foundAsset && foundAsset.GetType() == m_assetType)
   {
-    m_asset = *foundAsset;
+    m_asset = std::move(foundAsset);
   }
 }
 
@@ -46,10 +48,10 @@ void AssetSlot::SetAsset(const Uuid & uuid)
 //--------------------------------------------
 void AssetSlot::SetAsset(const std::filesystem::path & path)
 {
-  const Asset * foundAsset = GetAssetsRegistry().GetAsset(path);
-  if (foundAsset && foundAsset->GetType() == m_assetType)
+  Asset foundAsset = GetAssetsRegistry().GetAsset(path);
+  if (foundAsset && foundAsset.GetType() == m_assetType)
   {
-    m_asset = *foundAsset;
+    m_asset = std::move(foundAsset);
   }
 }
 
