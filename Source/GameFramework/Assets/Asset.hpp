@@ -31,6 +31,8 @@ enum class AssetType
 /// Stores metadata independently of the loaded resource.
 struct GAME_FRAMEWORK_API Asset final
 {
+  /// Creates an invalid asset with a null UUID and an empty path.
+  Asset();
   /// Creates metadata for a catalog entry.
   explicit Asset(AssetType type, const Uuid & uuid, const std::filesystem::path & path);
   /// Releases the stored path.
@@ -45,6 +47,8 @@ struct GAME_FRAMEWORK_API Asset final
   Asset & operator=(const Asset & rhs);
 
 public:
+  /// Returns whether the asset has a known type.
+  explicit operator bool() const noexcept;
   /// Returns the catalog identifier.
   Uuid GetUUID() const noexcept;
   /// Returns the virtual path.
@@ -55,7 +59,7 @@ public:
 private:
   /// Holds the metadata inside the inline storage.
   struct Impl;
-  std::byte m_impl[64];
+  alignas(std::filesystem::path) std::byte m_impl[64];
 };
 using AssetUPtr = std::unique_ptr<Asset>;
 

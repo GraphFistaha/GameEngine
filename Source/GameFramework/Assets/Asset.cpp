@@ -23,11 +23,22 @@ struct Asset::Impl final
 
 //--------------------------------------------
 //
+// Constructs the empty value used for failed lookups.
+//
+//--------------------------------------------
+Asset::Asset()
+  : Asset(AssetType::Unknown, Uuid{}, {})
+{
+}
+
+//--------------------------------------------
+//
 // Creates metadata for a catalog entry.
 //
 //--------------------------------------------
 Asset::Asset(AssetType type, const Uuid & uuid, const std::filesystem::path & path)
 {
+  static_assert(alignof(Impl) <= alignof(Asset));
   static_assert(sizeof(Impl) <= sizeof(Asset::m_impl));
   new (m_impl) Impl{type, uuid, path};
 }
@@ -61,7 +72,7 @@ Asset & Asset::operator=(Asset && rhs) noexcept
 {
   if (this != &rhs)
   {
-    new (m_impl) Impl(std::move(*TO_IMPL(rhs.m_impl)));
+    *TO_IMPL(m_impl) = std::move(*TO_IMPL(rhs.m_impl));
   }
   return *this;
 }
@@ -85,9 +96,19 @@ Asset & Asset::operator=(const Asset & rhs)
 {
   if (this != &rhs)
   {
-    new (m_impl) Impl(*TO_CONST_IMPL(rhs.m_impl));
+    *TO_IMPL(m_impl) = *TO_CONST_IMPL(rhs.m_impl);
   }
   return *this;
+}
+
+//--------------------------------------------
+//
+// Recognizes metadata with a registered asset type.
+//
+//--------------------------------------------
+Asset::operator bool() const noexcept
+{
+  return GetType() != AssetType::Unknown;
 }
 
 //--------------------------------------------
