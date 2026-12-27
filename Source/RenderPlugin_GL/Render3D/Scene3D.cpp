@@ -45,7 +45,8 @@ void Scene3D::BeginFrame() noexcept
 //--------------------------------------------
 void Scene3D::SubmitCube(const Render::Cube & cube)
 {
-  if (const CubePipeline * pipeline = ResolvePipeline(cube.GetMaterial()))
+  const Asset material = cube.GetMaterial();
+  if (const CubePipeline * pipeline = ResolvePipeline(material ? &material : nullptr))
   {
     m_cubeGeometryCache.Push(pipeline->GetMaterialGroup(), cube);
   }

@@ -21,8 +21,8 @@ struct GAME_FRAMEWORK_API Cube : public IRenderPrimitive
 public:
   /// Returns the model transform.
   const Mat4f & GetTransform() const & noexcept;
-  /// Borrows the selected material or returns null.
-  const Asset * GetMaterial() const noexcept;
+  /// Returns a material snapshot or an empty asset for the default surface.
+  Asset GetMaterial() const;
 
 public: // IHashable
   /// Hashes the model transform.

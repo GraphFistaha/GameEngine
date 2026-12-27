@@ -23,10 +23,7 @@ AssetSlot::AssetSlot(AssetType type)
 // Releases the slot selection.
 //
 //--------------------------------------------
-AssetSlot::~AssetSlot()
-{
-  ClearAsset();
-}
+AssetSlot::~AssetSlot() = default;
 
 //--------------------------------------------
 //
@@ -38,7 +35,7 @@ void AssetSlot::SetAsset(const Uuid & uuid)
   const Asset * foundAsset = GetAssetsRegistry().GetAsset(uuid);
   if (foundAsset && foundAsset->GetType() == m_assetType)
   {
-    m_asset = const_cast<Asset *>(foundAsset);
+    m_asset = *foundAsset;
   }
 }
 
@@ -52,7 +49,7 @@ void AssetSlot::SetAsset(const std::filesystem::path & path)
   const Asset * foundAsset = GetAssetsRegistry().GetAsset(path);
   if (foundAsset && foundAsset->GetType() == m_assetType)
   {
-    m_asset = const_cast<Asset *>(foundAsset);
+    m_asset = *foundAsset;
   }
 }
 
@@ -63,40 +60,50 @@ void AssetSlot::SetAsset(const std::filesystem::path & path)
 //--------------------------------------------
 void AssetSlot::ClearAsset()
 {
-  m_asset = nullptr;
+  m_asset = {};
 }
 
 //--------------------------------------------
 //
-// Borrows the selected entry or returns null.
+// Returns an independent copy or an empty asset when cleared.
 //
 //--------------------------------------------
-const Asset * AssetSlot::GetAsset() const noexcept
+Asset AssetSlot::GetAsset() const
 {
   return m_asset;
 }
 
 //--------------------------------------------
 //
-// Resolves the serialized UUID.
+// Resolves a complete UUID and clears the slot for a null UUID.
 //
 //--------------------------------------------
 size_t AssetSlot::ReadBinary(IBinaryFileReader & stream, AssetSlot & slot)
 {
   Uuid assetUuid;
-  size_t result = stream.ReadValue(assetUuid);
-  slot.SetAsset(assetUuid);
+  const size_t result = stream.ReadValue(assetUuid);
+  if (result == 16)
+  {
+    if (assetUuid.IsNull())
+    {
+      slot.ClearAsset();
+    }
+    else
+    {
+      slot.SetAsset(assetUuid);
+    }
+  }
   return result;
 }
 
 //--------------------------------------------
 //
-// Writes the selected UUID.
+// Writes the selected UUID or a null UUID for an empty slot.
 //
 //--------------------------------------------
 void AssetSlot::WriteBinary(IBinaryFileWriter & stream, const AssetSlot & slot)
 {
-  stream.WriteValue(slot.m_asset->GetUUID());
+  stream.WriteValue(slot.m_asset.GetUUID());
 }
 
 } // namespace GameFramework

@@ -46,10 +46,10 @@ const Mat4f & Cube::GetTransform() const & noexcept
 
 //--------------------------------------------
 //
-// Borrows the selected material or returns null.
+// Returns a material snapshot or an empty asset for the default surface.
 //
 //--------------------------------------------
-const Asset * Cube::GetMaterial() const noexcept
+Asset Cube::GetMaterial() const
 {
   return m_material.GetAsset();
 }

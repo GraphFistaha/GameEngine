@@ -26,18 +26,18 @@ public:
   void SetAsset(const std::filesystem::path & path);
   /// Clears the selection.
   void ClearAsset();
-  /// Borrows the selected entry or returns null.
-  const Asset * GetAsset() const noexcept;
+  /// Returns an independent copy or an empty asset when cleared.
+  Asset GetAsset() const;
 
 public:
-  /// Resolves the serialized UUID.
+  /// Resolves a complete UUID and clears the slot for a null UUID.
   static size_t ReadBinary(IBinaryFileReader & stream, AssetSlot & slot);
-  /// Writes the selected UUID.
+  /// Writes the selected UUID or a null UUID for an empty slot.
   static void WriteBinary(IBinaryFileWriter & stream, const AssetSlot & slot);
 
 private:
   AssetType m_assetType;
-  Asset * m_asset = nullptr;
+  Asset m_asset;
 };
 
 } // namespace GameFramework
