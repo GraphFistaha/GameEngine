@@ -1,9 +1,10 @@
 ﻿#pragma once
 
+#include <Assets_def.h>
+
 #include <memory>
 #include <unordered_map>
 
-#include <Assets_def.h>
 #include <Assets/AssetCache.hpp>
 #include <Shaders/GLSLShader.hpp>
 
@@ -17,8 +18,8 @@ public:
 
 private:
   /// Loads synchronously regardless of the async hint. Failures are retryable.
-  virtual std::shared_ptr<GameFramework::IAssetData> LoadBase(
-    const GameFramework::Asset * asset, bool async) override;
+  virtual std::shared_ptr<GameFramework::IAssetData> LoadBase(const GameFramework::Asset * asset,
+                                                              bool async) override;
   /// Returns a cached source without reading or inserting.
   virtual std::shared_ptr<GameFramework::IAssetData> GetBase(
     const GameFramework::Asset * asset) const noexcept override;

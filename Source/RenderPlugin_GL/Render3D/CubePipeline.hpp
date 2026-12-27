@@ -4,9 +4,8 @@
 
 #include <Assets/Asset.hpp>
 #include <Game/Math.hpp>
-
-#include <Program.hpp>
 #include <MaterialGroup.hpp>
+#include <Program.hpp>
 
 namespace RenderPluginGL
 {

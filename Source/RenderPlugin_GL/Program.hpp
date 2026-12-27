@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <Assets/Asset.hpp>
+
 #include "OpenGL.h"
 
 namespace Assets

@@ -1,11 +1,12 @@
 ﻿#pragma once
 
+#include <Assets_def.h>
+
 #include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
 
-#include <Assets_def.h>
 #include <Assets/Asset.hpp>
 
 namespace Assets
@@ -36,7 +37,7 @@ private:
   /// Takes ownership of validated source text.
   GLSLShader(ShaderStage stage, std::string source);
 
-  ShaderStage m_stage;
-  std::string m_source;
+  const ShaderStage m_stage;
+  const std::string m_source;
 };
 } // namespace Assets

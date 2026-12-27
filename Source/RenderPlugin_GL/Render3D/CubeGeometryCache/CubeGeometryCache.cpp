@@ -4,8 +4,8 @@
 //=========================================
 #include "CubeGeometryCache.hpp"
 
-#include <iterator>
 #include <cstdio>
+#include <iterator>
 
 #include <BuiltinShaders.hpp>
 #include <GeometryCache.hpp>

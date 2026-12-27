@@ -106,8 +106,8 @@ Program & Program::AttachShader(const GameFramework::Asset & shader)
   if (!m_id)
   {
     Assets::GLSLShaderCache * cache = GetAssetCacheRegistry().Get<Assets::GLSLShaderCache>();
-    m_sources.push_back({shader.GetPath(),
-                         cache ? cache->Load<Assets::GLSLShader>(&shader, false) : nullptr});
+    m_sources.push_back(
+      {shader.GetPath(), cache ? cache->Load<Assets::GLSLShader>(&shader, false) : nullptr});
   }
   return *this;
 }
@@ -145,8 +145,7 @@ bool Program::Link()
   shaders.reserve(sources.size());
   for (const ShaderSource & source : sources)
   {
-    TemporaryObject shader{CompileShader(*source.shader, source.path),
-                           glDeleteShader};
+    TemporaryObject shader{CompileShader(*source.shader, source.path), glDeleteShader};
     if (!shader.id)
     {
       return false;

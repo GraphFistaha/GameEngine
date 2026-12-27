@@ -8,9 +8,8 @@
 
 #include <BuiltinShaders.hpp>
 #include <DrawCallBuffer.hpp>
-#include <Render3D/CubeGeometryCache/CubeGeometryCache.hpp>
-
 #include <Render/Scene3d.hpp>
+#include <Render3D/CubeGeometryCache/CubeGeometryCache.hpp>
 
 #include "CubePipeline.hpp"
 
