@@ -2,9 +2,6 @@
 /// \file Test_Programs.cpp
 /// \brief Checks OpenGL program and pipeline lifetimes with stubbed GL calls.
 //=========================================
-#include <catch2/catch_test_macros.hpp>
-
-#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -15,34 +12,45 @@
 
 #include <Assets.hpp>
 #include <Assets/AssetsRegistry.hpp>
+#include <catch2/catch_test_macros.hpp>
+#include <DrawCall.hpp>
 #include <Files/FileManager.hpp>
-#include <Render3D/Scene3D.hpp>
 #include <PluginInterfaces/OpenGLContext.hpp>
 #include <Program.hpp>
 #include <Render3D/CubePipeline.hpp>
+#include <Render3D/Scene3D.hpp>
 
-namespace
+#include "TestWindow.hpp"
+
+namespace RenderPluginGL::Tests
 {
 using namespace GameFramework;
-using namespace RenderPluginGL;
 
 //--------------------------------------------
 //
 // Creates a real context while the caller keeps the window plugin loaded.
 //
 //--------------------------------------------
-WindowUPtr CreateTestWindow(IPluginLoader & loader, int id = 1)
+WindowUPtr CreateTestWindow(IPluginLoader & loader, int id)
 {
   auto * factory = dynamic_cast<IOpenGLWindowFactory *>(loader.GetInstance());
   REQUIRE(factory);
-  WindowUPtr window = factory->NewOpenGLWindow(id, "OpenGL program test", 128, 128, OpenGLContextRequirements{});
+  WindowUPtr window = factory->NewOpenGLWindow(id, "OpenGL program test", 128, 128,
+                                               OpenGLContextRequirements{4, 3, 24});
   REQUIRE(window);
   return window;
 }
 
+} // namespace RenderPluginGL::Tests
+
+namespace
+{
+using namespace GameFramework;
+using namespace RenderPluginGL;
+using RenderPluginGL::Tests::CreateTestWindow;
+
 GLuint nextProgram = 1;
 GLuint nextShader = 1;
-GLuint nextVertexArray = 1;
 GLuint boundProgram = 0;
 // Each entry records the GL operation, current program and payload.
 using GLCalls = std::vector<std::tuple<std::string_view, GLuint, GLfloat>>;
@@ -50,7 +58,6 @@ using GLCalls = std::vector<std::tuple<std::string_view, GLuint, GLfloat>>;
 GLCalls * recordedCalls = nullptr;
 unsigned deletedPrograms = 0;
 unsigned deletedShaders = 0;
-unsigned deletedVertexArrays = 0;
 unsigned linkCalls = 0;
 bool compileSuccess = true;
 bool linkSuccess = true;
@@ -63,16 +70,28 @@ bool linkSuccess = true;
 void InstallGLStubs(GLCalls & calls)
 {
   recordedCalls = &calls;
-  nextProgram = nextShader = nextVertexArray = 1;
+  nextProgram = nextShader = 1;
   boundProgram = 0;
   calls.clear();
-  deletedPrograms = deletedShaders = deletedVertexArrays = linkCalls = 0;
+  deletedPrograms = deletedShaders = linkCalls = 0;
   compileSuccess = linkSuccess = true;
 
-  glCreateProgram = []() -> GLuint { return nextProgram++; };
-  glCreateShader = [](GLenum) -> GLuint { return nextShader++; };
-  glDeleteProgram = [](GLuint) { ++deletedPrograms; };
-  glDeleteShader = [](GLuint) { ++deletedShaders; };
+  glCreateProgram = []() -> GLuint
+  {
+    return nextProgram++;
+  };
+  glCreateShader = [](GLenum) -> GLuint
+  {
+    return nextShader++;
+  };
+  glDeleteProgram = [](GLuint)
+  {
+    ++deletedPrograms;
+  };
+  glDeleteShader = [](GLuint)
+  {
+    ++deletedShaders;
+  };
   glShaderSource = [](GLuint, GLsizei, const GLchar * const *, const GLint *) {};
   glCompileShader = [](GLuint) {};
   glGetShaderiv = [](GLuint, GLenum parameter, GLint * value)
@@ -82,7 +101,10 @@ void InstallGLStubs(GLCalls & calls)
   glGetShaderInfoLog = [](GLuint, GLsizei, GLsizei *, GLchar *) {};
   glAttachShader = [](GLuint, GLuint) {};
   glDetachShader = [](GLuint, GLuint) {};
-  glLinkProgram = [](GLuint) { ++linkCalls; };
+  glLinkProgram = [](GLuint)
+  {
+    ++linkCalls;
+  };
   glGetProgramiv = [](GLuint, GLenum parameter, GLint * value)
   {
     *value = parameter == GL_LINK_STATUS && linkSuccess ? GL_TRUE : GL_FALSE;
@@ -92,12 +114,6 @@ void InstallGLStubs(GLCalls & calls)
   {
     boundProgram = program;
     recordedCalls->emplace_back("program", program, 0.0f);
-  };
-  glGenVertexArrays = [](GLsizei, GLuint * array) { *array = nextVertexArray++; };
-  glDeleteVertexArrays = [](GLsizei, const GLuint *) { ++deletedVertexArrays; };
-  glBindVertexArray = [](GLuint array)
-  {
-    recordedCalls->emplace_back("vao", boundProgram, static_cast<GLfloat>(array));
   };
   glGetUniformLocation = [](GLuint, const GLchar * name) -> GLint
   {
@@ -116,7 +132,7 @@ void InstallGLStubs(GLCalls & calls)
   {
     if (location == 0)
     {
-      recordedCalls->emplace_back("model", boundProgram, matrix[12]);
+      recordedCalls->emplace_back("modelUniform", boundProgram, matrix[12]);
     }
     if (location == 1)
     {
@@ -132,11 +148,43 @@ void InstallGLStubs(GLCalls & calls)
   {
     if (mode == GL_TRIANGLES && first == 0 && count == 36)
     {
-      recordedCalls->emplace_back("draw", boundProgram, 0.0f);
+      recordedCalls->emplace_back("legacyDraw", boundProgram, 0.0f);
     }
   };
 
-  GetFileManager().Mount("RenderPluginGLData/Shaders", CreateDirectoryMountPoint(OPENGL_TEST_SHADERS));
+  glMultiDrawElementsIndirect =
+    [](GLenum mode, GLenum type, const void * offset, GLsizei count, GLsizei stride)
+  {
+    REQUIRE(mode == GL_TRIANGLES);
+    REQUIRE(type == GL_UNSIGNED_INT);
+    REQUIRE(count == 1);
+    REQUIRE((stride == 0 || stride == sizeof(MultiDrawElementsCommand)));
+    const GLintptr byteOffset = reinterpret_cast<GLintptr>(offset);
+    REQUIRE(byteOffset % sizeof(MultiDrawElementsCommand) == 0);
+    MultiDrawElementsCommand command{};
+    glGetBufferSubData(GL_DRAW_INDIRECT_BUFFER, byteOffset, sizeof(command), &command);
+    REQUIRE(command.count == 36);
+    REQUIRE(command.firstIndex == 0);
+    REQUIRE(command.baseVertex == 0);
+    REQUIRE(command.instanceCount > 0);
+    REQUIRE(command.instanceCount <= 10'000);
+    GLint vao = 0;
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
+    REQUIRE(vao != 0);
+    recordedCalls->emplace_back("vao", boundProgram, static_cast<GLfloat>(vao));
+    recordedCalls->emplace_back("draw", boundProgram, static_cast<GLfloat>(byteOffset));
+    std::vector<Mat4f> models(command.instanceCount);
+    glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, command.baseInstance * sizeof(Mat4f),
+                       command.instanceCount * sizeof(Mat4f), models.data());
+    REQUIRE(glGetError() == GL_NO_ERROR);
+    for (const Mat4f & model : models)
+    {
+      recordedCalls->emplace_back("model", boundProgram, model.m[12]);
+    }
+  };
+
+  GetFileManager().Mount("RenderPluginGLData/Shaders",
+                         CreateDirectoryMountPoint(OPENGL_TEST_SHADERS));
 }
 
 //--------------------------------------------
@@ -237,15 +285,15 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
 
 //--------------------------------------------
 //
-// Keeps cube pipeline programs and vertex arrays independent.
+// Keeps cube pipeline programs and material groups independent.
 //
-// 1. Create two pipelines for Fallback.frag and reject Missing.frag without a VAO.
-// 2. Bind both pipelines in turn. Expect distinct program and VAO handles and two links.
-// 3. Rebind the first pipeline, draw one cube and expect no additional link.
-// 4. Expect both programs and VAOs to be released, except for an abandoned pipeline.
+// 1. Create two pipelines for Fallback.frag and reject Missing.frag before linking.
+// 2. Bind both pipelines in turn. Expect distinct program handles and groups and two links.
+// 3. Rebind the first pipeline and expect a stable group and no additional link.
+// 4. Expect both programs to be released, except for an abandoned pipeline.
 //
 //--------------------------------------------
-TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]")
+TEST_CASE("Each OpenGL cube pipeline retains its own program and material group", "[OpenGL]")
 {
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
   const WindowUPtr window = CreateTestWindow(*loader);
@@ -261,20 +309,20 @@ TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]
     REQUIRE(second);
     CHECK_FALSE(CubePipeline::Create("RenderPluginGLData/Shaders/Missing.frag"));
     CHECK(linkCalls == 2);
+    const MaterialGroup group = first->GetMaterialGroup();
+    CHECK(group != second->GetMaterialGroup());
     first->Bind(transform, transform);
     CHECK(boundProgram == 1);
     second->Bind(transform, transform);
     CHECK(boundProgram == 2);
     first->Bind(transform, transform);
-    first->Draw(transform);
-    CHECK(Recorded("vao") == std::vector<GLfloat>{1, 2, 1});
-    CHECK(Recorded("draw", 1).size() == 1);
+    CHECK(first->GetMaterialGroup() == group);
+    CHECK(Recorded("draw").empty());
     CHECK(linkCalls == 2);
 
     SECTION("Normal teardown deletes the pipeline resources")
     {
       CHECK(deletedPrograms == 0);
-      CHECK(deletedVertexArrays == 0);
     }
 
     SECTION("Context loss abandons only the affected pipeline")
@@ -286,23 +334,22 @@ TEST_CASE("Each OpenGL cube pipeline retains its own program and VAO", "[OpenGL]
     }
   }
   CHECK(deletedPrograms == expectedDeletions);
-  CHECK(deletedVertexArrays == expectedDeletions);
 }
 
 //--------------------------------------------
 //
-// Sorts interleaved cubes by shader and reuses programs until device teardown.
+// Groups interleaved cubes by shader and reuses programs until device teardown.
 //
 // 1. Register two materials for Red.frag and one for Blue.frag. Submit six alternating cubes.
 // 2. Expect two links beyond fallback, one binding and camera upload per shader, and one
-//    matching model and draw per cube, regardless of which group is first.
+//    indirect draw per group with matching transforms, regardless of which group is first.
 // 3. Draw an empty frame, then draw one red cube. Expect no stale geometry or relinking.
 // 4. In a separate window, draw the same material and expect independent GPU resources.
-// 5. Force a custom link failure twice and expect one attempted link and fallback draws.
+// 5. Force a custom link failure twice. Check fallback grouping and no deletes after abandonment.
 // 6. Fail the fallback link, submit unassigned and valid cubes and expect only the valid draw.
 //
 //--------------------------------------------
-TEST_CASE("Scene3D sorts cubes by shader and caches device-local pipelines", "[OpenGL][Material]")
+TEST_CASE("Scene3D groups cubes by shader and caches device-local pipelines", "[OpenGL][Material]")
 {
   const std::filesystem::path root = OPENGL_TEST_MATERIALS;
   std::filesystem::create_directories(root);
@@ -349,21 +396,21 @@ TEST_CASE("Scene3D sorts cubes by shader and caches device-local pipelines", "[O
     REQUIRE(linkCalls == 3);
     scene.Draw();
     REQUIRE(Recorded("program").size() == 2);
-    CHECK(Recorded("vao").size() == 2);
-    CHECK(Recorded("draw").size() == 6);
+    const std::vector<GLfloat> vaos = Recorded("vao");
+    REQUIRE(vaos.size() == 2);
+    CHECK(vaos.front() == vaos.back());
+    CHECK(Recorded("draw") == std::vector<GLfloat>{0, sizeof(MultiDrawElementsCommand)});
+    CHECK(Recorded("legacyDraw").empty());
+    CHECK(Recorded("modelUniform").empty());
     for (GLuint program : {2u, 3u})
     {
       CHECK(Recorded("program", program).size() == 1);
       CHECK(Recorded("view", program).size() == 1);
       CHECK(Recorded("projection", program).size() == 1);
-      CHECK(Recorded("draw", program).size() == 3);
+      CHECK(Recorded("draw", program).size() == 1);
     }
-    std::vector<GLfloat> redModels = Recorded("model", 2);
-    std::vector<GLfloat> blueModels = Recorded("model", 3);
-    std::ranges::sort(redModels);
-    std::ranges::sort(blueModels);
-    CHECK(redModels == std::vector<GLfloat>{1, 3, 5});
-    CHECK(blueModels == std::vector<GLfloat>{2, 4, 6});
+    CHECK(Recorded("model", 2) == std::vector<GLfloat>{1, 3, 5});
+    CHECK(Recorded("model", 3) == std::vector<GLfloat>{2, 4, 6});
 
     calls.clear();
     scene.BeginFrame();
@@ -377,7 +424,6 @@ TEST_CASE("Scene3D sorts cubes by shader and caches device-local pipelines", "[O
     CHECK(Recorded("draw").size() == 1);
   }
   CHECK(deletedPrograms == 3);
-  CHECK(deletedVertexArrays == 3);
   {
     const WindowUPtr other = CreateTestWindow(*loader, 2);
     OpenGL otherGL(dynamic_cast<IOpenGLContext &>(*other));
@@ -390,9 +436,10 @@ TEST_CASE("Scene3D sorts cubes by shader and caches device-local pipelines", "[O
     CHECK(Recorded("draw", 2).size() == 1);
   }
   CHECK(deletedPrograms == 2);
-  CHECK(deletedVertexArrays == 2);
   REQUIRE(active.Activate());
   InstallGLStubs(calls);
+  const PFNGLDELETEBUFFERSPROC deleteBuffers = glDeleteBuffers;
+  const PFNGLDELETEVERTEXARRAYSPROC deleteArrays = glDeleteVertexArrays;
   {
     Scene3D scene;
     linkSuccess = false;
@@ -400,14 +447,25 @@ TEST_CASE("Scene3D sorts cubes by shader and caches device-local pipelines", "[O
     {
       scene.BeginFrame();
       scene.Acquire()->AddCube(first);
+      scene.Acquire()->AddCube(Render::Cube());
       scene.Draw();
     }
     CHECK(linkCalls == 2);
     CHECK(Recorded("draw", 1).size() == 2);
+    CHECK(Recorded("model", 1) == std::vector<GLfloat>{1, 0, 1, 0});
     scene.Abandon();
+    glDeleteBuffers = [](GLsizei, const GLuint *)
+    {
+      FAIL_CHECK("Buffer deletion after context loss");
+    };
+    glDeleteVertexArrays = [](GLsizei, const GLuint *)
+    {
+      FAIL_CHECK("VAO deletion after context loss");
+    };
   }
   CHECK(deletedPrograms == 1);
-  CHECK(deletedVertexArrays == 0);
+  glDeleteBuffers = deleteBuffers;
+  glDeleteVertexArrays = deleteArrays;
 
   InstallGLStubs(calls);
   linkSuccess = false;
@@ -425,16 +483,17 @@ TEST_CASE("Scene3D sorts cubes by shader and caches device-local pipelines", "[O
 //
 // Bounds pipeline changes for a large opaque scene.
 //
-// 1. Mount five distinct fragment shaders and matching materials, then preload the cache.
-// 2. Submit 10,000 cubes cycling through the five materials and clear the setup trace.
-// 3. Draw once. Expect five program and VAO binds and five uploads of each camera matrix.
-// 4. Expect 10,000 model uploads and draws, with no fallback draws or additional links.
+// 1. Mount three distinct fragment shaders and matching materials, then preload the cache.
+// 2. Submit 10,000 cubes cycling through the three materials and clear the setup trace.
+// 3. Draw once. Expect three program binds, a shared VAO and three uploads of each camera matrix.
+// 4. Expect 10,000 transformations and three indirect draws, with no fallback draws or additional links.
+// 5. Submit all 10,000 with a single material and expect one draw starting at offset zero.
 //
 //--------------------------------------------
-TEST_CASE("Scene3D binds five pipelines for 10000 interleaved cubes", "[OpenGL][Material]")
+TEST_CASE("Scene3D binds three pipelines for 10000 interleaved cubes", "[OpenGL][Material]")
 {
   constexpr size_t cubeCount = 10'000;
-  std::array<Uuid, 5> materials;
+  std::array<Uuid, 3> materials;
   const std::filesystem::path root = std::filesystem::path(OPENGL_TEST_MATERIALS) / "LargeScene";
   std::filesystem::create_directories(root);
   {
@@ -464,7 +523,8 @@ TEST_CASE("Scene3D binds five pipelines for 10000 interleaved cubes", "[OpenGL][
     const Render::Scene3DUPtr submission = scene.Acquire();
     for (size_t i = 0; i < cubeCount; ++i)
     {
-      submission->AddCube(Render::Cube({static_cast<float>(i), 0, 0}, materials[i % materials.size()]));
+      submission->AddCube(
+        Render::Cube({static_cast<float>(i), 0, 0}, materials[i % materials.size()]));
     }
   }
   REQUIRE(linkCalls == materials.size() + 1);
@@ -475,7 +535,78 @@ TEST_CASE("Scene3D binds five pipelines for 10000 interleaved cubes", "[OpenGL][
   CHECK(Recorded("view").size() == materials.size());
   CHECK(Recorded("projection").size() == materials.size());
   CHECK(Recorded("model").size() == cubeCount);
-  CHECK(Recorded("draw").size() == cubeCount);
+  CHECK(Recorded("draw").size() == materials.size());
+  CHECK(Recorded("legacyDraw").empty());
+  CHECK(Recorded("modelUniform").empty());
+  for (size_t i = 0; i < materials.size(); ++i)
+  {
+    const std::vector<GLfloat> models = Recorded("model", static_cast<GLuint>(i + 2));
+    REQUIRE(models.size() == (cubeCount - i + materials.size() - 1) / materials.size());
+    CHECK(models.front() == i);
+    CHECK(models.back() == i + (models.size() - 1) * materials.size());
+  }
   CHECK(Recorded("draw", 1).empty());
   CHECK(linkCalls == materials.size() + 1);
+
+  calls.clear();
+  scene.BeginFrame();
+  {
+    const Render::Scene3DUPtr submission = scene.Acquire();
+    const Render::Cube cube({1, 0, 0}, materials.front());
+    for (size_t i = 0; i < cubeCount; ++i)
+    {
+      submission->AddCube(cube);
+    }
+  }
+  scene.Draw();
+  CHECK(Recorded("draw") == std::vector<GLfloat>{0});
+  CHECK(Recorded("model", 2).size() == cubeCount);
+}
+
+//--------------------------------------------
+//
+// Draws a high-instance fallback batch with the actual vertex and fragment shaders.
+//
+// 1. Mount Cube.vert and Fallback.frag and submit 10,000 unassigned cubes.
+// 2. Draw with a real driver and query the number of generated triangles.
+// 3. Verify twelve triangles per cube, a magenta center pixel and no OpenGL errors.
+//
+//--------------------------------------------
+TEST_CASE("Scene3D draws 10000 real cube instances with the fallback shader", "[OpenGL][Indirect]")
+{
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
+  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
+  GetFileManager().Mount("RenderPluginGLData/Shaders",
+                         CreateDirectoryMountPoint(OPENGL_TEST_SHADERS));
+  Scene3D scene;
+  scene.BeginFrame();
+  constexpr GLuint cubeCount = 10'000;
+  {
+    const Render::Scene3DUPtr submission = scene.Acquire();
+    const Render::Cube outside({4, 0, 0}, {});
+    for (GLuint i = 1; i < cubeCount; ++i)
+    {
+      submission->AddCube(outside);
+    }
+    submission->AddCube(Render::Cube());
+  }
+
+  glViewport(0, 0, 128, 128);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  GLuint query = 0;
+  glGenQueries(1, &query);
+  glBeginQuery(GL_PRIMITIVES_GENERATED, query);
+  scene.Draw();
+  glEndQuery(GL_PRIMITIVES_GENERATED);
+  GLuint triangles = 0;
+  glGetQueryObjectuiv(query, GL_QUERY_RESULT, &triangles);
+  glDeleteQueries(1, &query);
+  CHECK(triangles == 12 * cubeCount);
+  std::array<GLubyte, 4> pixel{};
+  glReadPixels(64, 64, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel.data());
+  CHECK(pixel[0] == 255);
+  CHECK(pixel[1] == 0);
+  CHECK(pixel[2] == 255);
+  CHECK(glGetError() == GL_NO_ERROR);
 }
