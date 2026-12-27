@@ -1,4 +1,4 @@
-# Build, run, and validate
+﻿# Build, run, and validate
 
 Install CMake 3.25 or newer, Conan 2, Ninja, and a C++20 compiler. On Windows, use an x64 Visual Studio Developer Command Prompt and a Conan host profile that matches the compiler and architecture. Use `conan profile detect` if you need a default profile. For localized MSVC installations, run `chcp 65001` so Ninja can read the compiler's header dependency output. The checked-in CI workflow shows the SDK and package settings for its full Windows and Ubuntu builds. [Repository build instructions](../README.md) · [CI workflow](../.github/workflows/ci.yml)
 
@@ -43,6 +43,6 @@ Set-Location out/install/debug/Bin
 
 - In `SimpleGame`, check that both windows draw their own background and rectangle. Resize a window, minimize and restore it, and confirm rendering resumes.
 - In `Hello3D`, check the 3D view, keyboard movement, and mouse look. For a shader change, check that a valid shader reloads and that a compile error leaves the previous working program visible.
-- Check clean exit and review any new OpenGL diagnostics from the launcher. These checks require a window system and an OpenGL 3.3 core-capable driver. [OpenGL setup and diagnostics](Render/OpenGL.md)
+- Check clean exit and review any new OpenGL diagnostics from the launcher. These checks require a window system and an OpenGL 4.3 core driver with `GL_ARB_shader_draw_parameters` and vertex-stage shader storage. [OpenGL setup and diagnostics](Render/OpenGL.md)
 
 The pull-request workflow builds Release on Windows and Ubuntu, runs CTest, and checks installation. The interactive examples exercise the rendering and window lifecycle on the machine used for the smoke test. [CI workflow](../.github/workflows/ci.yml)

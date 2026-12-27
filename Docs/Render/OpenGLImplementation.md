@@ -1,4 +1,4 @@
-# OpenGL module implementation
+﻿# OpenGL module implementation
 
 `RenderPlugin_GL` implements the shared screen device and scene interfaces. Each output has a screen device that records game submissions on the CPU and uses its window's OpenGL context to draw and present them. [Rendering architecture and frame lifecycle](Overview.md) · [OpenGL plugin factory](../../Source/RenderPlugin_GL/dllmain.cpp)
 
@@ -8,8 +8,8 @@ At startup the launcher gets the context requirements from the renderer, passes 
 
 | Entity | Responsibility |
 | --- | --- |
-| `GLPlugin` | Requests OpenGL 3.3 core and a 24-bit depth buffer through `IOpenGLContextRequirements`. It passes the window and its context to the `ScreenDevice` constructor. [OpenGL plugin](../../Source/RenderPlugin_GL/dllmain.cpp) |
-| `OpenGL` | Loads functions once during device construction. Activating a window selects its existing functions for all subsequent GL calls on the launcher thread. [Context initialization](../../Source/RenderPlugin_GL/OpenGL.cpp) |
+| `GLPlugin` | Requests OpenGL 4.3 core and a 24-bit depth buffer through `IOpenGLContextRequirements`. It checks indirect drawing support and transfers the loaded function table to the screen device. [OpenGL plugin](../../Source/RenderPlugin_GL/dllmain.cpp) |
+| `OpenGL` | Loads functions once before device construction. Activating a window selects its existing functions for all subsequent GL calls on the launcher thread. [Context initialization](../../Source/RenderPlugin_GL/OpenGL.cpp) |
 | `GlfwPlugin` | Implements `IOpenGLWindowFactory` and creates a `GlfwWindow` using the requested context settings. [GLFW plugin](../../Source/GlfwWindowPlugin/dllmain.cpp) |
 | `GlfwWindow` | Owns the native window and its OpenGL context. It implements `IOpenGLContext` so the renderer can make the context current, resolve entry points, read framebuffer dimensions in pixels, and swap buffers. [Window implementation](../../Source/GlfwWindowPlugin/GlfwWindow.cpp) |
 
@@ -33,13 +33,13 @@ The launcher renders one output at a time on its main thread. Each device activa
 
 ## Pipeline objects
 
-OpenGL implements the [pipeline concept](Overview.md#pipelines) with C++ objects owned by the scenes. Each object owns a `Program`, a vertex array object (VAO), and the uniform locations used by its draw code. The scene passes in the current frame's data. The pipeline binds its program and VAO, sets depth testing, uploads uniforms, and calls `glDrawArrays()`. The current vertex shaders generate geometry from `gl_VertexID`. [Program](../../Source/RenderPlugin_GL/Program.hpp) · [Built-in shaders](../../Source/RenderPlugin_GL/Assets/Shaders)
+The scene owns its [pipelines](Overview.md#pipelines). Each pipeline owns a linked [Program](../../Source/RenderPlugin_GL/Program.hpp), selects rendering state and uploads uniforms. The 2D pipelines also bind their own VAOs. The 3D scene binds shared geometry and object data.
 
 | Pipeline | When the scene uses it | How it draws |
 | --- | --- | --- |
 | `BackgroundPipeline` | `Scene2D` runs it first if the game submitted a background color. | Uploads the RGB color to `uColor` and draws one full-screen triangle with depth testing disabled. [Background implementation](../../Source/RenderPlugin_GL/Render2D/BackgroundPipeline.cpp) |
 | `Rect2DPipeline` | `Scene2D` passes the frame's rectangles after the background. | Uploads each rectangle's position and size to `uRect` and draws two triangles per rectangle in submission order with depth testing disabled. [Rectangle implementation](../../Source/RenderPlugin_GL/Render2D/Rect2DPipeline.cpp) |
-| `CubePipeline` | `Scene3D` sorts opaque draw commands by pipeline. | Binds once per group, uploads `uView` and `uProjection` once, then uploads `uModel` and draws twelve triangles per cube with depth testing enabled. The scene remaps zero-to-one clip depth when required by the camera. [Cube implementation](../../Source/RenderPlugin_GL/Render3D/CubePipeline.cpp) · [3D scene draw](../../Source/RenderPlugin_GL/Render3D/Scene3D.cpp) |
+| `CubePipeline` | The scene visits each nonempty material group once. | [CubePipeline](../../Source/RenderPlugin_GL/Render3D/CubePipeline.cpp) binds its program, enables depth testing and sets the view and projection matrices. The scene handles the draw and camera depth conversion. |
 
 `Program` owns the linked OpenGL shader program. Its internal `ShaderSource` records the source path, stage, and loaded text while linking is pending. The `TemporaryObject` helper manages temporary shader and program handles during compilation and linking. [Program declaration](../../Source/RenderPlugin_GL/Program.hpp) · [Program implementation](../../Source/RenderPlugin_GL/Program.cpp)
 
@@ -49,6 +49,16 @@ Each device retains cube pipelines by resolved fragment shader path. A failed li
 
 1. The game calls `SetCamera()` and submits seven cubes with `AddCube()`. The second cube carries a transform and the UUID for `Materials/Cube2.mat`. The `Cube` resolves that reference through its `AssetSlot`. [Hello3D source](../../Examples/Hello3D/dllmain.cpp) · [Cube type](../../Source/GameFramework/Render/Primitive3d/Cube.hpp) · [Asset guide](../Assets.md)
 2. During submission, `Scene3D` requests the material from the shared cache and looks up a pipeline by the resolved fragment shader path. The material names `Shaders/Cube2.frag`. The pipeline loads `Shaders/Cube2.gl.frag` and links it with the built-in `Cube.vert`. A cube without a material, or whose material pipeline has no linked program, uses the default `CubePipeline` with `Fallback.frag`. [Scene selection](../../Source/RenderPlugin_GL/Render3D/Scene3D.cpp) · [Cube2.mat](../../Examples/Hello3D/Data/Materials/Cube2.mat) · [Cube pipeline](../../Source/RenderPlugin_GL/Render3D/CubePipeline.cpp)
-3. After sorting, the scene binds each active pipeline once, including its VAO and program. The pipeline enables depth testing, uploads camera matrices for the group and supplies a model matrix for each cube before it issues `glDrawArrays(GL_TRIANGLES, 0, 36)`. The built-in vertex shader defines the cube's triangles and transforms them. The selected fragment shader supplies the surface color. Once both scenes have drawn, the screen device swaps the window's buffers. [Cube draw](../../Source/RenderPlugin_GL/Render3D/CubePipeline.cpp) · [Cube vertex shader](../../Source/RenderPlugin_GL/Assets/Shaders/Cube.vert) · [Cube2 fragment shader](../../Examples/Hello3D/Data/Shaders/Cube2.gl.frag) · [Screen device](../../Source/RenderPlugin_GL/ScreenDevice.cpp)
+3. The scene binds the shared mesh, selects the active material program and draws the group. The [cube vertex shader](../../Source/RenderPlugin_GL/Render3D/CubeGeometryCache/Cube.vert) transforms each instance. [Cube2.gl.frag](../../Examples/Hello3D/Data/Shaders/Cube2.gl.frag) supplies its color. The device swaps buffers after both scenes finish.
 
 See [OpenGL rendering](OpenGL.md) for GLAD configuration and example launch commands.
+
+## Opaque cube batching
+
+1. Each linked pipeline acquires an immutable `MaterialGroup` from the renderer-wide counter. Materials resolving to the same fragment path share a pipeline. Missing or failed materials use the default group when available.
+2. [CubeGeometryCache](../../Source/RenderPlugin_GL/Render3D/CubeGeometryCache/CubeGeometryCache.cpp) retains eight positions, 36 indices and one VAO per device. Its sparse map stores submitted matrices in order within each group. Clearing a frame preserves capacity.
+3. [Scene3D](../../Source/RenderPlugin_GL/Render3D/Scene3D.cpp) visits the default group then cached custom pipelines. [DrawCallBuffer](../../Source/RenderPlugin_GL/DrawCallBuffer.cpp) copies nonempty groups into contiguous staging storage. Each command records its first matrix as `baseInstance` and its group size as `instanceCount`.
+4. The scene uploads the matrices and commands once each, growing buffers with `glBufferData` and reusing storage with `glBufferSubData`. The vertex shader indexes the `std430` matrix array at binding zero using `gl_BaseInstanceARB + gl_InstanceID`.
+5. The scene calls `glMultiDrawElementsIndirect` once per active pipeline with one 20-byte command for all cube instances. The CPU knows the count. No compute pass or count buffer is required.
+
+Oversized groups are rejected with a diagnostic. Failed buffer growth skips the 3D draw. If the mesh allocation fails, the cache releases partial resources and accepts no instances. Context loss discards GPU handles without calling an unavailable driver.

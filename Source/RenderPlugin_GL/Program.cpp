@@ -23,7 +23,7 @@ struct TemporaryObject
   }
 };
 
-/// @brief Identifies the OpenGL 3.3 stage from the shader file extension.
+/// @brief Identifies the OpenGL shader stage from the shader file extension.
 GLenum ShaderStage(const std::filesystem::path & path)
 {
   const auto extension = path.extension();

@@ -71,6 +71,6 @@ The launcher drains the framework task queue on its main thread before rendering
 
 Games using cube UUIDs need only GameFramework. Consumers of concrete material data link both `Assets` and `GameFramework` directly and include `<Assets.hpp>`. The JSON parser stays private to Assets.
 
-Each screen device links the selected fragment shader with its built-in cube vertex shader on first submission. Materials selecting the same shader share a pipeline on that device. The [scene](../Source/RenderPlugin_GL/Render3D/Scene3D.cpp) sorts opaque cubes by pipeline. Each group binds once and uploads its camera matrices once. Each cube still needs a model matrix and a draw call.
+Each screen device links the selected fragment shader with its built-in cube vertex shader on first submission. Materials selecting the same shader share a pipeline on that device. The [scene](../Source/RenderPlugin_GL/Render3D/Scene3D.cpp) groups opaque cubes as they arrive. Each active pipeline binds once and uploads its camera matrices once. One indexed indirect draw renders all cubes in that group using model matrices from the [shared scene SSBO](Render/OpenGLImplementation.md#opaque-cube-batching).
 
 An unassigned cube uses the magenta fallback. For unexpected magenta, check the manifest type, JSON path, deployed GL variant and shader diagnostics. Failed links are remembered per device. If fallback also fails, only affected cubes are skipped. Restart after editing materials or shaders.

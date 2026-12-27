@@ -1,6 +1,6 @@
 ﻿# OpenGL rendering
 
-`RenderPlugin_GL` is a sibling of `RenderPlugin_RHI`. The launcher selects the renderer through its existing third plugin argument. The GL backend implements the same screen device and scene interfaces, targets OpenGL 3.3 core, and ships its own desktop GLSL shaders.
+`RenderPlugin_GL` is a sibling of `RenderPlugin_RHI`. The launcher selects the renderer through its existing third plugin argument. The GL backend implements the same screen device and scene interfaces, targets OpenGL 4.3 core, and ships its own desktop GLSL shaders.
 
 See [OpenGL module implementation](OpenGLImplementation.md) for ownership, scene recording, and the draw sequence. [Rendering architecture and frame lifecycle](Overview.md) describes the shared renderer contracts.
 
@@ -10,7 +10,7 @@ GLFW needs the context requirements before it creates a window. The launcher loa
 
 | Interface | Responsibility |
 | --- | --- |
-| `IOpenGLContextRequirements` | The renderer requests an OpenGL 3.3 core context and a 24-bit depth buffer. |
+| `IOpenGLContextRequirements` | The renderer requests an OpenGL 4.3 core context and a 24-bit depth buffer. |
 | `IOpenGLWindowFactory` | The window plugin accepts the request and sets GLFW creation hints per window. |
 | `IOpenGLContext` | The window can make its context current, resolve entry points, report framebuffer dimensions in pixels, and swap buffers. |
 
@@ -25,7 +25,7 @@ Renderer code includes [OpenGL.h](../../Source/RenderPlugin_GL/OpenGL.h) and cal
 | Native OpenGL context | The GLFW window owns it. |
 | GL entry points | Each screen device owns an `OpenGL` value member constructed before both scenes and destroyed after them. |
 | Scenes | Each screen device owns its `Scene2D` and `Scene3D` by value. |
-| Programs and VAOs | Each pipeline owns one program and one VAO for its device's context. |
+| Programs and VAOs | Each pipeline owns its program. The 2D pipelines own their VAOs and the cube geometry cache shares a VAO across cube pipelines. |
 
 Each window's context has independent GL objects. The [OpenGL constructor](../../Source/RenderPlugin_GL/OpenGL.cpp) calls `gladLoadGLContextUserPtr()` once using the window's `GetProcAddress()`. On the launcher thread, `Activate()` makes the native context current and selects its existing table through the non-owning `OpenGL::s_active` pointer. Only issue GL calls after successful initialization or activation. Failed activation and destruction of the active instance clear the pointer. Destroying an inactive instance leaves the selection intact.
 
@@ -37,10 +37,10 @@ These options control the GLAD source Conan generates. At runtime, the loader in
 | --- | --- |
 | `shared=False` | Links GLAD statically into the renderer. The pinned recipe already defaults to this. |
 | `gl_profile=core` | Generates the core-profile API. |
-| `gl_version=3.3` | Matches the renderer baseline. The pinned recipe already defaults to 3.3. |
+| `gl_version=4.3` | Enables shader storage and indexed multi-draw indirect. |
 | `multicontext=True` | Generates a separate function table for each device. |
 | `no_loader=True` | Omits GLAD's built-in platform loader because GLFW resolves the functions. |
-| `extensions=GL_KHR_debug` | Limits extension generation to the debug extension. An empty extension list in the recipe includes all extensions. |
+| `extensions=GL_KHR_debug,GL_ARB_shader_draw_parameters` | Supports diagnostics and exposes the base instance to the cube shader. |
 | `debug_layer=False` | Disables GLAD call wrappers, which the recipe otherwise enables in Debug builds. |
 
 All seven options remain explicit in [conanfile.txt](../../conanfile.txt). All builds register a driver error callback when the context supports KHR_debug or core debug output and the callback entry point resolves.
@@ -59,19 +59,19 @@ GPU calls run on the launcher thread. Windows render one at a time with the appr
 | Scene | Pipelines and draw order |
 | --- | --- |
 | `Scene2D` | Draws the background with `BackgroundPipeline` and then the submitted rectangles with `Rect2DPipeline`. |
-| `Scene3D` | Sorts opaque cube commands by program. Each active pipeline binds once and uploads the view and projection matrices for its group. |
+| `Scene3D` | Groups cube transforms by resolved pipeline during submission. Each active pipeline binds once and uploads the view and projection matrices for its group. |
 
-The scene objects persist across frames. The framework scene handles record into those objects for the current frame. The scenes, submissions, and concrete pipelines have separate files grouped under Render2D and Render3D. The 3D scene remaps zero-to-one projection depth to the OpenGL 3.3 clip range before passing matrices to its pipelines.
+The scene objects persist across frames. The framework scene handles record into those objects for the current frame. The scenes, submissions, and concrete pipelines have separate files grouped under Render2D and Render3D. The 3D scene remaps zero-to-one projection depth to the OpenGL 4.3 clip range before passing matrices to its pipelines.
 
-Each pipeline owns its VAO and its drawing state. The current primitives generate their geometry in their vertex shaders.
+The 2D shaders generate vertices procedurally. The [3D draw path](OpenGLImplementation.md#opaque-cube-batching) uses persistent indexed geometry, a shared object SSBO and CPU-generated indirect commands. Device creation requires `GL_ARB_shader_draw_parameters` and at least one vertex-stage shader storage block.
 
 ## Shaders and materials
 
-The renderer owns its desktop GLSL background, rectangle, cube, and fallback shaders under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
+The [cube vertex shader](../../Source/RenderPlugin_GL/Render3D/CubeGeometryCache/Cube.vert) lives with the geometry cache. Background, rectangle and fallback shaders live under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
 
 Game materials use [JSON `.mat` files](../Materials.md) with a `fragmentShader` field. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
-Each concrete pipeline directly owns its VAO and [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader()` infers a stage from the file extension, queues the source, and returns the builder for chaining. `Program::Link()` compiles those stages and links them, and consumes the queued source text on success or failure. Temporary GL shader objects are released after linking. Concrete pipelines choose the shaders and bind their own uniforms.
+Each concrete pipeline owns its [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader()` infers a stage from the file extension, queues the source, and returns the builder for chaining. `Program::Link()` compiles those stages and links them, and consumes the queued source text on success or failure. Temporary GL shader objects are released after linking. Concrete pipelines choose the shaders and bind their own uniforms.
 
 Each device owns its built-in pipelines. On first submission, `CubePipeline::Create` links the selected shader pair. Materials with the same resolved fragment path share the resulting pipeline on that device. OpenGL keeps these programs for the device's lifetime and ignores render-cache invalidation signals. Restart the launcher to pick up GLSL edits.
 
@@ -86,6 +86,6 @@ Follow the repository's [build instructions](../../README.md) to install Conan d
 
 Use `SimpleGame` to check two-window rendering, resize, minimize, restore, and shutdown. Use `Hello3D` to check material rendering and the fallback program. When testing shader edits, restart the example after each change.
 
-All renderer tests open real GLFW windows and construct `OpenGL` through the same path as the renderer. Run `ctest --preset debug -L graphics` on a graphics desktop or use `xvfb-run -a ctest --preset debug -L graphics` on Linux with Mesa and Xvfb.
+Graphics integration tests open real GLFW windows and construct `OpenGL` through the same path as the renderer. Run `ctest --preset debug -L graphics` on a graphics desktop or use `xvfb-run -a ctest --preset debug -L graphics` on Linux with Mesa and Xvfb.
 
 The [context test](../../Source/RenderPlugin_GL/Tests/Test_Contexts.cpp) checks entry-point reuse, switching, failure recovery, independent GL state, and window recreation. The [program tests](../../Source/RenderPlugin_GL/Tests/Test_Programs.cpp) verify a real clear operation and replace selected functions after initialization to simulate shader failures and count resource deletions.
