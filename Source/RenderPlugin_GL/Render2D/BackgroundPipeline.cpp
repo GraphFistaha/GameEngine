@@ -2,6 +2,8 @@
 
 #include <stdexcept>
 
+#include <BuiltinShaders.hpp>
+
 namespace RenderPluginGL
 {
 using namespace GameFramework;
@@ -28,8 +30,8 @@ void BackgroundPipeline::Abandon() noexcept
 
 void BackgroundPipeline::InitShaders()
 {
-  if (!m_program.AttachShader("RenderPluginGLData/Shaders/Background.vert")
-         .AttachShader("RenderPluginGLData/Shaders/Background.frag")
+  if (!m_program.AttachShader(BuiltinShaders::Get(BuiltinShaders::BackgroundVertex))
+         .AttachShader(BuiltinShaders::Get(BuiltinShaders::BackgroundFragment))
          .Link())
   {
     return;

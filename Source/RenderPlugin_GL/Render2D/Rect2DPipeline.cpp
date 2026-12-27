@@ -2,6 +2,8 @@
 
 #include <stdexcept>
 
+#include <BuiltinShaders.hpp>
+
 namespace RenderPluginGL
 {
 using namespace GameFramework;
@@ -28,8 +30,8 @@ void Rect2DPipeline::Abandon() noexcept
 
 void Rect2DPipeline::InitShaders()
 {
-  if (!m_program.AttachShader("RenderPluginGLData/Shaders/Rectangle.vert")
-         .AttachShader("RenderPluginGLData/Shaders/Fallback.frag")
+  if (!m_program.AttachShader(BuiltinShaders::Get(BuiltinShaders::RectangleVertex))
+         .AttachShader(BuiltinShaders::Get(BuiltinShaders::FallbackFragment))
          .Link())
   {
     return;
