@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 #include <Assets/AssetsRegistry.hpp>
 #include <Assets/Utils.hpp>
@@ -118,4 +120,49 @@ TEST_CASE("Upload databases", "[AssetsRegistry]")
   GetAssetsRegistry().DeleteDatabase(s_testDir / s_MainModule);
   GetAssetsRegistry().DeleteDatabase(s_testDir / s_ModModule1);
   GetAssetsRegistry().DeleteDatabase(s_testDir / s_ModModule2);
+}
+
+static_assert(std::is_default_constructible_v<Asset>);
+static_assert(std::is_copy_constructible_v<Asset>);
+static_assert(std::is_copy_assignable_v<Asset>);
+static_assert(!std::is_convertible_v<Asset, bool>);
+
+//--------------------------------------------
+//
+// Copies and replaces independent metadata values.
+//
+// 1. Check every field of a default asset.
+// 2. Copy and move an asset with a long path through construction and assignment.
+// 3. Replace its path repeatedly and verify self-assignment preserves the metadata.
+//
+//--------------------------------------------
+TEST_CASE("Asset values own their metadata", "[Asset]")
+{
+  Asset value;
+  CHECK_FALSE(value);
+  CHECK(value.GetUUID().IsNull());
+  CHECK(value.GetPath().empty());
+  CHECK(value.GetType() == AssetType::Unknown);
+
+  const Uuid id = Uuid::MakeRandomUuid();
+  const std::filesystem::path path = std::string(128, 'a') + ".mat";
+  const Asset source(AssetType::Material, id, path);
+  REQUIRE(source);
+  Asset copy(source);
+  Asset moved(std::move(copy));
+  CHECK(moved.GetUUID() == id);
+  CHECK(moved.GetPath() == path);
+  value = std::move(moved);
+  CHECK(value.GetUUID() == id);
+  CHECK(value.GetPath() == path);
+  for (int i = 0; i < 4; ++i)
+  {
+    value = Asset(AssetType::Text, {}, path / "replacement.txt");
+    CHECK(value.GetPath() == path / "replacement.txt");
+    value = source;
+  }
+  value = value;
+  CHECK(value.GetType() == AssetType::Material);
+  CHECK(value.GetPath() == path);
+  CHECK(value.GetUUID() == id);
 }
