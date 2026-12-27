@@ -72,7 +72,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
     registration.Preload();
     held = cache->Get<Material>(&source);
     REQUIRE(held);
-    CHECK(held->GetFragmentShader() == "Shared.frag");
+    CHECK(held->GetFragmentShaderAsset().GetPath() == "Shared.frag");
     registration.Preload();
     CHECK(generic->Load<Material>(&source) == held);
     const Asset sameId(AssetType::Material, source.GetUUID(), source.GetPath());
@@ -100,7 +100,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
   }
   CHECK_FALSE(caches.Get<MaterialCache>());
   CHECK(unheld.expired());
-  CHECK(held->GetFragmentShader() == "Shared.frag");
+  CHECK(held->GetFragmentShaderAsset().GetPath() == "Shared.frag");
 }
 
 //--------------------------------------------
@@ -147,7 +147,7 @@ TEST_CASE("Deferred material requests publish once and respect cache lifetime", 
     worker.DoTasks();
     const std::shared_ptr<Material> first = cache.Get<Material>(&asset);
     REQUIRE(first);
-    CHECK(first->GetFragmentShader() == "Deferred.frag");
+    CHECK(first->GetFragmentShaderAsset().GetPath() == "Deferred.frag");
     CHECK(cache.Load<Material>(&asset) == first);
   }
   std::ofstream(path) << valid;
@@ -185,7 +185,7 @@ TEST_CASE("Deferred material requests publish once and respect cache lifetime", 
   CHECK_FALSE(cache->Get<Material>(&asset));
   const std::shared_ptr<Material> repaired = cache->Load<Material>(&asset, false /*async*/);
   REQUIRE(repaired);
-  CHECK(repaired->GetFragmentShader() == "Deferred.frag");
+  CHECK(repaired->GetFragmentShaderAsset().GetPath() == "Deferred.frag");
 
   const Asset emptyPath(AssetType::Material, Uuid::MakeRandomUuid(), {});
   CHECK_FALSE(cache->Load<Material>(&emptyPath, true /*async*/));
