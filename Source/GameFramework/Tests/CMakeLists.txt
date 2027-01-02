@@ -6,6 +6,7 @@ PUBLIC
 	"Test_StaticString.cpp"
 	"Test_Storage.cpp"
 	"Test_Files.cpp"
+	"Test_StringId.cpp"
 	"Test_Assets.cpp"
 )
 
