@@ -9,8 +9,8 @@
 #include <memory>
 
 #include <Assets/AssetCache.hpp>
-#include <Materials/Material.hpp>
-#include <Materials/MaterialCache.hpp>
+#include <Render/Materials/Material.hpp>
+#include <Render/Materials/MaterialCache.hpp>
 #include <Render3D/Scene3DSubmission.hpp>
 
 namespace RenderPluginGL
@@ -66,9 +66,9 @@ CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
     return m_defaultPipeline.get();
   }
 
-  Assets::MaterialCache * cache = GetAssetCacheRegistry().Get<Assets::MaterialCache>();
-  const std::shared_ptr<Assets::Material> data =
-    cache ? cache->Load<Assets::Material>(material, false /*async*/) : nullptr;
+  GameFramework::MaterialCache * cache = GetAssetCacheRegistry().Get<GameFramework::MaterialCache>();
+  const std::shared_ptr<GameFramework::Material> data =
+    cache ? cache->Load<GameFramework::Material>(material, false /*async*/) : nullptr;
   if (!data)
   {
     return m_defaultPipeline.get();

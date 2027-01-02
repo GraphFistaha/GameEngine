@@ -4,7 +4,7 @@
 #include <memory>
 #include <stdexcept>
 
-#include <Assets.hpp>
+#include <Render/Materials/MaterialCacheRegistration.hpp>
 #include <Game/Time.hpp>
 #include <GameFramework.hpp>
 #include <PluginInterfaces/OpenGLContext.hpp>
@@ -35,7 +35,7 @@ int main(int argc, const char * argv[])
     std::printf("Incorrect launch format");
     return -1;
   }
-  const Assets::CacheRegistration registration;
+  const GameFramework::MaterialCacheRegistration registration;
   std::unique_ptr<GameFramework::IPluginLoader> gamePlugin;
   std::unique_ptr<GameFramework::IPluginLoader> windowsPlugin;
   std::unique_ptr<GameFramework::IPluginLoader> renderPlugin;

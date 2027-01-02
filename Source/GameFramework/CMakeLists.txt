@@ -65,6 +65,8 @@ PRIVATE
 	"Render/Primitive3d/Cube.cpp"
 	"Render/Primitive3d/Camera.cpp"
 	"Render/Primitive3d/Camera.hpp"
+	"Render/Materials/MaterialCacheRegistration.hpp"
+	"Render/Materials/MaterialCacheRegistration.cpp"
 	"Render/Materials/Material.hpp"
 	"Render/Materials/Material.cpp"
 	"Render/Materials/MaterialCache.hpp"
