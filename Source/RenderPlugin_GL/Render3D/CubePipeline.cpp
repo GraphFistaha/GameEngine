@@ -20,9 +20,16 @@ using namespace GameFramework;
 std::unique_ptr<CubePipeline> CubePipeline::Create(const Asset & fragmentShader)
 {
   auto program = std::make_unique<Program>();
-  if (!program->AttachShader(CubeGeometryCache::GetVertexShader())
-         .AttachShader(fragmentShader)
-         .Link())
+  program->AttachShader(CubeGeometryCache::GetVertexShader());
+  if (OpenGL::GetActiveOpenGL()->SupportsBindlessTextures())
+  {
+    program->AttachShader(fragmentShader, {"BINDLESS_TEXTURES"});
+  }
+  else
+  {
+    program->AttachShader(fragmentShader);
+  }
+  if (!program->Link())
   {
     return {};
   }
@@ -36,7 +43,7 @@ std::unique_ptr<CubePipeline> CubePipeline::Create(const Asset & fragmentShader)
 //
 //--------------------------------------------
 CubePipeline::CubePipeline(std::unique_ptr<Program> linkedProgram)
-  : m_materialGroup(AcquireMaterialGroup())
+  : m_groups{{MaterialData{}, AcquireMaterialGroup()}}
   , m_program(std::move(linkedProgram))
   , m_view(m_program->UniformLocation("uView"))
   , m_projection(m_program->UniformLocation("uProjection"))
@@ -52,12 +59,37 @@ CubePipeline::~CubePipeline() = default;
 
 //--------------------------------------------
 //
-// Identifies all instances submitted for this material.
+// A draw must sample the same handles across all instances on ARB_bindless_texture.
+//
+//--------------------------------------------
+MaterialGroup CubePipeline::ResolveGroup(const MaterialData & material)
+{
+  auto [entry, inserted] = m_groups.try_emplace(material);
+  if (inserted)
+  {
+    entry->second = AcquireMaterialGroup();
+  }
+  return entry->second;
+}
+
+//--------------------------------------------
+//
+// Borrow the group keys until the pipeline is released.
+//
+//--------------------------------------------
+const std::map<MaterialData, MaterialGroup> & CubePipeline::GetGroups() const noexcept
+{
+  return m_groups;
+}
+
+//--------------------------------------------
+//
+// The zero-handle pair sorts first and exists for the pipeline lifetime.
 //
 //--------------------------------------------
 MaterialGroup CubePipeline::GetMaterialGroup() const noexcept
 {
-  return m_materialGroup;
+  return m_groups.begin()->second;
 }
 
 //--------------------------------------------

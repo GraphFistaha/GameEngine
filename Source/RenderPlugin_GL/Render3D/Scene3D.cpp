@@ -5,17 +5,37 @@
 #include "Scene3D.hpp"
 
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <memory>
+#include <optional>
 
 #include <Assets/AssetCache.hpp>
 #include <Render/Materials/Material.hpp>
 #include <Render/Materials/MaterialCache.hpp>
 #include <Render3D/Scene3DSubmission.hpp>
+#include <Textures/BindlessTexturePalette.hpp>
 
 namespace RenderPluginGL
 {
 using namespace GameFramework;
+
+//--------------------------------------------
+//
+// Only texture-backed materials require the optional bindless extension.
+//
+//--------------------------------------------
+Scene3D::Scene3D()
+  : m_textureCache(OpenGL::GetActiveOpenGL()->SupportsBindlessTextures()
+                     ? std::make_unique<BindlessTexturePalette>()
+                     : nullptr)
+{
+  if (!OpenGL::GetActiveOpenGL()->SupportsBindlessTextures())
+  {
+    std::fputs("OpenGL bindless textures unavailable. Textured materials will use fallback.\n",
+               stderr);
+  }
+}
 
 //--------------------------------------------
 //
@@ -48,9 +68,10 @@ void Scene3D::BeginFrame() noexcept
 void Scene3D::SubmitCube(const Render::Cube & cube)
 {
   const Asset material = cube.GetMaterial();
-  if (const CubePipeline * pipeline = ResolvePipeline(material ? &material : nullptr))
+  MaterialData resolved{};
+  if (CubePipeline * pipeline = ResolvePipeline(material ? &material : nullptr, resolved))
   {
-    m_cubeGeometryCache.Push(pipeline->GetMaterialGroup(), cube);
+    m_cubeGeometryCache.Push(pipeline->ResolveGroup(resolved), cube);
   }
 }
 
@@ -59,7 +80,7 @@ void Scene3D::SubmitCube(const Render::Cube & cube)
 // Shares a device pipeline across materials that select the same GL shader.
 //
 //--------------------------------------------
-CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
+CubePipeline * Scene3D::ResolvePipeline(const Asset * material, MaterialData & resolved)
 {
   if (!material)
   {
@@ -75,6 +96,25 @@ CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
     return m_defaultPipeline.get();
   }
 
+  MaterialData handles{};
+  for (const TextureSlot & slot : data->GetTextures())
+  {
+    const std::optional<TextureHandle> handle = m_textureCache.Resolve(slot);
+    if (!handle)
+    {
+      return m_defaultPipeline.get();
+    }
+    switch (slot.semantic)
+    {
+      case TextureSemantic::Diffuse:
+        handles.diffuseTexture = *handle;
+        break;
+      case TextureSemantic::Normal:
+        handles.normalTexture = *handle;
+        break;
+    }
+  }
+
   const Asset shader = data->GetFragmentShader();
   std::filesystem::path fragment = shader.GetPath();
   fragment.replace_extension(".gl.frag");
@@ -85,33 +125,53 @@ CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
     const Asset variant(shader.GetType(), shader.GetUUID(), fragment);
     entry->second = CubePipeline::Create(variant);
   }
-  return entry->second ? entry->second.get() : m_defaultPipeline.get();
+  if (!entry->second)
+  {
+    return m_defaultPipeline.get();
+  }
+  resolved = handles;
+  return entry->second.get();
 }
 
 //--------------------------------------------
 //
-// Appends one indirect command for a nonempty group and records its pipeline.
+// Keep all material commands for one pipeline contiguous for a single multi-draw.
 //
 //--------------------------------------------
 void Scene3D::PrepareBatch(CubePipeline * pipeline)
 {
-  if (pipeline)
+  if (!pipeline)
   {
-    const DrawCall draw = m_cubeGeometryCache.GetDrawCommand(pipeline->GetMaterialGroup());
-    if (!draw.transforms.empty())
+    return;
+  }
+  uint32_t first = 0;
+  GLsizei count = 0;
+  for (const auto & [material, group] : pipeline->GetGroups())
+  {
+    const DrawCall draw = m_cubeGeometryCache.GetDrawCommand(group);
+    if (draw.transforms.empty())
     {
-      const uint32_t index = m_drawCallBuffer.AddDrawCall(draw.command, draw.transforms);
-      if (index != UINT32_MAX)
-      {
-        m_batches.emplace_back(pipeline, index);
-      }
+      continue;
     }
+    const uint32_t index = m_drawCallBuffer.AddDrawCall(draw.command, draw.transforms, material);
+    if (index != UINT32_MAX)
+    {
+      if (!count)
+      {
+        first = index;
+      }
+      ++count;
+    }
+  }
+  if (count)
+  {
+    m_batches.emplace_back(pipeline, first, count);
   }
 }
 
 //--------------------------------------------
 //
-// Uploads all groups once and issues one indexed indirect draw per active pipeline.
+// Uploads all groups once and issues one multi-draw per active pipeline.
 //
 //--------------------------------------------
 void Scene3D::Draw()
@@ -121,7 +181,7 @@ void Scene3D::Draw()
   {
     PrepareBatch(pipeline.get());
   }
-  if (m_batches.empty() || !m_drawCallBuffer.Upload())
+  if (m_batches.empty() || !m_drawCallBuffer.Upload() || !m_textureCache.Bind())
   {
     return;
   }
@@ -139,12 +199,12 @@ void Scene3D::Draw()
 
   m_drawCallBuffer.Bind();
   m_cubeGeometryCache.Bind();
-  for (const auto & [pipeline, index] : m_batches)
+  for (const auto & [pipeline, index, count] : m_batches)
   {
     pipeline->Bind(view, projection);
     const uintptr_t offset = index * sizeof(MultiDrawElementsCommand);
     glMultiDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT,
-                                reinterpret_cast<const void *>(offset), 1, 0);
+                                reinterpret_cast<const void *>(offset), count, 0);
   }
 }
 
@@ -155,6 +215,7 @@ void Scene3D::Draw()
 //--------------------------------------------
 void Scene3D::Abandon() noexcept
 {
+  m_textureCache.Abandon();
   m_cubeGeometryCache.Abandon();
   m_drawCallBuffer.Abandon();
   if (m_defaultPipeline)
