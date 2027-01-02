@@ -12,6 +12,7 @@ GameEngine is a C++20 framework for games packaged as shared libraries. A game d
 | Create a game plugin | [How to add a game plugin](AddAGamePlugin.md) |
 | Resolve a virtual path, mount a directory, or open a file stream | [Virtual file system](VirtualFileSystem.md) |
 | Define a JSON material and attach it to a cube | [Materials](Materials.md) |
+| Sample diffuse and normal maps in OpenGL | [Material textures](Render/Textures.md) |
 | Compare and share textual identifiers | [StringId](StringId.md) |
 | Look up an asset ID, load its data, or track cache ownership | [Assets and caches](Assets.md) |
 | Follow one window from device setup to a presented frame | [Rendering architecture and frame lifecycle](Render/Overview.md) |

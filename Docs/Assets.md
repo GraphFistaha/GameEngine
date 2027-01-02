@@ -72,6 +72,10 @@ uuid;type;path
 - The loader warns and skips invalid rows. Registering a category later requires deleting and reloading that database to recover skipped rows. Constructing an asset with an unknown category produces empty metadata. A slot created with an unknown category rejects all assignments.
 - Implement the reader in the consuming module. Validate input before publishing a value. A shared cache is optional. To add one, implement `IAssetCache`, define its `CachedAsset` alias and pair `ConstructCache<CacheType>()` with `DestroyCache<CacheType>()` before the owning module unloads.
 
+## Picture assets
+
+Register images as `Picture`. [Image](../Source/GameFramework/Render/Textures/Image.hpp) implements `IAssetData` and `BinaryReadable`. Use `Image::ReadBinary(virtualPath)` to decode a whole file, or `reader.ReadValue(image)` to consume the remaining stream. A failed stream read returns zero and preserves the destination. The GL [texture cache](Render/Textures.md) retains uploaded resources per device and releases the temporary CPU image after upload.
+
 ## OpenGL material example
 
 [Hello3D](../Examples/Hello3D/dllmain.cpp) uses the UUIDs of two JSON materials. The launcher preloads them through the shared [material cache](../Source/GameFramework/Render/Materials/MaterialCache.cpp). OpenGL groups opaque cubes by resolved shader program per device. See [Materials](Materials.md) for the authoring workflow.

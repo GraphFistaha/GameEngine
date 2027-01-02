@@ -40,7 +40,7 @@ These options control the GLAD source Conan generates. At runtime, the loader in
 | `gl_version=4.3` | Enables shader storage and indexed multi-draw indirect. |
 | `multicontext=True` | Generates a separate function table for each device. |
 | `no_loader=True` | Omits GLAD's built-in platform loader because GLFW resolves the functions. |
-| `extensions=GL_KHR_debug,GL_ARB_shader_draw_parameters` | Supports diagnostics and exposes the base instance to the cube shader. |
+| `extensions=GL_KHR_debug,GL_ARB_shader_draw_parameters,GL_ARB_bindless_texture` | Loads diagnostics, draw parameters and optional bindless sampling commands. |
 | `debug_layer=False` | Disables GLAD call wrappers, which the recipe otherwise enables in Debug builds. |
 
 All seven options remain explicit in [conanfile.txt](../../conanfile.txt). All builds register a driver error callback when the context supports KHR_debug or core debug output and the callback entry point resolves.
@@ -59,13 +59,15 @@ GPU calls run on the launcher thread. Windows render one at a time with the appr
 | Scene | Pipelines and draw order |
 | --- | --- |
 | `Scene2D` | Draws the background with `BackgroundPipeline` and then the submitted rectangles with `Rect2DPipeline`. |
-| `Scene3D` | Groups cube transforms by resolved pipeline during submission. Each active pipeline binds once and uploads the view and projection matrices for its group. |
+| `Scene3D` | Groups cube transforms by resolved pipeline and texture handles during submission. Each active pipeline binds once and uploads the view and projection matrices for its group. |
 
 The scene objects persist across frames. The framework scene handles record into those objects for the current frame. The scenes, submissions, and concrete pipelines have separate files grouped under Render2D and Render3D. The 3D scene remaps zero-to-one projection depth to the OpenGL 4.3 clip range before passing matrices to its pipelines.
 
 The 2D shaders generate vertices procedurally. The [3D draw path](OpenGLImplementation.md#opaque-cube-batching) uses persistent indexed geometry, a shared object SSBO and CPU-generated indirect commands. Device creation requires `GL_ARB_shader_draw_parameters` and at least one vertex-stage shader storage block.
 
 ## Shaders and materials
+
+[Material textures](Textures.md) require `GL_ARB_bindless_texture`. Without it, the renderer logs a warning on scene creation and sends textured cubes to the magenta fallback. Shader-only materials and 2D rendering remain available.
 
 The [cube vertex shader](../../Source/RenderPlugin_GL/Assets/Shaders/Cube.vert) and the background, rectangle and fallback shaders live under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The plugin registers their [manifest](../../Source/RenderPlugin_GL/Assets/.assetList) before device creation. Keep each UUID in sync with [BuiltinShaders.hpp](../../Source/RenderPlugin_GL/Shaders/BuiltinShaders.hpp). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
 
