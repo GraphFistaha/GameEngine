@@ -24,13 +24,14 @@ enum ActionCode
   RotateCamera
 };
 
-/// Displays cubes using two registered materials and the default pipeline.
+/// Displays cubes using solid and textured materials and the default pipeline.
 class Hello3D : public GameFramework::GamePlugin
 {
   float t = 0.0;
   FPSCamera m_camera{Vec3f{0.0, -1.0, 0.0}};
   GameFramework::Uuid mat1;
   GameFramework::Uuid mat2;
+  GameFramework::Uuid m_tiles;
 
 public:
   /// Loads the game data from the plugin directory.
@@ -77,6 +78,11 @@ Hello3D::Hello3D(const std::filesystem::path & path)
   GetAssetsRegistry().LoadDatabase(path / "Hello3D_Data");
   const Asset red = GetAssetsRegistry().GetAsset("Materials/Cube1.mat");
   const Asset blue = GetAssetsRegistry().GetAsset("Materials/Cube2.mat");
+  const Asset tiles = GetAssetsRegistry().GetAsset("Materials/Tiles.mat");
+  if (tiles && tiles.GetType() == AssetTypes::Material)
+  {
+    m_tiles = tiles.GetUUID();
+  }
   if (red && red.GetType() == AssetTypes::Material)
   {
     mat1 = red.GetUUID();
@@ -221,6 +227,7 @@ void Hello3D::Render(GameFramework::IDevice & device)
     scene->AddCube(Render::Cube(Vec3f{0, 2, 0}, mat2));
     scene->AddCube(Render::Cube(Vec3f{3, 2, 0}, mat1));
     scene->AddCube(Render::Cube());
+    scene->AddCube(Render::Cube(Vec3f{-2, 0, 0}, m_tiles));
     scene->AddCube(Render::Cube(Vec3f{-3, -2, 0}, mat2));
     scene->AddCube(Render::Cube(Vec3f{0, -2, 0}, mat1));
     scene->AddCube(Render::Cube(Vec3f{3, -2, 0}, mat2));
