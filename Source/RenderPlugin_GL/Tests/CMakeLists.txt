@@ -3,6 +3,7 @@
 find_package(Catch2 CONFIG REQUIRED)
 
 add_executable(${test_target}
+  Test_GLSLShader.cpp
   Test_Contexts.cpp
   Test_Programs.cpp
   Test_ShaderPreprocessor.cpp
@@ -31,10 +32,11 @@ target_compile_definitions(${test_target} PRIVATE
 add_dependencies(${test_target} GlfwWindowPlugin)
 target_link_libraries(${test_target} PRIVATE GameFramework glad::glad Catch2::Catch2WithMain)
 
-add_test(NAME ${test_target} COMMAND ${test_target})
+add_test(NAME ${test_target} COMMAND ${test_target} "~[GLSLReader]")
+add_test(NAME GLSLReader_Tests COMMAND ${test_target} "[GLSLReader]")
 set_tests_properties(${test_target} PROPERTIES LABELS "graphics")
 if(WIN32)
-  set_tests_properties(${test_target} PROPERTIES
+  set_tests_properties(${test_target} GLSLReader_Tests PROPERTIES
     ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:GameFramework>"
   )
 endif()

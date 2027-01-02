@@ -24,10 +24,6 @@ target_include_directories(${this_target}
 
 target_link_libraries(${this_target} PRIVATE GameFramework)
 
-if(BUILD_TESTING)
-  add_subdirectory(Tests)
-endif()
-
 install(TARGETS ${this_target}
   RUNTIME DESTINATION Bin
   LIBRARY DESTINATION Lib
