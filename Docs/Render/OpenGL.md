@@ -67,11 +67,38 @@ The 2D shaders generate vertices procedurally. The [3D draw path](OpenGLImplemen
 
 ## Shaders and materials
 
-The [cube vertex shader](../../Source/RenderPlugin_GL/Assets/Shaders/Cube.vert) and the background, rectangle and fallback shaders live under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The plugin registers their [manifest](../../Source/RenderPlugin_GL/Assets/.assetList) before device creation. Keep each UUID in sync with [BuiltinShaders.hpp](../../Source/RenderPlugin_GL/BuiltinShaders.hpp). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
+The [cube vertex shader](../../Source/RenderPlugin_GL/Assets/Shaders/Cube.vert) and the background, rectangle and fallback shaders live under [Assets/Shaders](../../Source/RenderPlugin_GL/Assets/Shaders). The plugin registers their [manifest](../../Source/RenderPlugin_GL/Assets/.assetList) before device creation. Keep each UUID in sync with [BuiltinShaders.hpp](../../Source/RenderPlugin_GL/Shaders/BuiltinShaders.hpp). The install stages them in `Bin/RenderPluginGLData/Shaders`. The OpenGL driver compiles these sources.
 
 Game materials use [JSON `.mat` files](../Materials.md) with a `fragmentShader` field. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
-Each concrete pipeline owns its [Program](../../Source/RenderPlugin_GL/Program.hpp). `Program::AttachShader(const Asset &)` queues a shared [GLSL source](../Assets.md#glsl-source-assets) and returns the builder for chaining. The source loader determines the stage from the final extension. An invalid attachment fails the next link. `Program::Link()` compiles those stages and links them, and consumes the queued source text on success or failure. Temporary GL shader objects are released after linking. Concrete pipelines choose the shaders and bind their own uniforms.
+Each concrete pipeline owns its [Program](../../Source/RenderPlugin_GL/Shaders/Program.h). Each attachment loads a shared [GLSL source](../Assets.md#glsl-source-assets) and prepares an independent string for the driver. The file extension determines the stage. An invalid attachment fails the next `Link()`, which consumes all queued stages on success or failure.
+
+### Includes and compile arguments
+
+Pass an optional list of macro names to `AttachShader`. In this example only the fragment stage gets the two defines.
+
+```cpp
+program.AttachShader(vertexShader)
+  .AttachShader(fragmentShader, {"USE_TEXTURE", "USE_LIGHTING"})
+  .Link();
+```
+
+Each distinct identifier produces one valueless `#define` after the root `#version` directive, or at the start if the version is absent. Use `#ifdef` or `defined(...)` to test these flags. Assignments such as `USE_TEXTURE=1` are invalid.
+
+```glsl
+#version 430 core
+#include <Shaders/Common/Lighting.glsl>
+
+#ifdef USE_TEXTURE
+uniform sampler2D diffuseTexture;
+#endif
+```
+
+Use angle brackets with a complete [virtual path](../VirtualFileSystem.md), even in nested includes. Stage the file under a mounted directory. Included files need no manifest entry, UUID or stage extension. Keep `#version` in the root file only.
+
+Keep includes outside conditional blocks. The renderer expands the first occurrence of each normalized path before the driver evaluates GLSL conditionals. An include inside a disabled branch still requires the file and suppresses later copies. Put conditional code inside the included file when needed.
+
+### Pipeline lifetime
 
 Each device owns its built-in pipelines. On first submission, `CubePipeline::Create` links the selected shader pair. Materials with the same resolved fragment path share the resulting pipeline on that device. OpenGL keeps these programs for the device's lifetime and ignores render-cache invalidation signals. Restart the launcher to pick up GLSL edits.
 

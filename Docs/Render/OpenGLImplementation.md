@@ -33,7 +33,7 @@ The launcher renders one output at a time on its main thread. Each device activa
 
 ## Pipeline objects
 
-The scene owns its [pipelines](Overview.md#pipelines). Each pipeline owns a linked [Program](../../Source/RenderPlugin_GL/Program.hpp), selects rendering state and uploads uniforms. The 2D pipelines also bind their own VAOs. The 3D scene binds shared geometry and object data.
+The scene owns its [pipelines](Overview.md#pipelines). Each pipeline owns a linked [Program](../../Source/RenderPlugin_GL/Shaders/Program.h), selects rendering state and uploads uniforms. The 2D pipelines also bind their own VAOs. The 3D scene binds shared geometry and object data.
 
 | Pipeline | When the scene uses it | How it draws |
 | --- | --- | --- |
@@ -41,7 +41,11 @@ The scene owns its [pipelines](Overview.md#pipelines). Each pipeline owns a link
 | `Rect2DPipeline` | `Scene2D` passes the frame's rectangles after the background. | Uploads each rectangle's position and size to `uRect` and draws two triangles per rectangle in submission order with depth testing disabled. [Rectangle implementation](../../Source/RenderPlugin_GL/Render2D/Rect2DPipeline.cpp) |
 | `CubePipeline` | The scene visits each nonempty material group once. | [CubePipeline](../../Source/RenderPlugin_GL/Render3D/CubePipeline.cpp) binds its program, enables depth testing and sets the view and projection matrices. The scene handles the draw and camera depth conversion. |
 
-`Program` owns the linked OpenGL shader program. Each queued `ShaderSource` holds a diagnostic path and a shared `Assets::GLSLShader`. At link time the program converts `Assets::ShaderStage` to a GL constant and passes the borrowed text and explicit length to `glShaderSource`. The queued references are released on success or failure. The `TemporaryObject` helper manages temporary shader and program handles during compilation and linking. [Program declaration](../../Source/RenderPlugin_GL/Program.hpp) · [Program implementation](../../Source/RenderPlugin_GL/Program.cpp)
+`Program` owns the linked OpenGL shader program. At attachment time, [PreprocessShader](../../Source/RenderPlugin_GL/Shaders/ShaderPreprocessor.cpp) consumes the optional `std::initializer_list<std::string_view>` and assembles one owned string. Each queued `ShaderSource` retains this string, the diagnostic path and the shared `Assets::GLSLShader`. The UUID cache holds only the original stage. Each attachment reads its own includes through the file manager.
+
+Expansion registers the normalized root and each include before descending, which breaks cycles. Generated `#line` directives use source number zero for the root and assign subsequent numbers in first-encounter order. Preprocessing logs failures and returns an empty string. The next link rejects the queue before allocating GL objects if any attachment failed.
+
+At link time the program converts `Assets::ShaderStage` to a GL constant and passes the assembled text and explicit length to `glShaderSource`. The queued references are released on success or failure. The `TemporaryObject` helper manages temporary shader and program handles during compilation and linking. [Program declaration](../../Source/RenderPlugin_GL/Shaders/Program.h) · [Program implementation](../../Source/RenderPlugin_GL/Shaders/Program.cpp)
 
 Each device retains cube pipelines by resolved fragment shader path. A failed link is remembered to prevent repeated attempts. If the custom material fails to load or link, the same scene keeps using its default cube pipeline. Shader changes take effect after restart. [Scene3D.cpp](../../Source/RenderPlugin_GL/Render3D/Scene3D.cpp) · [CubePipeline.cpp](../../Source/RenderPlugin_GL/Render3D/CubePipeline.cpp)
 
