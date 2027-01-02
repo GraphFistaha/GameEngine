@@ -144,6 +144,7 @@ TEST_CASE("Read a file from a mounted directory", "[Files]")
 
 ## Ownership and RAII
 
+- Never introduce two-phase initialization or manual teardown. Reject `Init`, `Initialize`, `Destroy`, `Shutdown`, `Deinitialize` and equivalent lifecycle methods, including private helpers or free functions that recreate the same protocol. Constructors must establish a usable object and destructors must release its resources. For deferred work, defer construction. For recoverable failures, use a factory that returns a complete object or an explicit failure. Flag readiness checks and flags that compensate for incomplete construction.
 - Never declare a variable with static storage duration without explicit user approval. Flag such declarations during review even when the `static` keyword is absent. This includes global and anonymous-namespace variables, function-local statics, static data members, and any `const` or `constexpr` variables with static storage duration.
 - Prefer instance members or automatic local variables with clear ownership. When requesting approval for static storage, explain why it is necessary, which alternatives you considered, and how initialization, lifetime, cleanup, and thread safety are managed.
 - Acquire resources into RAII owners and release them through destruction. Check early returns, partial construction, moves, and exception unwinding so that every acquired resource is released exactly once. Automatic cleanup matters for memory, locks, files, library handles, and GPU resources.

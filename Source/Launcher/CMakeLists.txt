@@ -1,4 +1,4 @@
-set(this_target "Launcher")
+﻿set(this_target "Launcher")
 
 add_executable(${this_target})
 

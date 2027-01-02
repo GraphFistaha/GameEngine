@@ -4,10 +4,11 @@
 //=========================================
 #include "OpenGL.h"
 
-#include <PluginInterfaces/OpenGLContext.hpp>
-
 #include <cstdio>
 #include <stdexcept>
+
+#include <PluginInterfaces/OpenGLContext.hpp>
+#include <Textures/MaterialData.hpp>
 
 namespace
 {
@@ -30,6 +31,36 @@ void GLAD_API_PTR LogGLMessage(GLenum, GLenum type, GLuint id, GLenum, GLsizei,
 namespace RenderPluginGL
 {
 OpenGL * OpenGL::s_active = nullptr;
+
+//--------------------------------------------
+//
+// Validate the commands and shader storage required before constructing scenes.
+//
+//--------------------------------------------
+bool OpenGL::SupportsIndirectDrawing() const noexcept
+{
+  if (!VERSION_4_3 || !ARB_shader_draw_parameters || !MultiDrawElementsIndirect || !GetInteger64v ||
+      !GetBufferParameteri64v || !GetBufferParameteriv || !BindBufferBase || !BufferData ||
+      !BufferSubData || !GenVertexArrays || !BindVertexArray || !DeleteVertexArrays ||
+      !GenBuffers || !BindBuffer || !DeleteBuffers || !VertexAttribPointer ||
+      !EnableVertexAttribArray)
+  {
+    std::fputs("OpenGL 4.3 core with GL_ARB_shader_draw_parameters and indirect drawing required\n",
+               stderr);
+    return false;
+  }
+
+  GLint blocks = 0;
+  GLint64 bytes = 0;
+  GetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &blocks);
+  GetInteger64v(GL_MAX_SHADER_STORAGE_BLOCK_SIZE, &bytes);
+  if (blocks < 1 || bytes < static_cast<GLint64>(sizeof(InstanceData)))
+  {
+    std::fputs("Vertex shader storage for at least one instance required\n", stderr);
+    return false;
+  }
+  return true;
+}
 
 //--------------------------------------------
 //
@@ -99,6 +130,19 @@ bool OpenGL::Activate() noexcept
 {
   s_active = m_context->MakeCurrent() ? this : nullptr;
   return s_active != nullptr;
+}
+
+//--------------------------------------------
+//
+// Bindless materials are optional on the OpenGL 4.3 baseline.
+//
+//--------------------------------------------
+bool OpenGL::SupportsBindlessTextures() const noexcept
+{
+  return ARB_bindless_texture && GetTextureSamplerHandleARB && MakeTextureHandleResidentARB &&
+         MakeTextureHandleNonResidentARB && IsTextureHandleResidentARB && GetError && GetIntegerv &&
+         Finish && GenTextures && DeleteTextures && BindTexture && TexStorage2D && GenSamplers &&
+         DeleteSamplers && SamplerParameteri && PixelStorei && BindBuffer && TexSubImage2D;
 }
 
 //--------------------------------------------

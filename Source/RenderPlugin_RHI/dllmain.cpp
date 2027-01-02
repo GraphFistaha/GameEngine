@@ -1,4 +1,4 @@
-#include <Constants.hpp>
+﻿#include <Constants.hpp>
 #include <Devices/ScreenDevice.hpp>
 #include <GameFramework.hpp>
 #include <Resources/MaterialCache.hpp>
@@ -76,7 +76,7 @@ void RenderPlugin_RHI::PreloadResources()
 {
   auto * cache = GameFramework::GetAssetCacheRegistry().Get<ShadersCache>();
   auto && shaders =
-    GameFramework::GetAssetsRegistry().GetAssetsByType(GameFramework::AssetType::ShaderSource);
+    GameFramework::GetAssetsRegistry().GetAssetsByType(GameFramework::AssetTypes::ShaderSource);
   for (auto && shaderAsset : shaders)
   {
     cache->Load<ShaderFile>(shaderAsset, false /*async*/);

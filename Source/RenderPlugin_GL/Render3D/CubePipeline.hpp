@@ -1,8 +1,13 @@
 ﻿#pragma once
 
-#include <Render/Primitive3d/Cube.hpp>
+#include <map>
+#include <memory>
 
-#include "../Program.hpp"
+#include <Assets/Asset.hpp>
+#include <Game/Math.hpp>
+#include <MaterialGroup.hpp>
+#include <Shaders/Program.h>
+#include <Textures/MaterialData.hpp>
 
 namespace RenderPluginGL
 {
@@ -10,25 +15,31 @@ namespace RenderPluginGL
 class CubePipeline final
 {
 public:
-  /// @brief Allocates the pipeline's VAO on the current GL context.
-  explicit CubePipeline(std::filesystem::path material = {});
-  /// @brief Deletes the VAO and program while the owning GL context is current.
+  /// @brief Links on the current context. Returns null when the shaders cannot link.
+  static std::unique_ptr<CubePipeline> Create(const GameFramework::Asset & fragmentShader);
+  /// @brief Deletes the program while the owning GL context is current.
   ~CubePipeline();
-  /// @brief Draws a cube or returns false when no program is available.
-  bool Draw(const GameFramework::Render::Cube & cube, const GameFramework::Mat4f & view,
-            const GameFramework::Mat4f & projection);
+  CubePipeline(const CubePipeline &) = delete;
+  CubePipeline & operator=(const CubePipeline &) = delete;
+
+  /// @brief Binds once for a group of cubes sharing the same camera and program.
+  void Bind(const GameFramework::Mat4f & view, const GameFramework::Mat4f & projection);
+  /// Allocates one stable geometry group per distinct pair of resident handles.
+  MaterialGroup ResolveGroup(const MaterialData & material);
+  /// Enumerates the groups sharing this linked program.
+  const std::map<MaterialData, MaterialGroup> & GetGroups() const noexcept;
+  /// Returns the stable key for untextured submissions.
+  MaterialGroup GetMaterialGroup() const noexcept;
 
   /// @brief Drops the GL handles when the owning context is unavailable.
   void Abandon() noexcept;
 
 private:
-  /// @brief Links the pipeline program and looks up its uniforms.
-  void InitShaders();
+  /// @brief Takes the linked program and assigns a material group.
+  explicit CubePipeline(std::unique_ptr<Program> linkedProgram);
 
-  Program m_program;
-  const std::filesystem::path m_materialPath;
-  GLuint m_vao = 0;
-  GLint m_model = -1;
+  std::map<MaterialData, MaterialGroup> m_groups;
+  std::unique_ptr<Program> m_program;
   GLint m_view = -1;
   GLint m_projection = -1;
 };

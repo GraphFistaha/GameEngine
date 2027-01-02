@@ -1,4 +1,4 @@
-# Build, run, and validate
+﻿# Build, run, and validate
 
 Install CMake 3.25 or newer, Conan 2, Ninja, and a C++20 compiler. On Windows, use an x64 Visual Studio Developer Command Prompt and a Conan host profile that matches the compiler and architecture. Use `conan profile detect` if you need a default profile. For localized MSVC installations, run `chcp 65001` so Ninja can read the compiler's header dependency output. The checked-in CI workflow shows the SDK and package settings for its full Windows and Ubuntu builds. [Repository build instructions](../README.md) · [CI workflow](../.github/workflows/ci.yml)
 
@@ -17,14 +17,14 @@ The preset reads the Conan toolchain from `out/build/debug/conan` and installs t
 
 If configure stops in `ThirdParty`, check the recursive submodules and the prerequisites for the targets enabled in your checkout. Selecting OpenGL in the launcher chooses a runtime plugin. The CMake files control the targets configured at build time. [Top-level CMake](../CMakeLists.txt) · [Engine targets](../Source/CMakeLists.txt)
 
-## Run framework tests
+## Run framework and asset tests
 
 ```sh
-cmake --build --preset debug --target GameFramework_Tests
+cmake --build --preset debug --target GameFramework_Tests RenderPlugin_GL_Tests
 ctest --preset debug -LE graphics --no-tests=error
 ```
 
-The current test registration runs the Catch2 executable and adds the framework DLL directory to the test process's `PATH` on Windows. The test target covers framework utilities, virtual files, and asset metadata. Use `ctest --preset debug -N -V` to see the registered executable and its working directory. [Framework test target](../Source/GameFramework/Tests/CMakeLists.txt)
+CTest adds the required DLL directories to each test process's `PATH` on Windows. The [framework suite](../Source/GameFramework/Tests/CMakeLists.txt) covers interning, registered categories, virtual files, material JSON and cache behavior. Run `GameFramework_Tests` directly as well, with the directory containing GameFramework.dll on PATH on Windows. The [renderer test executable](../Source/RenderPlugin_GL/Tests/CMakeLists.txt) exposes a separate `GLSLReader_Tests` CTest entry for context-free source reading. Use `ctest --preset debug -N -V` to inspect the registered executables and working directories.
 
 ## Stage and smoke-test the OpenGL examples
 
@@ -42,7 +42,7 @@ Set-Location out/install/debug/Bin
 ```
 
 - In `SimpleGame`, check that both windows draw their own background and rectangle. Resize a window, minimize and restore it, and confirm rendering resumes.
-- In `Hello3D`, check the 3D view, keyboard movement, and mouse look. For a shader change, check that a valid shader reloads and that a compile error leaves the previous working program visible.
-- Check clean exit and review any new OpenGL diagnostics from the launcher. These checks require a window system and an OpenGL 3.3 core-capable driver. [OpenGL setup and diagnostics](Render/OpenGL.md)
+- In `Hello3D`, check the 3D view, keyboard movement, and mouse look. Restart after each shader edit. A missing or invalid custom shader should select the magenta fallback while other materials continue rendering.
+- Check clean exit and review any new OpenGL diagnostics from the launcher. These checks require a window system and an OpenGL 4.3 core driver with `GL_ARB_shader_draw_parameters` and vertex-stage shader storage. [OpenGL setup and diagnostics](Render/OpenGL.md)
 
 The pull-request workflow builds Release on Windows and Ubuntu, runs CTest, and checks installation. The interactive examples exercise the rendering and window lifecycle on the machine used for the smoke test. [CI workflow](../.github/workflows/ci.yml)

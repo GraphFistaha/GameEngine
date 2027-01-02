@@ -1,11 +1,19 @@
-﻿#pragma once
+﻿//=========================================
+/// \file Program.h
+/// \brief OpenGL program assembly and lifetime.
+//=========================================
+#pragma once
 
 #include <filesystem>
+#include <initializer_list>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
-#include "OpenGL.h"
+#include <Assets/Asset.hpp>
+#include <OpenGL.h>
+#include <Shaders/GLSLShader.hpp>
 
 namespace RenderPluginGL
 {
@@ -20,8 +28,9 @@ public:
   /// @brief Deletes the linked program while its GL context is current.
   ~Program();
 
-  /// @brief Queues a shader file for linking and returns this builder for chaining.
-  Program & AttachShader(const std::filesystem::path & path);
+  /// Assembles a stage with optional macro names for the next Link call. Invalid attachments fail that link.
+  Program & AttachShader(const GameFramework::Asset & shader,
+                         std::initializer_list<std::string_view> compileArgs = {});
   /// @brief Consumes the queued shader sources and creates a linked program.
   bool Link();
   /// @brief Reports whether the object owns a linked program.
@@ -34,11 +43,12 @@ public:
   void Abandon() noexcept;
 
 private:
+  /// Owns the assembled source until linking. A missing stage marks a failed attachment.
   struct ShaderSource
   {
-    GLenum stage;
     std::filesystem::path path;
-    std::optional<std::string> text;
+    std::optional<ShaderStage> stage;
+    std::string source;
   };
 
   /// @brief Deletes the linked handle and clears its ID.

@@ -1,27 +1,33 @@
-﻿#version 330 core
+﻿#version 430 core
+#extension GL_ARB_shader_draw_parameters : require
 
-uniform mat4 uModel;
+#include <Shaders/Textures/Material.glsl>
+
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec2 texcoord;
+
+out vec2 uv;
+flat out Material material;
+
+struct InstanceData
+{
+    mat4 transform;
+    Material material;
+};
+
+layout(std430, binding = 0) readonly buffer Objects
+{
+    InstanceData instances[];
+};
+
 uniform mat4 uView;
 uniform mat4 uProjection;
 
-const vec3 corners[8] = vec3[](
-    vec3(-0.5, -0.5, -0.5), vec3(0.5, -0.5, -0.5),
-    vec3(0.5, 0.5, -0.5), vec3(-0.5, 0.5, -0.5),
-    vec3(-0.5, -0.5, 0.5), vec3(0.5, -0.5, 0.5),
-    vec3(0.5, 0.5, 0.5), vec3(-0.5, 0.5, 0.5)
-);
-
-const int triangles[36] = int[](
-    0, 3, 2, 0, 2, 1,
-    4, 5, 6, 4, 6, 7,
-    0, 4, 7, 0, 7, 3,
-    1, 2, 6, 1, 6, 5,
-    3, 7, 6, 3, 6, 2,
-    0, 1, 5, 0, 5, 4
-);
-
 void main()
 {
-    vec4 clip = uProjection * uView * uModel * vec4(corners[triangles[gl_VertexID]], 1);
+    int objectIndex = gl_BaseInstanceARB + gl_InstanceID;
+    uv = texcoord;
+    material = instances[objectIndex].material;
+    vec4 clip = uProjection * uView * instances[objectIndex].transform * vec4(position, 1.0);
     gl_Position = vec4(clip.x, -clip.y, clip.zw);
 }

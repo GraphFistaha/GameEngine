@@ -6,6 +6,8 @@ add_library(${this_target} SHARED
 	"FPSCamera.hpp"
 )
 
+target_include_directories(${this_target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
 find_package(glm REQUIRED)
 
 target_link_libraries(${this_target}

@@ -1,4 +1,4 @@
-# How to add a game plugin
+﻿# How to add a game plugin
 
 A game plugin is a shared library linked to `GameFramework`. It exports `CreateInstance()`, which returns a `GamePlugin` implementation. The launcher creates the requested windows and calls the game with an `IDevice` for each output that can render. [Game contract](../Source/GameFramework/PluginInterfaces/GamePlugin.hpp) · [SimpleGame source](../Examples/SimpleGame/dllmain.cpp)
 
@@ -65,6 +65,8 @@ Build and install using [Build, run, and validate](BuildAndValidation.md). On Wi
 
 ## Add input, outputs, and game assets
 
+Declare custom categories in your module?s `AssetTypes.hpp` and [register them](Assets.md#add-a-new-asset-type) before loading game data. For existing material and shader files use `Material` and `ShaderSource`.
+
 - **Input.** Return `InputBinding` entries from `GetInputConfiguration()` and override the corresponding `OnAction()` overload. Both sample games bind Escape to an event that calls `GenerateSignal(GameSignal::Quit)`. `Hello3D` also handles movement and camera rotation. [Input guide](Input.md) · [Hello3D source](../Examples/Hello3D/dllmain.cpp)
 - **Multiple outputs.** Return a `ProtoWindow` with a distinct ID for each output. `SimpleGame` branches on `device.GetOwnerId()` to draw different content in its two windows. Keep scene handles local to `Render()`. [SimpleGame source](../Examples/SimpleGame/dllmain.cpp)
-- **Game assets.** Follow `Hello3D` by staging the game's `Data` directory beside the installed Windows plugin, loading it with `GetAssetsRegistry().LoadDatabase()` relative to `loader.Path()`, and resolving material UUIDs from the registry. Include the `.assetList` manifest and any files it references. [Hello3D install rules](../Examples/Hello3D/CMakeLists.txt) · [Asset guide](Assets.md)
+- **Game assets.** Follow the [material guide](Materials.md) and `Hello3D` by staging the game's `Data` directory beside the installed Windows plugin, loading it with `GetAssetsRegistry().LoadDatabase()` relative to `loader.Path()`, and resolving material UUIDs from the registry. Include the `.assetList` manifest and any files it references. [Hello3D install rules](../Examples/Hello3D/CMakeLists.txt) · [Asset guide](Assets.md)

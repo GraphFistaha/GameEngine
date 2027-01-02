@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "GameFramework_def.h"
 
@@ -8,7 +8,9 @@
 #include <stdexcept>
 #include <string>
 
+#include <Assets/AssetTypes.hpp>
 #include <Assets/AssetsRegistry.hpp>
+#include <Utility/StringId.hpp>
 #include <Files/FileManager.hpp>
 #include <Game/Async.hpp>
 #include <Input/InputController.hpp>

@@ -1,11 +1,11 @@
-# Engine architecture and module boundaries
+﻿# Engine architecture and module boundaries
 
 `GameFramework` defines the contracts that the launcher and plugins share. The launcher composes those plugins at runtime. Start with the shared interface for a behavior, then follow its implementation in the owning module. [Framework header](../Source/GameFramework/GameFramework.hpp) · [Shared interfaces](../Source/GameFramework/PluginInterfaces)
 
 | Component | Owns | Start reading |
 | --- | --- | --- |
-| `GameFramework` | Plugin loading contracts, input processing, timing, signals, queued tasks, virtual files, asset metadata and cache interfaces, and game-facing scene and primitive types. | [GameFramework.hpp](../Source/GameFramework/GameFramework.hpp) |
-| `Launcher` | Plugin composition, the main loop, and the lifetime of each output's window, input controller, and screen device. | [main.cpp](../Source/Launcher/main.cpp) |
+| `GameFramework` | Plugin loading contracts, input processing, timing, signals, queued tasks, virtual files, asset registration, optional cache interfaces, [materials](Materials.md), and game-facing scene and primitive types. | [GameFramework.hpp](../Source/GameFramework/GameFramework.hpp) |
+| `Launcher` | Material cache registration, plugin composition, the main loop, and the lifetime of each output's window, input controller, and screen device. | [main.cpp](../Source/Launcher/main.cpp) |
 | `GlfwWindowPlugin` | Native window creation, event polling, and platform input. The window implementation supplies the context operations needed by the OpenGL renderer. | [GlfwWindow.cpp](../Source/GlfwWindowPlugin/GlfwWindow.cpp) · [GlfwInstance.cpp](../Source/GlfwWindowPlugin/GlfwInstance.cpp) |
 | `RenderPlugin_GL` | Screen devices, per-window scenes and pipelines, direct OpenGL calls through GLAD, and built-in shaders. | [ScreenDevice.cpp](../Source/RenderPlugin_GL/ScreenDevice.cpp) · [OpenGL implementation](Render/OpenGLImplementation.md) |
 | Game plugins | Game state, output descriptions, input bindings and handlers, and scene submissions for each output. | [GamePlugin.hpp](../Source/GameFramework/PluginInterfaces/GamePlugin.hpp) · [Examples](../Examples) |

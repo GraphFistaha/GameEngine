@@ -1,4 +1,4 @@
-# Rendering architecture and frame lifecycle
+﻿# Rendering architecture and frame lifecycle
 
 A game describes what to draw for each output. The renderer turns those submissions into draws through its pipelines and presents the frame through a screen device.
 
@@ -34,7 +34,7 @@ A **rendering primitive** describes a shape the game can submit, such as a recta
 
 A **pipeline** is a reusable renderer object that implements a particular way of drawing. It brings together the shaders, how their inputs are supplied, draw state such as depth testing, and the draw commands. The concept is backend-independent. Each backend defines its own pipeline objects and implements them with its graphics API. The game's rendering interface ends at scene submission. [Renderer interfaces](../../Source/GameFramework/PluginInterfaces/RenderPlugin.hpp) · [OpenGL pipelines](OpenGLImplementation.md#pipeline-objects)
 
-The game chooses the primitive, its placement, the camera, and any material reference supported by the primitive. The renderer's scene chooses the pipeline and draw order. A material can influence the pipeline selection and supply part of its shading. In `Hello3D`, the cube material names a fragment shader. The cube pipeline supplies the vertex shader, uploads the matrices, configures depth testing, and issues the draw. [Hello3D walkthrough](OpenGLImplementation.md#follow-a-cube-from-hello3d)
+The game chooses the primitive, its placement, the camera, and any material reference supported by the primitive. The renderer's scene chooses the pipeline and draw order. A material can influence the pipeline selection and supply part of its shading. In `Hello3D`, each [JSON material](../Materials.md) names a fragment shader. OpenGL groups opaque cubes by material during submission. One shared indexed mesh and a scene-wide buffer of transforms and [texture handles](Textures.md) let the scene issue one multi-draw per active cube pipeline. [Hello3D walkthrough](OpenGLImplementation.md#follow-a-cube-from-hello3d)
 
 ## What happens in one frame
 

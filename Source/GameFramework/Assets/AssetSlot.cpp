@@ -1,58 +1,111 @@
+﻿//=========================================
+/// \file    AssetSlot.cpp
+/// \brief   Resolves and serializes typed asset selections.
+//=========================================
 #include "AssetSlot.hpp"
+
+#include <utility>
 
 #include <Assets/AssetsRegistry.hpp>
 
 namespace GameFramework
 {
+//--------------------------------------------
+//
+// Creates an empty slot restricted to the supplied type.
+//
+//--------------------------------------------
 AssetSlot::AssetSlot(AssetType type)
-  : m_assetType(type)
+  : m_assetType(GetAssetsRegistry().IsAssetTypeRegistered(type) ? type : AssetTypes::Unknown)
 {
 }
 
-AssetSlot::~AssetSlot()
-{
-  ClearAsset();
-}
+//--------------------------------------------
+//
+// Releases the slot selection.
+//
+//--------------------------------------------
+AssetSlot::~AssetSlot() noexcept = default;
 
+//--------------------------------------------
+//
+// Selects a matching UUID and preserves the selection on failure.
+//
+//--------------------------------------------
 void AssetSlot::SetAsset(const Uuid & uuid)
 {
-  const Asset * foundAsset = GetAssetsRegistry().GetAsset(uuid);
-  if (foundAsset && foundAsset->GetType() == m_assetType)
+  Asset foundAsset = GetAssetsRegistry().GetAsset(uuid);
+  if (foundAsset && foundAsset.GetType() == m_assetType)
   {
-    m_asset = const_cast<Asset *>(foundAsset);
+    m_asset = std::move(foundAsset);
   }
 }
 
-void AssetSlot::SetAsset(const std::filesystem::path& path)
+//--------------------------------------------
+//
+// Selects a matching path and preserves the selection on failure.
+//
+//--------------------------------------------
+void AssetSlot::SetAsset(const std::filesystem::path & path)
 {
-    const Asset* foundAsset = GetAssetsRegistry().GetAsset(path);
-    if (foundAsset && foundAsset->GetType() == m_assetType)
-    {
-        m_asset = const_cast<Asset*>(foundAsset);
-    }
+  Asset foundAsset = GetAssetsRegistry().GetAsset(path);
+  if (foundAsset && foundAsset.GetType() == m_assetType)
+  {
+    m_asset = std::move(foundAsset);
+  }
 }
 
+//--------------------------------------------
+//
+// Clears the selection.
+//
+//--------------------------------------------
 void AssetSlot::ClearAsset()
 {
-  m_asset = nullptr;
+  m_asset = {};
 }
 
-const Asset * AssetSlot::GetAsset() const noexcept
+//--------------------------------------------
+//
+// Returns an independent copy or an empty asset when cleared.
+//
+//--------------------------------------------
+Asset AssetSlot::GetAsset() const
 {
   return m_asset;
 }
 
+//--------------------------------------------
+//
+// Resolves a complete UUID and clears the slot for a null UUID.
+//
+//--------------------------------------------
 size_t AssetSlot::ReadBinary(IBinaryFileReader & stream, AssetSlot & slot)
 {
   Uuid assetUuid;
-  size_t result = stream.ReadValue(assetUuid);
-  slot.SetAsset(assetUuid);
+  const size_t result = stream.ReadValue(assetUuid);
+  if (result == 16)
+  {
+    if (assetUuid.IsNull())
+    {
+      slot.ClearAsset();
+    }
+    else
+    {
+      slot.SetAsset(assetUuid);
+    }
+  }
   return result;
 }
 
+//--------------------------------------------
+//
+// Writes the selected UUID or a null UUID for an empty slot.
+//
+//--------------------------------------------
 void AssetSlot::WriteBinary(IBinaryFileWriter & stream, const AssetSlot & slot)
 {
-  stream.WriteValue(slot.m_asset->GetUUID());
+  stream.WriteValue(slot.m_asset.GetUUID());
 }
 
 } // namespace GameFramework

@@ -4,6 +4,7 @@
 #include <memory>
 #include <stdexcept>
 
+#include <Render/Materials/MaterialCacheRegistration.hpp>
 #include <Game/Time.hpp>
 #include <GameFramework.hpp>
 #include <PluginInterfaces/OpenGLContext.hpp>
@@ -34,6 +35,7 @@ int main(int argc, const char * argv[])
     std::printf("Incorrect launch format");
     return -1;
   }
+  const GameFramework::MaterialCacheRegistration registration;
   std::unique_ptr<GameFramework::IPluginLoader> gamePlugin;
   std::unique_ptr<GameFramework::IPluginLoader> windowsPlugin;
   std::unique_ptr<GameFramework::IPluginLoader> renderPlugin;
@@ -100,7 +102,7 @@ int main(int argc, const char * argv[])
 
     // in the beginning we must read and update input configuration
     signalsQueue.PushSignal(GameFramework::GameSignal::UpdateInputConfiguration);
-    // preload render resources
+    registration.Preload();
     renderManager->PreloadResources();
   }
   catch (const std::exception & e)

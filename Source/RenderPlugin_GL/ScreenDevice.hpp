@@ -13,8 +13,8 @@ namespace RenderPluginGL
 class ScreenDevice final : public GameFramework::IScreenDevice
 {
 public:
-  /// Initializes the window's GL functions before constructing either scene.
-  ScreenDevice(GameFramework::IWindow & window, GameFramework::IOpenGLContext & context);
+  /// Takes ownership of the validated active context table before constructing either scene.
+  ScreenDevice(GameFramework::IWindow & window, GameFramework::IOpenGLContext & context, std::unique_ptr<OpenGL> gl);
   ~ScreenDevice() override;
 
   GameFramework::Render::Scene2DUPtr AcquireScene2D() override;
@@ -30,7 +30,7 @@ public:
 private:
   GameFramework::IWindow * m_window;
   GameFramework::IOpenGLContext * m_context;
-  OpenGL m_openGL;
+  std::unique_ptr<OpenGL> m_openGL;
   Scene2D m_scene2D;
   Scene3D m_scene3D;
   float m_aspectRatio = 1.0f;

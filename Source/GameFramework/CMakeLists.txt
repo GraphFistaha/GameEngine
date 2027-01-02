@@ -20,6 +20,8 @@ PRIVATE
 	"Utility/Heterogeneous.hpp"
 	"Utility/StringUtils.hpp"
 	"Utility/Random.hpp"
+	"Utility/StringId.hpp"
+	"Utility/StringId.cpp"
 	"Utility/Uuid.hpp"
 	"Utility/Uuid.cpp"
 	"Utility/Utility.hpp"
@@ -51,8 +53,7 @@ PRIVATE
 	"Assets/Asset.hpp"
 	"Assets/AssetsRegistry.cpp"
 	"Assets/AssetsRegistry.hpp"
-	"Assets/Utils.cpp"
-	"Assets/Utils.hpp"
+	"Assets/AssetTypes.hpp"
 	"Assets/AssetSlot.cpp"
 	"Assets/AssetSlot.hpp"
 	"Assets/AssetCache.cpp" 
@@ -64,6 +65,17 @@ PRIVATE
 	"Render/Primitive3d/Cube.cpp"
 	"Render/Primitive3d/Camera.cpp"
 	"Render/Primitive3d/Camera.hpp"
+	"Render/Materials/MaterialCacheRegistration.hpp"
+	"Render/Materials/MaterialCacheRegistration.cpp"
+	"Render/Materials/Material.hpp"
+	"Render/Materials/Material.cpp"
+	"Render/Materials/MaterialCache.hpp"
+	"Render/Materials/MaterialCache.cpp"
+	"Render/Textures/SamplerDesc.hpp"
+	"Render/Textures/TextureSlot.hpp"
+	"Render/Textures/PixelFormat.hpp"
+	"Render/Textures/Image.hpp"
+	"Render/Textures/Image.cpp"
 	"Render/Color.hpp"
 	"Render/RenderPrimitive.hpp"
 	"Render/Scene2d.hpp"
@@ -102,6 +114,8 @@ if(BUILD_TESTING)
     add_subdirectory(Tests)
 endif()
 
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(stb CONFIG REQUIRED)
 find_package(dylib REQUIRED)
 find_package(concurrentqueue REQUIRED)
 find_package(glm REQUIRED)
@@ -111,6 +125,8 @@ find_package(cryptopp REQUIRED)
 
 target_link_libraries(${this_target}
 PRIVATE
+	nlohmann_json::nlohmann_json
+	stb::stb
 	dylib::dylib
 	concurrentqueue::concurrentqueue
 	glm::glm

@@ -1,13 +1,15 @@
-# Plugin loading and main loop
+﻿# Plugin loading and main loop
 
 The launcher owns startup, callback order, and shutdown. Its three arguments are the game, window, and renderer libraries, in that order. The current loop runs on the launcher thread. [Launcher](../Source/Launcher/main.cpp)
 
 ## Startup
 
+The framework registers shared [asset categories](Assets.md#add-a-new-asset-type) when the registry initializes. Plugins register custom categories before loading their own databases. The game loads before the renderer, so game manifests can rely on shared shader categories from the framework.
+
 1. The launcher calls `LoadPlugin()` for each library. The loader opens the library, calls its exported `CreateInstance(const IPluginLoader&)`, and owns the returned instance. `IPluginLoader::Path()` gives a plugin the directory containing its library. [Plugin.cpp](../Source/GameFramework/Plugin/Plugin.cpp)
 2. The launcher checks the instances against `GamePlugin`, `WindowsPlugin`, and `RenderPlugin`. It also checks that the window plugin supports the OpenGL window factory when the renderer requests an OpenGL context. [Launcher](../Source/Launcher/main.cpp) · [OpenGL context interfaces](../Source/GameFramework/PluginInterfaces/OpenGLContext.hpp)
 3. For each `ProtoWindow` returned by `GetOutputConfiguration()`, the launcher creates a window, an input controller, and a screen device. The window's resize callback forwards to that device. The window ID also lets the game identify the output in `Render()`. [GamePlugin.hpp](../Source/GameFramework/PluginInterfaces/GamePlugin.hpp) · [Renderer interfaces](../Source/GameFramework/PluginInterfaces/RenderPlugin.hpp)
-4. The launcher connects all controllers and the game to the shared input queue, binds the game's signal queue, and schedules the initial input configuration update. It then calls the renderer's `PreloadResources()` hook. [Launcher](../Source/Launcher/main.cpp)
+4. The launcher connects all controllers and the game to the shared input queue, binds the game's signal queue, and schedules the initial input configuration update. It preloads registered materials through `GameFramework::MaterialCacheRegistration` before calling the renderer's `PreloadResources()` hook. The registration owner is constructed before plugin loading and destroyed after plugin teardown. [Launcher](../Source/Launcher/main.cpp)
 
 ## One loop iteration
 

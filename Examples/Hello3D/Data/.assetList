@@ -3,3 +3,7 @@ e4c881a0-da55-4c8a-a730-d24e223809af;ShaderSource;Shaders/Cube1.frag
 1E5C8BBC-8FB7-485C-979C-9A2223A4690D;ShaderSource;Shaders/Cube2.frag
 F04FEDBD-BCB1-4407-840D-AAF518B8ACE2;Material;Materials/Cube1.mat
 27CC383C-4B65-4C32-83D9-2CA8FA2E2600;Material;Materials/Cube2.mat
+4af41046-cf05-4d35-958f-df8fa1293247;Picture;Textures/Glaze.tga
+decf9809-99c2-4818-b51f-2f0359b2b85c;Picture;Textures/Relief.tga
+559d47c6-9c97-40d1-b390-f9c6c2df034b;ShaderSource;Shaders/Tiles.frag
+7ad0f533-09ef-4efb-999a-996fa8a1affa;Material;Materials/Tiles.mat
