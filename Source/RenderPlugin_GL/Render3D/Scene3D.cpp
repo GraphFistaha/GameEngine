@@ -66,7 +66,8 @@ CubePipeline * Scene3D::ResolvePipeline(const Asset * material)
     return m_defaultPipeline.get();
   }
 
-  GameFramework::MaterialCache * cache = GetAssetCacheRegistry().Get<GameFramework::MaterialCache>();
+  GameFramework::MaterialCache * cache =
+    GetAssetCacheRegistry().Get<GameFramework::MaterialCache>();
   const std::shared_ptr<GameFramework::Material> data =
     cache ? cache->Load<GameFramework::Material>(material, false /*async*/) : nullptr;
   if (!data)

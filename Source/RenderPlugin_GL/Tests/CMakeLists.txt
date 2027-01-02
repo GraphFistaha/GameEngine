@@ -14,6 +14,7 @@ add_executable(${test_target}
   ../DrawCallBuffer.cpp
   ../Render3D/CubeGeometryCache/CubeGeometryCache.cpp
   ../OpenGL.cpp
+  ../Shaders/GLSLShader.cpp
   ../Shaders/Program.cpp
   ../Shaders/ShaderPreprocessor.cpp
   ../Render3D/CubePipeline.cpp
@@ -28,12 +29,12 @@ target_compile_definitions(${test_target} PRIVATE
   NOMINMAX WIN32_LEAN_AND_MEAN
 )
 add_dependencies(${test_target} GlfwWindowPlugin)
-target_link_libraries(${test_target} PRIVATE Assets GameFramework glad::glad Catch2::Catch2WithMain)
+target_link_libraries(${test_target} PRIVATE GameFramework glad::glad Catch2::Catch2WithMain)
 
 add_test(NAME ${test_target} COMMAND ${test_target})
 set_tests_properties(${test_target} PROPERTIES LABELS "graphics")
 if(WIN32)
   set_tests_properties(${test_target} PROPERTIES
-    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Assets>;PATH=path_list_prepend:$<TARGET_FILE_DIR:GameFramework>"
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:GameFramework>"
   )
 endif()

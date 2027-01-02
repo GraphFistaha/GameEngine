@@ -34,18 +34,18 @@ struct TemporaryObject
 
 //--------------------------------------------
 //
-// Translate the shared shader stage at the OpenGL boundary.
+// Translate the shader stage at the OpenGL boundary.
 //
 //--------------------------------------------
-GLenum ToOpenGLShaderStage(Assets::ShaderStage stage)
+GLenum ToOpenGLShaderStage(RenderPluginGL::ShaderStage stage)
 {
   switch (stage)
   {
-    case Assets::ShaderStage::Vertex:
+    case RenderPluginGL::ShaderStage::Vertex:
       return GL_VERTEX_SHADER;
-    case Assets::ShaderStage::Fragment:
+    case RenderPluginGL::ShaderStage::Fragment:
       return GL_FRAGMENT_SHADER;
-    case Assets::ShaderStage::Geometry:
+    case RenderPluginGL::ShaderStage::Geometry:
       return GL_GEOMETRY_SHADER;
   }
   return GL_NONE;
@@ -56,7 +56,7 @@ GLenum ToOpenGLShaderStage(Assets::ShaderStage stage)
 // Compile the assembled stage with an explicit length.
 //
 //--------------------------------------------
-GLuint CompileShader(Assets::ShaderStage shaderStage, std::string_view text,
+GLuint CompileShader(RenderPluginGL::ShaderStage shaderStage, std::string_view text,
                      const std::filesystem::path & path)
 {
   if (!std::in_range<GLint>(text.size()))
@@ -111,9 +111,10 @@ Program & Program::AttachShader(const GameFramework::Asset & shader,
   if (!m_id)
   {
     ShaderSource attachment{shader.GetPath(), {}, {}};
-    if (shader.GetType() == AssetTypes::ShaderSource && shader.GetUUID() && !attachment.path.empty())
+    if (shader.GetType() == AssetTypes::ShaderSource && shader.GetUUID() &&
+        !attachment.path.empty())
     {
-      const std::shared_ptr<Assets::GLSLShader> data = Assets::GLSLShader::ReadText(attachment.path);
+      const std::unique_ptr<GLSLShader> data = GLSLShader::ReadText(attachment.path);
       if (data)
       {
         attachment.stage = data->GetStage();

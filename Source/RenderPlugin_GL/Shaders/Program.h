@@ -13,7 +13,6 @@
 
 #include <Assets/Asset.hpp>
 #include <OpenGL.h>
-
 #include <Shaders/GLSLShader.hpp>
 
 namespace RenderPluginGL
@@ -48,7 +47,7 @@ private:
   struct ShaderSource
   {
     std::filesystem::path path;
-    std::optional<Assets::ShaderStage> stage;
+    std::optional<ShaderStage> stage;
     std::string source;
   };
 
