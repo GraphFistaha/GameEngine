@@ -71,6 +71,11 @@ PRIVATE
 	"Render/Materials/Material.cpp"
 	"Render/Materials/MaterialCache.hpp"
 	"Render/Materials/MaterialCache.cpp"
+	"Render/Textures/SamplerDesc.hpp"
+	"Render/Textures/TextureSlot.hpp"
+	"Render/Textures/PixelFormat.hpp"
+	"Render/Textures/Image.hpp"
+	"Render/Textures/Image.cpp"
 	"Render/Color.hpp"
 	"Render/RenderPrimitive.hpp"
 	"Render/Scene2d.hpp"
@@ -110,6 +115,7 @@ if(BUILD_TESTING)
 endif()
 
 find_package(nlohmann_json CONFIG REQUIRED)
+find_package(stb CONFIG REQUIRED)
 find_package(dylib REQUIRED)
 find_package(concurrentqueue REQUIRED)
 find_package(glm REQUIRED)
@@ -120,6 +126,7 @@ find_package(cryptopp REQUIRED)
 target_link_libraries(${this_target}
 PRIVATE
 	nlohmann_json::nlohmann_json
+	stb::stb
 	dylib::dylib
 	concurrentqueue::concurrentqueue
 	glm::glm
