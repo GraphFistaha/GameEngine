@@ -1,7 +1,7 @@
-# Expose only commands from the GLAD MX table. Version flags and loader state stay private.
+﻿# Expose only commands from the GLAD MX table. Version flags and loader state stay private.
 function(generate_opengl_aliases header output_dir)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${header}")
-  foreach(feature IN ITEMS GL_VERSION_4_3 GL_ARB_shader_draw_parameters)
+  foreach(feature IN ITEMS GL_VERSION_4_3 GL_ARB_shader_draw_parameters GL_ARB_bindless_texture)
     file(STRINGS "${header}" definition REGEX "^#define[ \t]+${feature}[ \t]+1$")
     if(NOT definition)
       message(FATAL_ERROR

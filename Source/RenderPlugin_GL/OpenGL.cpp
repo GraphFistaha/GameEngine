@@ -132,6 +132,19 @@ bool OpenGL::Activate() noexcept
 
 //--------------------------------------------
 //
+// Bindless materials are optional on the OpenGL 4.3 baseline.
+//
+//--------------------------------------------
+bool OpenGL::SupportsBindlessTextures() const noexcept
+{
+  return ARB_bindless_texture && GetTextureSamplerHandleARB && MakeTextureHandleResidentARB &&
+         MakeTextureHandleNonResidentARB && IsTextureHandleResidentARB && GetError && GetIntegerv &&
+         Finish && GenTextures && DeleteTextures && BindTexture && TexStorage2D && GenSamplers &&
+         DeleteSamplers && SamplerParameteri && PixelStorei && BindBuffer && TexSubImage2D;
+}
+
+//--------------------------------------------
+//
 // Supplies the selected instance to the generated OpenGL aliases.
 //
 //--------------------------------------------

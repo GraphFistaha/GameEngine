@@ -30,6 +30,9 @@ public:
   /// Checks indirect drawing and vertex-stage storage on this active context.
   bool SupportsIndirectDrawing() const noexcept;
 
+  /// Checks bindless residency and texture upload support for this device.
+  bool SupportsBindlessTextures() const noexcept;
+
   /// Makes this window current on the launcher thread without reloading entry points.
   bool Activate() noexcept;
   /// Returns the active table on the launcher thread, or null when no table is selected.
