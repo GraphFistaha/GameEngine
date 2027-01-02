@@ -28,7 +28,7 @@ static_assert(std::derived_from<Image, IAssetData>);
 // 1. Mount 1x2 grayscale, grayscale-alpha, RGB and RGBA TGA images plus a broken header.
 // 2. Read each virtual path and check dimensions, channels, alpha and top-down order.
 // 3. Read the same files through ReadValue and verify the encoded byte count.
-// 4. Try replacing each image with the broken header and verify its pixels survive.
+// 4. Try replacing each image with a broken header or missing TGA row and verify its pixels survive.
 //
 //--------------------------------------------
 TEST_CASE("Image preserves pixel channels and rejects invalid input", "[Image][Textures]")
@@ -60,10 +60,14 @@ TEST_CASE("Image preserves pixel channels and rejects invalid input", "[Image][T
     REQUIRE(file.good());
   }
   std::ofstream(root / "Truncated.png", std::ios::binary) << "\x89PNG\r\n\x1a\n";
+  std::filesystem::copy_file(root / "RGB.tga", root / "MissingRow.tga",
+                             std::filesystem::copy_options::overwrite_existing);
+  std::filesystem::resize_file(root / "MissingRow.tga", 18 + 3);
   GetFileManager().Mount("ImageFiles", CreateDirectoryMountPoint(root));
 
   CHECK_FALSE(Image::ReadBinary("ImageFiles/Absent.png"));
   CHECK_FALSE(Image::ReadBinary("ImageFiles/Truncated.png"));
+  CHECK_FALSE(Image::ReadBinary("ImageFiles/MissingRow.tga"));
   for (size_t i = 0; i < names.size(); ++i)
   {
     CAPTURE(names[i]);
@@ -83,11 +87,14 @@ TEST_CASE("Image preserves pixel channels and rejects invalid input", "[Image][T
     REQUIRE(stream->ReadValue(target) == 18 + bytes.size());
     CHECK(std::ranges::equal(target.Pixels(), bytes));
 
-    const BinaryFileReaderUPtr broken = GetFileManager().OpenReadBinary("ImageFiles/Truncated.png");
-    REQUIRE(broken);
-    CHECK(broken->ReadValue(target) == 0);
-    CHECK(target.Format() == formats[i]);
-    CHECK(std::ranges::equal(target.Pixels(), bytes));
+    for (const char * invalid : {"ImageFiles/Truncated.png", "ImageFiles/MissingRow.tga"})
+    {
+      const BinaryFileReaderUPtr broken = GetFileManager().OpenReadBinary(invalid);
+      REQUIRE(broken);
+      CHECK(broken->ReadValue(target) == 0);
+      CHECK(target.Format() == formats[i]);
+      CHECK(std::ranges::equal(target.Pixels(), bytes));
+    }
   }
 }
 } // namespace
