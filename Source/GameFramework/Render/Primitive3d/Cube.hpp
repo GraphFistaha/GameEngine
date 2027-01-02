@@ -30,7 +30,7 @@ public: // IHashable
 
 private:
   Mat4f m_transform;
-  AssetSlot m_material{AssetType::Material};
+  AssetSlot m_material{AssetTypes::Material};
 };
 
 static_assert(Hashable<Cube>);

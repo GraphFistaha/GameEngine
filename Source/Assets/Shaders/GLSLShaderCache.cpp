@@ -7,7 +7,7 @@ namespace
 /// Reject invalid metadata before looking up a potentially matching UUID.
 bool IsShader(const GameFramework::Asset * asset) noexcept
 {
-  return asset && asset->GetType() == GameFramework::AssetType::ShaderSource && asset->GetUUID() &&
+  return asset && asset->GetType() == GameFramework::AssetTypes::ShaderSource && asset->GetUUID() &&
          !asset->GetPath().empty();
 }
 } // namespace

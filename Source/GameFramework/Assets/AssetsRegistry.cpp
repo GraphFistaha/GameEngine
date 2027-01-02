@@ -125,7 +125,7 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
       AssetType type = details::StringToAssetType(data[1]);
       std::filesystem::path assetPath = data[2];
 
-      if (uuid.has_value() && type != AssetType::Unknown)
+      if (uuid.has_value() && type != AssetTypes::Unknown)
       {
         assets.emplace_back(type, *uuid, assetPath);
       }

@@ -43,7 +43,7 @@ void CacheRegistration::Preload() const
   MaterialCache * cache = GameFramework::GetAssetCacheRegistry().Get<MaterialCache>();
   const GameFramework::AssetsRegistry & assets = GameFramework::GetAssetsRegistry();
   for (const GameFramework::Asset * asset :
-       assets.GetAssetsByType(GameFramework::AssetType::Material))
+       assets.GetAssetsByType(GameFramework::AssetTypes::Material))
   {
     cache->Load<Material>(asset, false /*async*/);
   }

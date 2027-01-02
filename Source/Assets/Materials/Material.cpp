@@ -78,7 +78,7 @@ std::shared_ptr<Material> Material::ReadText(const std::filesystem::path & mater
   const std::string & name = field->get_ref<const std::string &>();
   const std::filesystem::path path(std::u8string(name.begin(), name.end()));
   const GameFramework::Asset shader = GameFramework::GetAssetsRegistry().GetAsset(path);
-  if (!shader || shader.GetType() != GameFramework::AssetType::ShaderSource)
+  if (!shader || shader.GetType() != GameFramework::AssetTypes::ShaderSource)
   {
     GameFramework::Log(GameFramework::LogMessageType::Error, "Unknown shader source ", path,
                        " in material ", materialPath);

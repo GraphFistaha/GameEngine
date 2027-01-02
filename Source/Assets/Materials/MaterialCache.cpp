@@ -30,7 +30,7 @@ MaterialCache::~MaterialCache() = default;
 std::shared_ptr<GameFramework::IAssetData> MaterialCache::LoadBase(
   const GameFramework::Asset * asset, bool async)
 {
-  if (!asset || asset->GetType() != GameFramework::AssetType::Material)
+  if (!asset || asset->GetType() != GameFramework::AssetTypes::Material)
   {
     return {};
   }
@@ -79,7 +79,7 @@ std::shared_ptr<GameFramework::IAssetData> MaterialCache::LoadBase(
 std::shared_ptr<GameFramework::IAssetData> MaterialCache::GetBase(
   const GameFramework::Asset * asset) const noexcept
 {
-  if (!asset || asset->GetType() != GameFramework::AssetType::Material)
+  if (!asset || asset->GetType() != GameFramework::AssetTypes::Material)
   {
     return {};
   }

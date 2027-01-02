@@ -27,7 +27,7 @@ struct Asset::Impl final
 //
 //--------------------------------------------
 Asset::Asset()
-  : Asset(AssetType::Unknown, Uuid{}, {})
+  : Asset(AssetTypes::Unknown, Uuid{}, {})
 {
 }
 
@@ -108,7 +108,7 @@ Asset & Asset::operator=(const Asset & rhs)
 //--------------------------------------------
 Asset::operator bool() const noexcept
 {
-  return GetType() != AssetType::Unknown;
+  return GetType() != AssetTypes::Unknown;
 }
 
 //--------------------------------------------
