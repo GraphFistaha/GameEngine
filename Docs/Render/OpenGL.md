@@ -71,7 +71,7 @@ The [cube vertex shader](../../Source/RenderPlugin_GL/Assets/Shaders/Cube.vert) 
 
 Game materials use [JSON `.mat` files](../Materials.md) with a `fragmentShader` field. The GL backend resolves a material reference such as `Shaders/Cube2.frag` to `Shaders/Cube2.gl.frag` through the framework file manager. `Hello3D` ships dedicated OpenGL fragment shaders in the data directory beside its game plugin. A missing GL variant or first compilation failure logs a diagnostic and uses the GL fallback program.
 
-Each concrete pipeline owns its [Program](../../Source/RenderPlugin_GL/Shaders/Program.h). Each attachment loads a shared [GLSL source](../Assets.md#glsl-source-assets) and prepares an independent string for the driver. The file extension determines the stage. An invalid attachment fails the next `Link()`, which consumes all queued stages on success or failure.
+Each concrete pipeline owns its [Program](../../Source/RenderPlugin_GL/Shaders/Program.h). Each attachment reads its own [GLSL source](../Assets.md#glsl-source-assets) and prepares an independent string for the driver. The file extension determines the stage. An invalid attachment fails the next `Link()`, which consumes all queued stages on success or failure.
 
 ### Includes and compile arguments
 

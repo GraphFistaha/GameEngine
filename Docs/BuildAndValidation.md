@@ -20,11 +20,11 @@ If configure stops in `ThirdParty`, check the recursive submodules and the prere
 ## Run framework and asset tests
 
 ```sh
-cmake --build --preset debug --target GameFramework_Tests Assets_Tests
+cmake --build --preset debug --target GameFramework_Tests RenderPlugin_GL_Tests
 ctest --preset debug -LE graphics --no-tests=error
 ```
 
-CTest adds the required DLL directories to each test process's `PATH` on Windows. The [framework suite](../Source/GameFramework/Tests/CMakeLists.txt) covers utilities, virtual files and asset metadata. The [asset suite](../Source/Assets/Tests/CMakeLists.txt) checks material JSON, shared cache behavior and database removal without a graphics context. Use `ctest --preset debug -N -V` to inspect the registered executables and working directories.
+CTest adds the required DLL directories to each test process's `PATH` on Windows. The [framework suite](../Source/GameFramework/Tests/CMakeLists.txt) covers interning, registered categories, virtual files, material JSON and cache behavior. Run `GameFramework_Tests` directly as well, with the directory containing GameFramework.dll on PATH on Windows. The [renderer test executable](../Source/RenderPlugin_GL/Tests/CMakeLists.txt) exposes a separate `GLSLReader_Tests` CTest entry for context-free source reading. Use `ctest --preset debug -N -V` to inspect the registered executables and working directories.
 
 ## Stage and smoke-test the OpenGL examples
 
@@ -42,7 +42,7 @@ Set-Location out/install/debug/Bin
 ```
 
 - In `SimpleGame`, check that both windows draw their own background and rectangle. Resize a window, minimize and restore it, and confirm rendering resumes.
-- In `Hello3D`, check the 3D view, keyboard movement, and mouse look. For a shader change, check that a valid shader reloads and that a compile error leaves the previous working program visible.
+- In `Hello3D`, check the 3D view, keyboard movement, and mouse look. Restart after each shader edit. A missing or invalid custom shader should select the magenta fallback while other materials continue rendering.
 - Check clean exit and review any new OpenGL diagnostics from the launcher. These checks require a window system and an OpenGL 4.3 core driver with `GL_ARB_shader_draw_parameters` and vertex-stage shader storage. [OpenGL setup and diagnostics](Render/OpenGL.md)
 
 The pull-request workflow builds Release on Windows and Ubuntu, runs CTest, and checks installation. The interactive examples exercise the rendering and window lifecycle on the machine used for the smoke test. [CI workflow](../.github/workflows/ci.yml)
