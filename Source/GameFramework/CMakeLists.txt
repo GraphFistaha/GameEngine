@@ -20,6 +20,8 @@ PRIVATE
 	"Utility/Heterogeneous.hpp"
 	"Utility/StringUtils.hpp"
 	"Utility/Random.hpp"
+	"Utility/StringId.hpp"
+	"Utility/StringId.cpp"
 	"Utility/Uuid.hpp"
 	"Utility/Uuid.cpp"
 	"Utility/Utility.hpp"
