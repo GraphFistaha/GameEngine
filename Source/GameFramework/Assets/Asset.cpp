@@ -5,6 +5,8 @@
 #include "Asset.hpp"
 
 #include <new>
+
+#include <Assets/AssetsRegistry.hpp>
 #include <utility>
 
 namespace GameFramework
@@ -40,7 +42,14 @@ Asset::Asset(AssetType type, const Uuid & uuid, const std::filesystem::path & pa
 {
   static_assert(alignof(Impl) <= alignof(Asset));
   static_assert(sizeof(Impl) <= sizeof(Asset::m_impl));
-  new (m_impl) Impl{type, uuid, path};
+  if (type && GetAssetsRegistry().IsAssetTypeRegistered(type))
+  {
+    new (m_impl) Impl{type, uuid, path};
+  }
+  else
+  {
+    new (m_impl) Impl{};
+  }
 }
 
 //--------------------------------------------

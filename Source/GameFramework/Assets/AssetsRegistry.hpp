@@ -24,6 +24,14 @@ struct AssetsRegistry
   /// Releases the catalog.
   virtual ~AssetsRegistry() = default;
 
+  /// Registers a nonempty category on the launcher thread for the framework lifetime.
+  /// Repeated registrations succeed. The name Unknown is reserved.
+  virtual bool RegisterAssetType(AssetType type) = 0;
+  /// Checks whether a name has been registered as a category.
+  virtual bool IsAssetTypeRegistered(AssetType type) const noexcept = 0;
+  /// Returns Unknown for names outside the registered categories.
+  virtual AssetType GetAssetType(std::string_view name) const noexcept = 0;
+
   /// Removes a database from all lookup indexes.
   virtual void DeleteDatabase(const std::filesystem::path & folder) = 0;
 

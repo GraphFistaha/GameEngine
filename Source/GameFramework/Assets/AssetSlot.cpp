@@ -16,7 +16,7 @@ namespace GameFramework
 //
 //--------------------------------------------
 AssetSlot::AssetSlot(AssetType type)
-  : m_assetType(type)
+  : m_assetType(GetAssetsRegistry().IsAssetTypeRegistered(type) ? type : AssetTypes::Unknown)
 {
 }
 

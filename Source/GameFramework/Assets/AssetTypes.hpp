@@ -4,24 +4,22 @@
 //=========================================
 #pragma once
 
+#include <Utility/StringId.hpp>
+
 namespace GameFramework
 {
-/// Identifies the kind of resource described by an asset.
-enum class AssetType
-{
-  Unknown,
-  Text,          ///< .txt, .md
-  Config,        ///< .json, .ini
-  Picture,       ///< .bmp, .png, jpg, dds, tga
-  Audio,         ///< wav, mp3, ogg
-  ShaderSource,  ///< glsl, hlsl, vert, frag, geom
-  ShaderBinary,  ///< spv, dxil, cso
-  ShaderInclude, ///< inc, hlsli, glsli
-  Material,      ///< mat
-};
+using AssetType = StringId;
 
 namespace AssetTypes
 {
-using enum AssetType;
-}
+inline constexpr AssetType Unknown{};
+inline const AssetType Text{"Text"};
+inline const AssetType Config{"Config"};
+inline const AssetType Picture{"Picture"};
+inline const AssetType Audio{"Audio"};
+inline const AssetType ShaderSource{"ShaderSource"};
+inline const AssetType ShaderBinary{"ShaderBinary"};
+inline const AssetType ShaderInclude{"ShaderInclude"};
+inline const AssetType Material{"Material"};
+} // namespace AssetTypes
 } // namespace GameFramework

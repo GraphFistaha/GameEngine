@@ -5,6 +5,8 @@
 #include "AssetsRegistry.hpp"
 
 #include <algorithm>
+#include <climits>
+#include <cwchar>
 #include <deque>
 #include <optional>
 #include <stdexcept>
@@ -15,7 +17,6 @@
 #include <vector>
 
 #include <Assets/Asset.hpp>
-#include <Assets/Utils.hpp>
 #include <Files/FileManager.hpp>
 #include <Files/FileStream.hpp>
 #include <Files/MountPoint.hpp>
@@ -28,8 +29,14 @@ namespace GameFramework
 /// Owns catalog entries and maintains their lookup indexes.
 struct AssetsRegistryImpl : public AssetsRegistry
 {
-  /// Creates an empty registry.
-  AssetsRegistryImpl() = default;
+  /// Registers the framework categories before any database can load.
+  AssetsRegistryImpl();
+  /// Accepts repeated registrations of the same name.
+  virtual bool RegisterAssetType(AssetType type) override;
+  /// Checks category membership independently of interning.
+  virtual bool IsAssetTypeRegistered(AssetType type) const noexcept override;
+  /// Resolves a manifest name without interning unknown text.
+  virtual AssetType GetAssetType(std::string_view name) const noexcept override;
   /// Releases the loaded databases.
   virtual ~AssetsRegistryImpl() override = default;
 
@@ -50,6 +57,8 @@ struct AssetsRegistryImpl : public AssetsRegistry
     AssetType type) const & noexcept override;
 
 private:
+  // The intern pool owns the keys for the lifetime of the registry.
+  std::unordered_map<std::string_view, AssetType> m_registeredTypes;
   using AssetsContainer = std::vector<Asset>;
   using AssetPtrStack = std::deque<Asset *>;
   std::unordered_map<std::filesystem::path, AssetsContainer> m_assetsModules;
@@ -57,6 +66,85 @@ private:
   std::unordered_map<std::filesystem::path, AssetPtrStack> m_assetsByPath;
   std::unordered_map<AssetType, std::vector<const Asset *>> m_assetsByType;
 };
+
+//--------------------------------------------
+//
+// Make shared categories available before loading game or renderer manifests.
+//
+//--------------------------------------------
+AssetsRegistryImpl::AssetsRegistryImpl()
+{
+  RegisterAssetType(AssetTypes::Text);
+  RegisterAssetType(AssetTypes::Config);
+  RegisterAssetType(AssetTypes::Picture);
+  RegisterAssetType(AssetTypes::Audio);
+  RegisterAssetType(AssetTypes::ShaderSource);
+  RegisterAssetType(AssetTypes::ShaderBinary);
+  RegisterAssetType(AssetTypes::ShaderInclude);
+  RegisterAssetType(AssetTypes::Material);
+}
+
+//--------------------------------------------
+//
+// Keep repeated registrations valid across plugin reloads.
+//
+//--------------------------------------------
+bool AssetsRegistryImpl::RegisterAssetType(AssetType type)
+{
+  const std::string_view name = type.GetString();
+  if (name.empty() || name == "Unknown")
+  {
+    return false;
+  }
+  m_registeredTypes.try_emplace(name, type);
+  return true;
+}
+
+//--------------------------------------------
+//
+// Check whether an interned identifier is an asset category.
+//
+//--------------------------------------------
+bool AssetsRegistryImpl::IsAssetTypeRegistered(AssetType type) const noexcept
+{
+  return type && m_registeredTypes.contains(type.GetString());
+}
+
+//--------------------------------------------
+//
+// Resolve only explicitly registered names.
+//
+//--------------------------------------------
+AssetType AssetsRegistryImpl::GetAssetType(std::string_view name) const noexcept
+{
+  const auto found = m_registeredTypes.find(name);
+  return found == m_registeredTypes.end() ? AssetTypes::Unknown : found->second;
+}
+
+namespace
+{
+//--------------------------------------------
+//
+// Convert the wide manifest field using the text reader's native encoding.
+//
+//--------------------------------------------
+std::string CategoryName(std::wstring_view field)
+{
+  std::mbstate_t state{};
+  std::string name;
+  for (const wchar_t character : field)
+  {
+    char bytes[MB_LEN_MAX];
+    const std::size_t count = std::wcrtomb(bytes, character, &state);
+    if (count == static_cast<std::size_t>(-1))
+    {
+      return {};
+    }
+    name.append(bytes, count);
+  }
+  return name;
+}
+} // namespace
 
 //--------------------------------------------
 //
@@ -117,21 +205,30 @@ void AssetsRegistryImpl::LoadDatabase(const std::filesystem::path & path)
     reader->ReadLine(header);
 
     std::wstring line;
-    while (size_t readSymbols = reader->ReadLine(line))
+    while (reader->ReadLine(line))
     {
       std::wstring_view v{line};
       std::vector<std::wstring_view> data = Utils::Split(v, L';');
-      std::optional<Uuid> uuid = Uuid::MakeFromString(data[0]);
-      AssetType type = details::StringToAssetType(data[1]);
-      std::filesystem::path assetPath = data[2];
-
-      if (uuid.has_value() && type != AssetTypes::Unknown)
+      if (data.size() != 3)
       {
-        assets.emplace_back(type, *uuid, assetPath);
+        Log(LogMessageType::Warning, "Malformed asset in ", moduleFilename, ": ", line);
       }
       else
       {
-        Log(LogMessageType::Warning, "unknown asset - ", line);
+        const std::optional<Uuid> uuid = Uuid::MakeFromString(data[0]);
+        const AssetType type = GetAssetType(CategoryName(data[1]));
+        if (!type)
+        {
+          Log(LogMessageType::Warning, "Unregistered asset type in ", moduleFilename, ": ", line);
+        }
+        else if (!uuid)
+        {
+          Log(LogMessageType::Warning, "Invalid asset UUID in ", moduleFilename, ": ", line);
+        }
+        else
+        {
+          assets.emplace_back(type, *uuid, std::filesystem::path(data[2]));
+        }
       }
 
       line.clear();

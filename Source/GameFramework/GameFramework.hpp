@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string>
 
+#include <Assets/AssetTypes.hpp>
 #include <Assets/AssetsRegistry.hpp>
 #include <Utility/StringId.hpp>
 #include <Files/FileManager.hpp>
