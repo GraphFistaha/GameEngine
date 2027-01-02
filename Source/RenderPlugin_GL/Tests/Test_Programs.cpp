@@ -13,7 +13,7 @@
 
 #include <Assets.hpp>
 #include <Assets/AssetsRegistry.hpp>
-#include <BuiltinShaders.hpp>
+#include <Shaders/BuiltinShaders.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <DrawCall.hpp>
 #include <Files/FileManager.hpp>

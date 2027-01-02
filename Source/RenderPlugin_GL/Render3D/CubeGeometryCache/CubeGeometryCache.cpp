@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <iterator>
 
-#include <BuiltinShaders.hpp>
+#include <Shaders/BuiltinShaders.hpp>
 #include <GeometryCache.hpp>
 #include <Render/Primitive3d/Cube.hpp>
 

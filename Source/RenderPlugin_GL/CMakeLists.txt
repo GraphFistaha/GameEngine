@@ -6,7 +6,7 @@ generate_opengl_aliases("${glad_INCLUDE_DIR}/glad/gl.h" "${CMAKE_CURRENT_BINARY_
 
 add_library(${this_target} SHARED
   dllmain.cpp
-  BuiltinShaders.hpp
+  Shaders/BuiltinShaders.hpp
   OpenGL.h
   OpenGL.cpp
   DrawCallBuffer.cpp

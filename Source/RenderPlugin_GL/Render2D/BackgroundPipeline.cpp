@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-#include <BuiltinShaders.hpp>
+#include <Shaders/BuiltinShaders.hpp>
 
 namespace RenderPluginGL
 {

@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-#include <BuiltinShaders.hpp>
+#include <Shaders/BuiltinShaders.hpp>
 #include <DrawCallBuffer.hpp>
 #include <Render/Scene3d.hpp>
 #include <Render3D/CubeGeometryCache/CubeGeometryCache.hpp>
