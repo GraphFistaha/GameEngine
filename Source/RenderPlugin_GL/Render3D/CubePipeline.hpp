@@ -5,7 +5,7 @@
 #include <Assets/Asset.hpp>
 #include <Game/Math.hpp>
 #include <MaterialGroup.hpp>
-#include <Program.hpp>
+#include <Shaders/Program.h>
 
 namespace RenderPluginGL
 {

@@ -6,7 +6,7 @@
 
 #include <Assets/Asset.hpp>
 
-#include "OpenGL.h"
+#include <OpenGL.h>
 
 namespace Assets
 {

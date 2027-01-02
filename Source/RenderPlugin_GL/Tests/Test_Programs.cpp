@@ -18,7 +18,7 @@
 #include <DrawCall.hpp>
 #include <Files/FileManager.hpp>
 #include <PluginInterfaces/OpenGLContext.hpp>
-#include <Program.hpp>
+#include <Shaders/Program.h>
 #include <Render3D/CubePipeline.hpp>
 #include <Render3D/Scene3D.hpp>
 #include <Tests/TestWindow.hpp>

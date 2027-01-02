@@ -1,4 +1,4 @@
-set(test_target RenderPlugin_GL_Tests)
+﻿set(test_target RenderPlugin_GL_Tests)
 
 find_package(Catch2 CONFIG REQUIRED)
 
@@ -13,7 +13,7 @@ add_executable(${test_target}
   ../DrawCallBuffer.cpp
   ../Render3D/CubeGeometryCache/CubeGeometryCache.cpp
   ../OpenGL.cpp
-  ../Program.cpp
+  ../Shaders/Program.cpp
   ../Render3D/CubePipeline.cpp
   ../Render3D/Scene3D.cpp
   ../Render3D/Scene3DSubmission.cpp

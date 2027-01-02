@@ -15,8 +15,8 @@ add_library(${this_target} SHARED
   GeometryCache.hpp
   MaterialGroup.hpp
   MaterialGroup.cpp
-  Program.hpp
-  Program.cpp
+  Shaders/Program.h
+  Shaders/Program.cpp
   Render2D/BackgroundPipeline.hpp
   Render2D/BackgroundPipeline.cpp
   Render2D/Rect2DPipeline.hpp
