@@ -13,14 +13,14 @@
 #include <GameFramework.hpp>
 #include <nlohmann/json.hpp>
 
-namespace Assets
+namespace GameFramework
 {
 //--------------------------------------------
 //
 // Take ownership of the validated logical shader asset.
 //
 //--------------------------------------------
-Material::Material(GameFramework::Asset fragmentShader)
+Material::Material(Asset fragmentShader)
   : m_fragmentShader(std::move(fragmentShader))
 {
 }
@@ -30,7 +30,7 @@ Material::Material(GameFramework::Asset fragmentShader)
 // Return independent shader metadata.
 //
 //--------------------------------------------
-GameFramework::Asset Material::GetFragmentShader() const
+Asset Material::GetFragmentShader() const
 {
   return m_fragmentShader;
 }
@@ -44,15 +44,14 @@ std::shared_ptr<Material> Material::ReadText(const std::filesystem::path & mater
 {
   if (materialPath.empty())
   {
-    GameFramework::Log(GameFramework::LogMessageType::Error, "Empty material path");
+    Log(LogMessageType::Error, "Empty material path");
     return {};
   }
 
-  const GameFramework::BinaryFileReaderUPtr file =
-    GameFramework::GetFileManager().OpenReadBinary(materialPath);
+  const BinaryFileReaderUPtr file = GetFileManager().OpenReadBinary(materialPath);
   if (!file)
   {
-    GameFramework::Log(GameFramework::LogMessageType::Error, "Missing material ", materialPath);
+    Log(LogMessageType::Error, "Missing material ", materialPath);
     return {};
   }
 
@@ -60,8 +59,7 @@ std::shared_ptr<Material> Material::ReadText(const std::filesystem::path & mater
   if (file->Read(std::as_writable_bytes(std::span(text))) != text.size() ||
       text.find('\0') != std::string::npos)
   {
-    GameFramework::Log(GameFramework::LogMessageType::Error, "Invalid material data ",
-                       materialPath);
+    Log(LogMessageType::Error, "Invalid material data ", materialPath);
     return {};
   }
 
@@ -70,18 +68,17 @@ std::shared_ptr<Material> Material::ReadText(const std::filesystem::path & mater
   if (field == document.end() || !field->is_string() ||
       field->get_ref<const std::string &>().empty())
   {
-    GameFramework::Log(GameFramework::LogMessageType::Error,
-                       "Expected JSON with a nonempty fragmentShader string in ", materialPath);
+    Log(LogMessageType::Error, "Expected JSON with a nonempty fragmentShader string in ",
+        materialPath);
     return {};
   }
 
   const std::string & name = field->get_ref<const std::string &>();
   const std::filesystem::path path(std::u8string(name.begin(), name.end()));
-  const GameFramework::Asset shader = GameFramework::GetAssetsRegistry().GetAsset(path);
-  if (!shader || shader.GetType() != GameFramework::AssetTypes::ShaderSource)
+  const Asset shader = GetAssetsRegistry().GetAsset(path);
+  if (!shader || shader.GetType() != AssetTypes::ShaderSource)
   {
-    GameFramework::Log(GameFramework::LogMessageType::Error, "Unknown shader source ", path,
-                       " in material ", materialPath);
+    Log(LogMessageType::Error, "Unknown shader source ", path, " in material ", materialPath);
     return {};
   }
   return std::shared_ptr<Material>(new Material(shader));
@@ -92,11 +89,11 @@ std::shared_ptr<Material> Material::ReadText(const std::filesystem::path & mater
 // Escape non-ASCII characters so the text stream's locale cannot change the path.
 //
 //--------------------------------------------
-void Material::WriteText(GameFramework::ITextFileWriter & stream, const Material & material)
+void Material::WriteText(ITextFileWriter & stream, const Material & material)
 {
   const std::u8string shader = material.m_fragmentShader.GetPath().generic_u8string();
   const nlohmann::json document = {{"fragmentShader", std::string(shader.begin(), shader.end())}};
   const std::string text = document.dump(-1, ' ', true /*ensure_ascii*/);
   stream.WriteLine(std::wstring(text.begin(), text.end()));
 }
-} // namespace Assets
+} // namespace GameFramework

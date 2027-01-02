@@ -65,6 +65,10 @@ PRIVATE
 	"Render/Primitive3d/Cube.cpp"
 	"Render/Primitive3d/Camera.cpp"
 	"Render/Primitive3d/Camera.hpp"
+	"Render/Materials/Material.hpp"
+	"Render/Materials/Material.cpp"
+	"Render/Materials/MaterialCache.hpp"
+	"Render/Materials/MaterialCache.cpp"
 	"Render/Color.hpp"
 	"Render/RenderPrimitive.hpp"
 	"Render/Scene2d.hpp"
@@ -103,6 +107,7 @@ if(BUILD_TESTING)
     add_subdirectory(Tests)
 endif()
 
+find_package(nlohmann_json CONFIG REQUIRED)
 find_package(dylib REQUIRED)
 find_package(concurrentqueue REQUIRED)
 find_package(glm REQUIRED)
@@ -112,6 +117,7 @@ find_package(cryptopp REQUIRED)
 
 target_link_libraries(${this_target}
 PRIVATE
+	nlohmann_json::nlohmann_json
 	dylib::dylib
 	concurrentqueue::concurrentqueue
 	glm::glm
