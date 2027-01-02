@@ -5,9 +5,9 @@
 #include "Asset.hpp"
 
 #include <new>
+#include <utility>
 
 #include <Assets/AssetsRegistry.hpp>
-#include <utility>
 
 namespace GameFramework
 {

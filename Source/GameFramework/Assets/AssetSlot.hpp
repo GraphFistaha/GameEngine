@@ -14,7 +14,7 @@ namespace GameFramework
 /// Selects a catalog entry of a specific type.
 struct GAME_FRAMEWORK_API AssetSlot final
 {
-  /// Creates an empty slot restricted to the supplied type.
+  /// Restricts the slot to an already registered category. Unknown slots reject all assets.
   AssetSlot(AssetType type);
   /// Releases the slot selection.
   ~AssetSlot();

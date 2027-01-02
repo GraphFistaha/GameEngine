@@ -1,7 +1,10 @@
-#pragma once
+﻿#pragma once
 #include <GameFramework_def.h>
 
+#include <concepts>
+#include <cstddef>
 #include <cstdint>
+#include <functional>
 
 #include <Utility/Concepts.hpp>
 

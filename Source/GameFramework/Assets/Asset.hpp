@@ -20,7 +20,7 @@ struct GAME_FRAMEWORK_API Asset final
 {
   /// Creates an invalid asset with a null UUID and an empty path.
   Asset();
-  /// Creates metadata for a catalog entry.
+  /// Creates empty metadata if the category has not been registered.
   explicit Asset(AssetType type, const Uuid & uuid, const std::filesystem::path & path);
   /// Releases the stored path.
   ~Asset() noexcept;
