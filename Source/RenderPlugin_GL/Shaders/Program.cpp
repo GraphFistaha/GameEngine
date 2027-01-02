@@ -1,4 +1,8 @@
-﻿#include "Program.h"
+﻿//=========================================
+/// \file Program.cpp
+/// \brief OpenGL program assembly and lifetime.
+//=========================================
+#include "Program.h"
 
 #include <algorithm>
 #include <string>
@@ -8,6 +12,7 @@
 #include <Assets/AssetCache.hpp>
 #include <GameFramework.hpp>
 #include <Shaders/GLSLShaderCache.hpp>
+#include <Shaders/ShaderPreprocessor.hpp>
 
 namespace
 {
@@ -49,18 +54,18 @@ GLenum ToOpenGLShaderStage(Assets::ShaderStage stage)
 
 //--------------------------------------------
 //
-// Compile the borrowed text while the program retains its source.
+// Compile the assembled stage with an explicit length.
 //
 //--------------------------------------------
-GLuint CompileShader(const Assets::GLSLShader & source, const std::filesystem::path & path)
+GLuint CompileShader(Assets::ShaderStage shaderStage, std::string_view text,
+                     const std::filesystem::path & path)
 {
-  const std::string_view text = source.GetSource();
   if (!std::in_range<GLint>(text.size()))
   {
     Log(LogMessageType::Error, "OpenGL shader exceeds the source length limit: ", path);
     return 0;
   }
-  const GLenum stage = ToOpenGLShaderStage(source.GetStage());
+  const GLenum stage = ToOpenGLShaderStage(shaderStage);
   TemporaryObject shader{glCreateShader(stage), glDeleteShader};
   if (!shader.id)
   {
@@ -101,13 +106,23 @@ Program::~Program()
 // Hold the shared source through Link, including a failed attachment in the queue.
 //
 //--------------------------------------------
-Program & Program::AttachShader(const GameFramework::Asset & shader)
+Program & Program::AttachShader(const GameFramework::Asset & shader,
+                                std::initializer_list<std::string_view> compileArgs)
 {
   if (!m_id)
   {
     Assets::GLSLShaderCache * cache = GetAssetCacheRegistry().Get<Assets::GLSLShaderCache>();
-    m_sources.push_back(
-      {shader.GetPath(), cache ? cache->Load<Assets::GLSLShader>(&shader, false) : nullptr});
+    ShaderSource attachment{shader.GetPath(), {}, {}};
+    if (cache)
+    {
+      attachment.shader = cache->Load<Assets::GLSLShader>(&shader, false /*async*/);
+    }
+    if (attachment.shader)
+    {
+      attachment.source =
+        PreprocessShader(attachment.path, attachment.shader->GetSource(), compileArgs);
+    }
+    m_sources.push_back(std::move(attachment));
   }
   return *this;
 }
@@ -127,9 +142,9 @@ bool Program::Link()
 
   for (const ShaderSource & source : sources)
   {
-    if (!source.shader)
+    if (!source.shader || source.source.empty())
     {
-      Log(LogMessageType::Error, "Cannot load OpenGL shader: ", source.path);
+      Log(LogMessageType::Error, "Cannot prepare OpenGL shader: ", source.path);
       return false;
     }
   }
@@ -145,7 +160,8 @@ bool Program::Link()
   shaders.reserve(sources.size());
   for (const ShaderSource & source : sources)
   {
-    TemporaryObject shader{CompileShader(*source.shader, source.path), glDeleteShader};
+    TemporaryObject shader{CompileShader(source.shader->GetStage(), source.source, source.path),
+                           glDeleteShader};
     if (!shader.id)
     {
       return false;
@@ -168,7 +184,7 @@ bool Program::Link()
     glGetProgramiv(candidate.id, GL_INFO_LOG_LENGTH, &length);
     std::string message(std::max(length, 1), '\0');
     glGetProgramInfoLog(candidate.id, static_cast<GLsizei>(message.size()), nullptr,
-                         message.data());
+                        message.data());
     for (const ShaderSource & source : sources)
     {
       Log(LogMessageType::Error, "OpenGL program shader: ", source.path);
