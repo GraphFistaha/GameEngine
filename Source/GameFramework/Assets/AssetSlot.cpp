@@ -25,7 +25,7 @@ AssetSlot::AssetSlot(AssetType type)
 // Releases the slot selection.
 //
 //--------------------------------------------
-AssetSlot::~AssetSlot() = default;
+AssetSlot::~AssetSlot() noexcept = default;
 
 //--------------------------------------------
 //

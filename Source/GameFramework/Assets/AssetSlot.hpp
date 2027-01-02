@@ -15,9 +15,9 @@ namespace GameFramework
 struct GAME_FRAMEWORK_API AssetSlot final
 {
   /// Restricts the slot to an already registered category. Unknown slots reject all assets.
-  AssetSlot(AssetType type);
+  explicit AssetSlot(AssetType type);
   /// Releases the slot selection.
-  ~AssetSlot();
+  ~AssetSlot() noexcept;
 
 public:
   /// Selects a matching UUID and preserves the selection on failure.
