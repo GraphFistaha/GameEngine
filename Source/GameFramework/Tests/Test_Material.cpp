@@ -99,6 +99,7 @@ TEST_CASE("Invalid material documents never publish partial data", "[Material]")
   std::ofstream(path, std::ios::trunc) << R"({"fragmentShader":"Valid.frag"})";
   const std::shared_ptr<Material> repaired = Material::ReadText("Invalid.mat");
   REQUIRE(repaired);
+  GetAssetsRegistry().DeleteDatabase(root);
   CHECK(repaired->GetFragmentShader().GetPath() == "Valid.frag");
 }
 } // namespace

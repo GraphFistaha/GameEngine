@@ -39,7 +39,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
     << "uuid;type;path\n"
     << Uuid::MakeRandomUuid().ToString() << ";ShaderSource;Shared.frag\n"
     << Uuid::MakeRandomUuid().ToString() << ";Material;Shared.mat\n"
-    << Uuid::MakeRandomUuid().ToString() << ";Material;Missing.mat\n";
+    << Uuid::MakeRandomUuid().ToString() << ";Material;PreloadMissing.mat\n";
   std::ofstream(extra / ".assetList")
     << "uuid;type;path\n"
     << Uuid::MakeRandomUuid().ToString() << ";Material;Extra.mat\n";
@@ -59,7 +59,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
     GetAssetsRegistry().LoadDatabase(root);
     const Asset source = GetAssetsRegistry().GetAsset("Shared.mat");
     const Asset shader = GetAssetsRegistry().GetAsset("Shared.frag");
-    const Asset missing = GetAssetsRegistry().GetAsset("Missing.mat");
+    const Asset missing = GetAssetsRegistry().GetAsset("PreloadMissing.mat");
     REQUIRE(source);
     REQUIRE(shader);
     REQUIRE(missing);
@@ -99,6 +99,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
     CHECK(cache->Get<Material>(&source) == held);
   }
   CHECK_FALSE(caches.Get<MaterialCache>());
+  GetAssetsRegistry().DeleteDatabase(root);
   CHECK(unheld.expired());
   CHECK(held->GetFragmentShader().GetPath() == "Shared.frag");
 }
@@ -191,5 +192,6 @@ TEST_CASE("Deferred material requests publish once and respect cache lifetime", 
   CHECK_FALSE(cache->Load<Material>(&emptyPath, true /*async*/));
   REQUIRE_NOTHROW(worker.DoTasks());
   CHECK_FALSE(cache->Get<Material>(&emptyPath));
+  GetAssetsRegistry().DeleteDatabase(root);
 }
 } // namespace
