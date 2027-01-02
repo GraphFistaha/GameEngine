@@ -684,3 +684,78 @@ TEST_CASE("Scene3D draws 10000 real cube instances with the fallback shader", "[
   CHECK(pixel[2] == 255);
   CHECK(glGetError() == GL_NO_ERROR);
 }
+
+//--------------------------------------------
+//
+// Each attachment owns the final source submitted to GL.
+//
+// 1. Reject a bad macro before allocating a program.
+// 2. Queue two variants of the same shader, then change the caller's macro string.
+// 3. Check each GL upload for the original define and absence of the other variant.
+//
+//--------------------------------------------
+TEST_CASE("Program submits independent shader variants", "[OpenGL][ShaderPreprocessor]")
+{
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
+  GLCalls calls;
+  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
+  InstallGLStubs(calls);
+  Assets::CacheRegistration registration;
+  const Asset shader = BuiltinShaders::Get(BuiltinShaders::FallbackFragment);
+  Program first;
+  Program second;
+  CHECK_FALSE(first.AttachShader(shader, {"BAD NAME"}).Link());
+  CHECK(nextProgram == 1);
+
+  std::string name = "FIRST";
+  first.AttachShader(shader, {name});
+  name = "OTHER";
+  second.AttachShader(shader, {name});
+  glShaderSource = [](GLuint id, GLsizei count, const GLchar * const * data, const GLint * sizes)
+  {
+    REQUIRE(count == 1);
+    REQUIRE(sizes);
+    REQUIRE(sizes[0] > 0);
+    const std::string_view text(data[0], static_cast<std::size_t>(sizes[0]));
+    CHECK(text.starts_with("#version"));
+    CHECK((text.find("#define FIRST\n") != std::string_view::npos) == (id == 1));
+    CHECK((text.find("#define OTHER\n") != std::string_view::npos) == (id == 2));
+    recordedCalls->emplace_back("upload", id, 0.0f);
+  };
+  REQUIRE(first.Link());
+  REQUIRE(second.Link());
+  CHECK(Recorded("upload").size() == 2);
+}
+
+//--------------------------------------------
+//
+// Compile an included GLSL function under a stage-local define with the real driver.
+//
+// 1. Mount vertex and fragment shaders and an unregistered include.
+// 2. Require the define only in the fragment stage and include its function twice.
+// 3. Expect successful compilation and linking without GL errors.
+//
+//--------------------------------------------
+TEST_CASE("OpenGL compiles included code with stage-local defines", "[OpenGL][ShaderPreprocessor]")
+{
+  const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
+  const WindowUPtr window = CreateTestWindow(*loader);
+  OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
+  Assets::CacheRegistration registration;
+  const std::filesystem::path root = std::filesystem::path(OPENGL_TEST_MATERIALS) / "Variants";
+  std::filesystem::create_directories(root);
+  std::ofstream(root / "test.vert") << "#version 430 core\n#ifdef COLOR\n#error leaked\n#endif\n"
+                                       "void main() { gl_Position = vec4(0.0); }";
+  std::ofstream(root / "test.frag") << "#version 430 core\n#include <Variants/color.glsl>\n"
+                                       "#include <Variants/color.glsl>\nout vec4 result;\n"
+                                       "void main() { result = color(); }";
+  std::ofstream(root / "color.glsl") << "#ifdef COLOR\nvec4 color() { return vec4(1.0); }\n"
+                                        "#else\n#error missing\n#endif";
+  GetFileManager().Mount("Variants", CreateDirectoryMountPoint(root));
+  const Asset vertex(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Variants/test.vert");
+  const Asset fragment(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Variants/test.frag");
+  Program program;
+  REQUIRE(program.AttachShader(vertex).AttachShader(fragment, {"COLOR"}).Link());
+  CHECK(glGetError() == GL_NO_ERROR);
+}
