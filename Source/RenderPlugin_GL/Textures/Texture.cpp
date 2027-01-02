@@ -24,12 +24,18 @@ using namespace GameFramework;
 //--------------------------------------------
 bool Texture::CheckErrors() noexcept
 {
-  const GLenum error = glGetError();
-  if (error != GL_NO_ERROR)
+  bool success = true;
+  for (GLenum error = glGetError(); error != GL_NO_ERROR; error = glGetError())
   {
     std::fprintf(stderr, "OpenGL texture operation encountered error 0x%x\n", error);
+    success = false;
+    // A lost context may report the same error indefinitely.
+    if (error == 0x0507) // GL_CONTEXT_LOST (core since 4.5)
+    {
+      break;
+    }
   }
-  return error == GL_NO_ERROR;
+  return success;
 }
 
 //--------------------------------------------
