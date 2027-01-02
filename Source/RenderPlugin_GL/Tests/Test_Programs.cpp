@@ -320,21 +320,21 @@ TEST_CASE("Program retains shared shader sources through linking", "[OpenGL][GLS
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs(calls);
   const Asset vertex = CubeGeometryCache::GetVertexShader();
-  REQUIRE(vertex.GetType() == AssetType::ShaderSource);
+  REQUIRE(vertex.GetType() == AssetTypes::ShaderSource);
   REQUIRE(vertex.GetUUID() == BuiltinShaders::CubeVertex);
   const Asset fragment = BuiltinShaders::Get(BuiltinShaders::FallbackFragment);
   const std::filesystem::path root = std::filesystem::path(OPENGL_TEST_MATERIALS) / "Geometry";
   std::filesystem::create_directories(root);
   std::ofstream(root / "test.geom") << "void main() {}";
   GetFileManager().Mount("Geometry", CreateDirectoryMountPoint(root));
-  const Asset geometry(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Geometry/test.geom");
+  const Asset geometry(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "Geometry/test.geom");
   Program first;
   Program second;
   std::weak_ptr<Assets::GLSLShader> held;
   {
     Assets::CacheRegistration registration;
-    const Asset wrong(AssetType::Material, vertex.GetUUID(), vertex.GetPath());
-    const Asset unsupported(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "test.txt");
+    const Asset wrong(AssetTypes::Material, vertex.GetUUID(), vertex.GetPath());
+    const Asset unsupported(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "test.txt");
     for (const Asset & invalid : {Asset{}, wrong, unsupported})
     {
       CHECK_FALSE(first.AttachShader(vertex).AttachShader(invalid).Link());
@@ -374,7 +374,7 @@ TEST_CASE("Each OpenGL cube pipeline retains its own program and material group"
   const Mat4f transform;
   Assets::CacheRegistration registration;
   const Asset fallback = BuiltinShaders::Get(BuiltinShaders::FallbackFragment);
-  const Asset missing(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Missing.frag");
+  const Asset missing(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "Missing.frag");
   unsigned expectedDeletions = 2;
   {
     const auto first = CubePipeline::Create(fallback);
@@ -753,8 +753,8 @@ TEST_CASE("OpenGL compiles included code with stage-local defines", "[OpenGL][Sh
   std::ofstream(root / "color.glsl") << "#ifdef COLOR\nvec4 color() { return vec4(1.0); }\n"
                                         "#else\n#error missing\n#endif";
   GetFileManager().Mount("Variants", CreateDirectoryMountPoint(root));
-  const Asset vertex(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Variants/test.vert");
-  const Asset fragment(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Variants/test.frag");
+  const Asset vertex(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "Variants/test.vert");
+  const Asset fragment(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "Variants/test.frag");
   Program program;
   REQUIRE(program.AttachShader(vertex).AttachShader(fragment, {"COLOR"}).Link());
   CHECK(glGetError() == GL_NO_ERROR);

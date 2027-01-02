@@ -75,14 +75,14 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
     CHECK(held->GetFragmentShader().GetPath() == "Shared.frag");
     registration.Preload();
     CHECK(generic->Load<Material>(&source) == held);
-    const Asset sameId(AssetType::Material, source.GetUUID(), source.GetPath());
+    const Asset sameId(AssetTypes::Material, source.GetUUID(), source.GetPath());
     CHECK(cache->Get<Material>(&sameId) == held);
     CHECK_FALSE(cache->Load<Material>(&missing));
     CHECK_FALSE(cache->Get<Material>(&missing));
 
-    const size_t count = GetAssetsRegistry().GetAssetsByType(AssetType::Material).size();
+    const size_t count = GetAssetsRegistry().GetAssetsByType(AssetTypes::Material).size();
     GetAssetsRegistry().LoadDatabase(extra);
-    REQUIRE(GetAssetsRegistry().GetAssetsByType(AssetType::Material).size() == count + 1);
+    REQUIRE(GetAssetsRegistry().GetAssetsByType(AssetTypes::Material).size() == count + 1);
     const Asset late = GetAssetsRegistry().GetAsset("Extra.mat");
     REQUIRE(late);
     CHECK_FALSE(cache->Get<Material>(&late));
@@ -92,7 +92,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
     CHECK(cache->Get<Material>(&late) == unheld.lock());
     const Uuid lateId = late.GetUUID();
     GetAssetsRegistry().DeleteDatabase(extra);
-    REQUIRE(GetAssetsRegistry().GetAssetsByType(AssetType::Material).size() == count);
+    REQUIRE(GetAssetsRegistry().GetAssetsByType(AssetTypes::Material).size() == count);
     CHECK_FALSE(GetAssetsRegistry().GetAsset("Extra.mat"));
     CHECK_FALSE(GetAssetsRegistry().GetAsset(lateId));
     registration.Preload();
@@ -187,7 +187,7 @@ TEST_CASE("Deferred material requests publish once and respect cache lifetime", 
   REQUIRE(repaired);
   CHECK(repaired->GetFragmentShader().GetPath() == "Deferred.frag");
 
-  const Asset emptyPath(AssetType::Material, Uuid::MakeRandomUuid(), {});
+  const Asset emptyPath(AssetTypes::Material, Uuid::MakeRandomUuid(), {});
   CHECK_FALSE(cache->Load<Material>(&emptyPath, true /*async*/));
   REQUIRE_NOTHROW(worker.DoTasks());
   CHECK_FALSE(cache->Get<Material>(&emptyPath));

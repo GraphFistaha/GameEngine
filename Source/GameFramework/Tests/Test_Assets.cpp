@@ -64,25 +64,25 @@ TestContext::TestContext()
   {
     std::ofstream f(s_testDir / s_MainModule / ".assetList");
     f << "uuid;type;path" << std::endl;
-    WriteAssetToBase(f, AssetType::ShaderBinary, "Shaders/cube_frag.spv");
-    WriteAssetToBase(f, AssetType::ShaderBinary, "Shaders/cube_vert.spv");
-    WriteAssetToBase(f, AssetType::Picture, "Textures/Cube.png");
-    WriteAssetToBase(f, AssetType::Picture, "Textures/Cube_n.png");
-    WriteAssetToBase(f, AssetType::Material, "Materials/Slot.mat");
+    WriteAssetToBase(f, AssetTypes::ShaderBinary, "Shaders/cube_frag.spv");
+    WriteAssetToBase(f, AssetTypes::ShaderBinary, "Shaders/cube_vert.spv");
+    WriteAssetToBase(f, AssetTypes::Picture, "Textures/Cube.png");
+    WriteAssetToBase(f, AssetTypes::Picture, "Textures/Cube_n.png");
+    WriteAssetToBase(f, AssetTypes::Material, "Materials/Slot.mat");
   }
   std::filesystem::create_directory(s_testDir / s_ModModule1);
   {
     std::ofstream f(s_testDir / s_ModModule1 / ".assetList");
     f << "uuid;type;path" << std::endl;
-    WriteAssetToBase(f, AssetType::ShaderBinary, "Shaders/cube_frag.spv");
-    WriteAssetToBase(f, AssetType::Picture, "Textures/Cube.png");
+    WriteAssetToBase(f, AssetTypes::ShaderBinary, "Shaders/cube_frag.spv");
+    WriteAssetToBase(f, AssetTypes::Picture, "Textures/Cube.png");
   }
   std::filesystem::create_directory(s_testDir / s_ModModule2);
   {
     std::ofstream f(s_testDir / s_ModModule2 / ".assetList");
     f << "uuid;type;path" << std::endl;
-    WriteAssetToBase(f, AssetType::ShaderBinary, "Shaders/cube_vert.spv");
-    WriteAssetToBase(f, AssetType::Picture, "Textures/Cube.png");
+    WriteAssetToBase(f, AssetTypes::ShaderBinary, "Shaders/cube_vert.spv");
+    WriteAssetToBase(f, AssetTypes::Picture, "Textures/Cube.png");
   }
 }
 
@@ -121,7 +121,7 @@ TEST_CASE("Registry lookups return independent metadata", "[AssetsRegistry]")
   REQUIRE(base);
   registry.LoadDatabase(s_testDir / s_ModModule1);
   const Asset first = registry.GetAsset(path);
-  CHECK(registry.GetAsset("Shaders/cube_frag.spv").GetType() == AssetType::ShaderBinary);
+  CHECK(registry.GetAsset("Shaders/cube_frag.spv").GetType() == AssetTypes::ShaderBinary);
   registry.LoadDatabase(s_testDir / s_ModModule2);
   const Asset second = registry.GetAsset(path);
   CHECK(first);
@@ -142,11 +142,11 @@ TEST_CASE("Registry lookups return independent metadata", "[AssetsRegistry]")
   {
     CHECK_FALSE(missing);
     CHECK(missing.GetUUID().IsNull());
-    CHECK(missing.GetType() == AssetType::Unknown);
+    CHECK(missing.GetType() == AssetTypes::Unknown);
     CHECK(missing.GetPath().empty());
   }
   CHECK(second.GetPath() == path);
-  CHECK(byId.GetType() == AssetType::Picture);
+  CHECK(byId.GetType() == AssetTypes::Picture);
   CHECK(byId.GetPath() == path);
 }
 
@@ -175,11 +175,11 @@ TEST_CASE("Asset values own their metadata", "[Asset]")
   CHECK_FALSE(value);
   CHECK(value.GetUUID().IsNull());
   CHECK(value.GetPath().empty());
-  CHECK(value.GetType() == AssetType::Unknown);
+  CHECK(value.GetType() == AssetTypes::Unknown);
 
   const Uuid id = Uuid::MakeRandomUuid();
   const std::filesystem::path path = std::string(128, 'a') + ".mat";
-  const Asset source(AssetType::Material, id, path);
+  const Asset source(AssetTypes::Material, id, path);
   REQUIRE(source);
   Asset copy(source);
   Asset moved(std::move(copy));
@@ -190,12 +190,12 @@ TEST_CASE("Asset values own their metadata", "[Asset]")
   CHECK(value.GetPath() == path);
   for (int i = 0; i < 4; ++i)
   {
-    value = Asset(AssetType::Text, {}, path / "replacement.txt");
+    value = Asset(AssetTypes::Text, {}, path / "replacement.txt");
     CHECK(value.GetPath() == path / "replacement.txt");
     value = source;
   }
   value = value;
-  CHECK(value.GetType() == AssetType::Material);
+  CHECK(value.GetType() == AssetTypes::Material);
   CHECK(value.GetPath() == path);
   CHECK(value.GetUUID() == id);
 }
@@ -239,7 +239,7 @@ TEST_CASE("Slots and cubes retain their own materials", "[AssetSlot]")
 {
   AssetsRegistry & registry = GetAssetsRegistry();
   registry.LoadDatabase(s_testDir / s_MainModule);
-  AssetSlot slot(AssetType::Material);
+  AssetSlot slot(AssetTypes::Material);
   CHECK_FALSE(slot.GetAsset());
   CHECK_FALSE(Render::Cube{}.GetMaterial());
   slot.SetAsset("Materials/Slot.mat");
@@ -280,7 +280,7 @@ TEST_CASE("Asset slots preserve the binary UUID format", "[AssetSlot]")
   AssetsRegistry & registry = GetAssetsRegistry();
   registry.LoadDatabase(s_testDir / s_MainModule);
   const std::filesystem::path file = s_testDir / "slot.bin";
-  AssetSlot slot(AssetType::Material);
+  AssetSlot slot(AssetTypes::Material);
   slot.SetAsset("Materials/Slot.mat");
   const Uuid id = slot.GetAsset().GetUUID();
   REQUIRE_FALSE(id.IsNull());

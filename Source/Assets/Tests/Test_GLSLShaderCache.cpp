@@ -27,11 +27,11 @@ TEST_CASE("GLSL cache shares successful reads and retries failures", "[GLSLShade
   std::filesystem::create_directories(root);
   std::ofstream(root / "retry.vert").close();
   GetFileManager().Mount("Cache", CreateDirectoryMountPoint(root));
-  const Asset source(AssetType::ShaderSource, Uuid::MakeRandomUuid(), "Cache/retry.vert");
-  const Asset other(AssetType::ShaderSource, Uuid::MakeRandomUuid(), source.GetPath());
-  const Asset wrong(AssetType::Material, source.GetUUID(), source.GetPath());
-  const Asset empty(AssetType::ShaderSource, source.GetUUID(), {});
-  const Asset invalid(AssetType::ShaderSource, {}, source.GetPath());
+  const Asset source(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "Cache/retry.vert");
+  const Asset other(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), source.GetPath());
+  const Asset wrong(AssetTypes::Material, source.GetUUID(), source.GetPath());
+  const Asset empty(AssetTypes::ShaderSource, source.GetUUID(), {});
+  const Asset invalid(AssetTypes::ShaderSource, {}, source.GetPath());
   std::shared_ptr<GLSLShader> held;
   {
     CacheRegistration registration;

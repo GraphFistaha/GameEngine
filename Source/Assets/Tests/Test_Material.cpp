@@ -59,7 +59,7 @@ TEST_CASE("Material JSON preserves the logical fragment shader", "[Material]")
   REQUIRE(shader);
   GetAssetsRegistry().DeleteDatabase(root);
   CHECK(copy->GetFragmentShader().GetPath() == "Color.frag");
-  CHECK(copy->GetFragmentShader().GetType() == AssetType::ShaderSource);
+  CHECK(copy->GetFragmentShader().GetType() == AssetTypes::ShaderSource);
   CHECK(copy->GetFragmentShader().GetUUID() == shader.GetUUID());
   CHECK(material->GetFragmentShader().GetUUID() == shader.GetUUID());
 }
