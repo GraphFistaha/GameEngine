@@ -15,6 +15,9 @@ add_executable(${test_target}
   ../DrawCallBuffer.cpp
   ../Render3D/CubeGeometryCache/CubeGeometryCache.cpp
   ../OpenGL.cpp
+  ../Textures/Texture.cpp
+  ../Textures/BindlessTexturePalette.cpp
+  ../Textures/TextureCache.cpp
   ../Shaders/GLSLShader.cpp
   ../Shaders/Program.cpp
   ../Shaders/ShaderPreprocessor.cpp

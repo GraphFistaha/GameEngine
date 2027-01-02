@@ -9,6 +9,9 @@ add_library(${this_target} SHARED
   Shaders/BuiltinShaders.hpp
   OpenGL.h
   OpenGL.cpp
+  Textures/Texture.cpp
+  Textures/BindlessTexturePalette.cpp
+  Textures/TextureCache.cpp
   DrawCallBuffer.cpp
   DrawCallBuffer.hpp
   DrawCall.hpp
