@@ -11,7 +11,7 @@
 #include <tuple>
 #include <vector>
 
-#include <Assets.hpp>
+#include <Render/Materials/MaterialCacheRegistration.hpp>
 #include <Assets/AssetsRegistry.hpp>
 #include <Shaders/BuiltinShaders.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -267,7 +267,7 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
   GLCalls calls;
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs(calls);
-  Assets::CacheRegistration registration;
+  MaterialCacheRegistration registration;
   Program program;
   program.AttachShader(CubeGeometryCache::GetVertexShader())
     .AttachShader(BuiltinShaders::Get(BuiltinShaders::FallbackFragment));
@@ -306,13 +306,13 @@ TEST_CASE("OpenGL releases temporary shaders and failed program handles", "[Open
 //
 // Check the asset boundary and source lifetime before compilation.
 //
-// 1. Resolve the cube vertex asset and a geometry fixture through the shader cache.
+// 1. Resolve the cube vertex asset and a geometry fixture through the file manager.
 // 2. Reject invalid metadata and unsupported stages before allocating a program.
-// 3. Share sources across two builders and destroy the cache before linking.
-// 4. Verify all GL stage translations and release the final queued reference.
+// 3. Change a geometry file between attachments without registering a cache.
+// 4. Check that each builder uploads its own snapshot and the correct stages.
 //
 //--------------------------------------------
-TEST_CASE("Program retains shared shader sources through linking", "[OpenGL][GLSLShader]")
+TEST_CASE("Program preprocesses uncached shader sources at attachment", "[OpenGL][GLSLShader]")
 {
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
   const WindowUPtr window = CreateTestWindow(*loader);
@@ -330,28 +330,29 @@ TEST_CASE("Program retains shared shader sources through linking", "[OpenGL][GLS
   const Asset geometry(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "Geometry/test.geom");
   Program first;
   Program second;
-  std::weak_ptr<Assets::GLSLShader> held;
+  const Asset wrong(AssetTypes::Material, vertex.GetUUID(), vertex.GetPath());
+  const Asset unsupported(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "test.txt");
+  const Asset empty(AssetTypes::ShaderSource, vertex.GetUUID(), {});
+  const Asset invalidId(AssetTypes::ShaderSource, {}, vertex.GetPath());
+  for (const Asset & invalid : {Asset{}, wrong, unsupported, empty, invalidId})
   {
-    Assets::CacheRegistration registration;
-    const Asset wrong(AssetTypes::Material, vertex.GetUUID(), vertex.GetPath());
-    const Asset unsupported(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "test.txt");
-    for (const Asset & invalid : {Asset{}, wrong, unsupported})
-    {
-      CHECK_FALSE(first.AttachShader(vertex).AttachShader(invalid).Link());
-      CHECK(nextProgram == 1);
-    }
-    first.AttachShader(vertex).AttachShader(geometry).AttachShader(fragment);
-    second.AttachShader(vertex).AttachShader(fragment);
-    Assets::GLSLShaderCache * cache = GetAssetCacheRegistry().Get<Assets::GLSLShaderCache>();
-    REQUIRE(cache);
-    held = cache->Get<Assets::GLSLShader>(&vertex);
+    CHECK_FALSE(first.AttachShader(vertex).AttachShader(invalid).Link());
+    CHECK(nextProgram == 1);
   }
-  REQUIRE_FALSE(held.expired());
+  first.AttachShader(vertex).AttachShader(geometry).AttachShader(fragment);
+  std::ofstream(root / "test.geom") << "void main() { /* changed */ }";
+  second.AttachShader(geometry);
+  glShaderSource = [](GLuint, GLsizei count, const GLchar * const * data, const GLint * sizes)
+  {
+    REQUIRE(count == 1);
+    REQUIRE(sizes);
+    const std::string_view text(data[0], static_cast<std::size_t>(sizes[0]));
+    CHECK((text.find("changed") != std::string_view::npos) == (stages.size() == 4));
+  };
   REQUIRE(first.Link());
   CHECK(stages == std::vector<GLenum>{GL_VERTEX_SHADER, GL_GEOMETRY_SHADER, GL_FRAGMENT_SHADER});
-  CHECK_FALSE(held.expired());
   REQUIRE(second.Link());
-  CHECK(held.expired());
+  CHECK(stages.size() == 4);
 }
 
 //--------------------------------------------
@@ -372,7 +373,7 @@ TEST_CASE("Each OpenGL cube pipeline retains its own program and material group"
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs(calls);
   const Mat4f transform;
-  Assets::CacheRegistration registration;
+  MaterialCacheRegistration registration;
   const Asset fallback = BuiltinShaders::Get(BuiltinShaders::FallbackFragment);
   const Asset missing(AssetTypes::ShaderSource, Uuid::MakeRandomUuid(), "Missing.frag");
   unsigned expectedDeletions = 2;
@@ -439,7 +440,7 @@ TEST_CASE("Scene3D groups cubes by shader and caches device-local pipelines", "[
   std::ofstream(root / "Blue.mat") << R"({"fragmentShader":"Blue.frag"})";
   std::ofstream(root / "Red.gl.frag") << "void main() {}";
   std::ofstream(root / "Blue.gl.frag") << "void main() {}";
-  Assets::CacheRegistration registration;
+  MaterialCacheRegistration registration;
   GetAssetsRegistry().LoadDatabase(root);
   registration.Preload();
   const Asset red = GetAssetsRegistry().GetAsset("Red.mat");
@@ -583,7 +584,7 @@ TEST_CASE("Scene3D binds three pipelines for 10000 interleaved cubes", "[OpenGL]
       std::ofstream(root / (name + ".gl.frag")) << "void main() {}";
     }
   }
-  Assets::CacheRegistration registration;
+  MaterialCacheRegistration registration;
   GetAssetsRegistry().LoadDatabase(root);
   registration.Preload();
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
@@ -651,7 +652,7 @@ TEST_CASE("Scene3D draws 10000 real cube instances with the fallback shader", "[
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
   const WindowUPtr window = CreateTestWindow(*loader);
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
-  Assets::CacheRegistration registration;
+  MaterialCacheRegistration registration;
   LoadBuiltinShaders();
   Scene3D scene;
   scene.BeginFrame();
@@ -701,7 +702,7 @@ TEST_CASE("Program submits independent shader variants", "[OpenGL][ShaderPreproc
   GLCalls calls;
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
   InstallGLStubs(calls);
-  Assets::CacheRegistration registration;
+  MaterialCacheRegistration registration;
   const Asset shader = BuiltinShaders::Get(BuiltinShaders::FallbackFragment);
   Program first;
   Program second;
@@ -742,7 +743,7 @@ TEST_CASE("OpenGL compiles included code with stage-local defines", "[OpenGL][Sh
   const std::unique_ptr<IPluginLoader> loader = LoadPlugin(WINDOW_PLUGIN_PATH);
   const WindowUPtr window = CreateTestWindow(*loader);
   OpenGL active(dynamic_cast<IOpenGLContext &>(*window));
-  Assets::CacheRegistration registration;
+  MaterialCacheRegistration registration;
   const std::filesystem::path root = std::filesystem::path(OPENGL_TEST_MATERIALS) / "Variants";
   std::filesystem::create_directories(root);
   std::ofstream(root / "test.vert") << "#version 430 core\n#ifdef COLOR\n#error leaked\n#endif\n"
