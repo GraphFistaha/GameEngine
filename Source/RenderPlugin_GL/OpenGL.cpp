@@ -4,11 +4,11 @@
 //=========================================
 #include "OpenGL.h"
 
-#include <PluginInterfaces/OpenGLContext.hpp>
-
-#include <Game/Math.hpp>
 #include <cstdio>
 #include <stdexcept>
+
+#include <PluginInterfaces/OpenGLContext.hpp>
+#include <Textures/MaterialData.hpp>
 
 namespace
 {
@@ -40,11 +40,13 @@ OpenGL * OpenGL::s_active = nullptr;
 bool OpenGL::SupportsIndirectDrawing() const noexcept
 {
   if (!VERSION_4_3 || !ARB_shader_draw_parameters || !MultiDrawElementsIndirect || !GetInteger64v ||
-      !GetBufferParameteri64v || !GetBufferParameteriv || !BindBufferBase || !BufferData || !BufferSubData ||
-      !GenVertexArrays || !BindVertexArray || !DeleteVertexArrays ||
-      !GenBuffers || !BindBuffer || !DeleteBuffers || !VertexAttribPointer || !EnableVertexAttribArray)
+      !GetBufferParameteri64v || !GetBufferParameteriv || !BindBufferBase || !BufferData ||
+      !BufferSubData || !GenVertexArrays || !BindVertexArray || !DeleteVertexArrays ||
+      !GenBuffers || !BindBuffer || !DeleteBuffers || !VertexAttribPointer ||
+      !EnableVertexAttribArray)
   {
-    std::fputs("OpenGL 4.3 core with GL_ARB_shader_draw_parameters and indirect drawing required\n", stderr);
+    std::fputs("OpenGL 4.3 core with GL_ARB_shader_draw_parameters and indirect drawing required\n",
+               stderr);
     return false;
   }
 
@@ -52,9 +54,9 @@ bool OpenGL::SupportsIndirectDrawing() const noexcept
   GLint64 bytes = 0;
   GetIntegerv(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS, &blocks);
   GetInteger64v(GL_MAX_SHADER_STORAGE_BLOCK_SIZE, &bytes);
-  if (blocks < 1 || bytes < static_cast<GLint64>(sizeof(GameFramework::Mat4f)))
+  if (blocks < 1 || bytes < static_cast<GLint64>(sizeof(InstanceData)))
   {
-    std::fputs("Vertex shader storage for at least one model matrix required\n", stderr);
+    std::fputs("Vertex shader storage for at least one instance required\n", stderr);
     return false;
   }
   return true;

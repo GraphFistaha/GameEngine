@@ -70,7 +70,7 @@ void DrawCallBuffer::Abandon() noexcept
 void DrawCallBuffer::Clear() noexcept
 {
   m_commands.clear();
-  m_transforms.clear();
+  m_instances.clear();
 }
 
 //--------------------------------------------
@@ -79,20 +79,21 @@ void DrawCallBuffer::Clear() noexcept
 //
 //--------------------------------------------
 uint32_t DrawCallBuffer::AddDrawCall(MultiDrawElementsCommand command,
-                                     std::span<const Mat4f> transforms)
+                                     std::span<const Mat4f> transforms,
+                                     const MaterialData & material)
 {
   // The shader adds two signed indices. Each command covers at least one matrix,
   // so this limit also bounds the command count and the smaller indirect buffer.
-  const std::size_t maxObjects =
-    std::min<std::size_t>(m_maxObjectBytes / sizeof(Mat4f), std::numeric_limits<GLint>::max());
-  if (transforms.empty() || transforms.size() > maxObjects - m_transforms.size())
+  const std::size_t maxObjects = std::min<std::size_t>(m_maxObjectBytes / sizeof(InstanceData),
+                                                       std::numeric_limits<GLint>::max());
+  if (transforms.empty() || transforms.size() > maxObjects - m_instances.size())
   {
     std::fprintf(stderr, "Invalid object count for the OpenGL scene buffer\n");
     return UINT32_MAX;
   }
 
   const uint32_t index = static_cast<uint32_t>(m_commands.size());
-  command.baseInstance = static_cast<uint32_t>(m_transforms.size());
+  command.baseInstance = static_cast<uint32_t>(m_instances.size());
   command.instanceCount = static_cast<uint32_t>(transforms.size());
 
   // Reserve first so an allocation failure cannot leave unreferenced matrices.
@@ -100,7 +101,15 @@ uint32_t DrawCallBuffer::AddDrawCall(MultiDrawElementsCommand command,
   {
     m_commands.reserve(std::min(maxObjects, 2 * m_commands.size() + 1));
   }
-  m_transforms.insert(m_transforms.end(), transforms.begin(), transforms.end());
+  const std::size_t required = m_instances.size() + transforms.size();
+  if (required > m_instances.capacity())
+  {
+    m_instances.reserve(std::min(maxObjects, std::max(required, 2 * m_instances.size())));
+  }
+  for (const Mat4f & transform : transforms)
+  {
+    m_instances.push_back({transform, material});
+  }
   m_commands.push_back(command);
   return index;
 }
@@ -141,8 +150,8 @@ bool DrawCallBuffer::Upload()
     return true;
   };
 
-  return upload(GL_SHADER_STORAGE_BUFFER, m_objectBuffer, m_transforms.data(),
-                m_transforms.size() * sizeof(Mat4f), m_objectCapacity) &&
+  return upload(GL_SHADER_STORAGE_BUFFER, m_objectBuffer, m_instances.data(),
+                m_instances.size() * sizeof(InstanceData), m_objectCapacity) &&
          upload(GL_DRAW_INDIRECT_BUFFER, m_commandBuffer, m_commands.data(),
                 m_commands.size() * sizeof(MultiDrawElementsCommand), m_commandCapacity);
 }

@@ -8,6 +8,7 @@
 
 #include <DrawCall.hpp>
 #include <OpenGL.h>
+#include <Textures/MaterialData.hpp>
 
 namespace RenderPluginGL
 {
@@ -27,7 +28,9 @@ public:
   /// Resets staged data without shrinking storage.
   void Clear() noexcept;
   /// Copies a nonempty group, derives its instance range and returns its index or UINT32_MAX on rejection.
-  uint32_t AddDrawCall(MultiDrawElementsCommand command, std::span<const GameFramework::Mat4f> transforms);
+  uint32_t AddDrawCall(MultiDrawElementsCommand command,
+                       std::span<const GameFramework::Mat4f> transforms,
+                       const MaterialData & material = {});
   /// Publishes staged objects and commands to the GPU. Returns false if allocation fails.
   bool Upload();
   /// Selects the object SSBO and indirect buffer for drawing.
@@ -36,7 +39,7 @@ public:
   void Abandon() noexcept;
 
 private:
-  std::vector<GameFramework::Mat4f> m_transforms;
+  std::vector<InstanceData> m_instances;
   std::vector<MultiDrawElementsCommand> m_commands;
   GLuint m_objectBuffer = 0;
   GLuint m_commandBuffer = 0;

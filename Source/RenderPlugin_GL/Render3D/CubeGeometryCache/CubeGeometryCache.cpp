@@ -7,9 +7,9 @@
 #include <cstdio>
 #include <iterator>
 
-#include <Shaders/BuiltinShaders.hpp>
 #include <GeometryCache.hpp>
 #include <Render/Primitive3d/Cube.hpp>
+#include <Shaders/BuiltinShaders.hpp>
 
 namespace RenderPluginGL
 {
@@ -22,20 +22,19 @@ using namespace GameFramework;
 //--------------------------------------------
 CubeGeometryCache::CubeGeometryCache()
 {
+  // Each face owns its four UV corners. Keep the original triangle winding.
   // clang-format off
-  constexpr GLfloat positions[][3] = {
-    {-0.5f, -0.5f, -0.5f}, {0.5f, -0.5f, -0.5f},
-    { 0.5f,  0.5f, -0.5f}, {-0.5f, 0.5f, -0.5f},
-    {-0.5f, -0.5f,  0.5f}, {0.5f, -0.5f,  0.5f},
-    { 0.5f,  0.5f,  0.5f}, {-0.5f, 0.5f,  0.5f}
+  constexpr GLfloat positions[][5] = {
+    {-0.5f,-0.5f,-0.5f, 1,1}, {-0.5f, 0.5f,-0.5f, 1,0}, { 0.5f, 0.5f,-0.5f, 0,0}, { 0.5f,-0.5f,-0.5f, 0,1},
+    {-0.5f,-0.5f, 0.5f, 0,1}, { 0.5f,-0.5f, 0.5f, 1,1}, { 0.5f, 0.5f, 0.5f, 1,0}, {-0.5f, 0.5f, 0.5f, 0,0},
+    {-0.5f,-0.5f,-0.5f, 0,1}, {-0.5f,-0.5f, 0.5f, 1,1}, {-0.5f, 0.5f, 0.5f, 1,0}, {-0.5f, 0.5f,-0.5f, 0,0},
+    { 0.5f,-0.5f,-0.5f, 1,1}, { 0.5f, 0.5f,-0.5f, 1,0}, { 0.5f, 0.5f, 0.5f, 0,0}, { 0.5f,-0.5f, 0.5f, 0,1},
+    {-0.5f, 0.5f,-0.5f, 0,0}, {-0.5f, 0.5f, 0.5f, 0,1}, { 0.5f, 0.5f, 0.5f, 1,1}, { 0.5f, 0.5f,-0.5f, 1,0},
+    {-0.5f,-0.5f,-0.5f, 0,1}, { 0.5f,-0.5f,-0.5f, 1,1}, { 0.5f,-0.5f, 0.5f, 1,0}, {-0.5f,-0.5f, 0.5f, 0,0}
   };
   constexpr GLuint indices[] = {
-    0, 3, 2, 0, 2, 1,
-    4, 5, 6, 4, 6, 7,
-    0, 4, 7, 0, 7, 3,
-    1, 2, 6, 1, 6, 5,
-    3, 7, 6, 3, 6, 2,
-    0, 1, 5, 0, 5, 4
+    0,1,2, 0,2,3, 4,5,6, 4,6,7, 8,9,10, 8,10,11,
+    12,13,14, 12,14,15, 16,17,18, 16,18,19, 20,21,22, 20,22,23
   };
   // clang-format on
   m_indexCount = static_cast<uint32_t>(std::size(indices));
@@ -52,7 +51,10 @@ CubeGeometryCache::CubeGeometryCache()
     glBindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer);
     glBufferData(GL_ARRAY_BUFFER, sizeof(positions), positions, GL_STATIC_DRAW);
     glGetBufferParameteriv(GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &vertexBytes);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(positions[0]), nullptr);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(positions[0]),
+                          reinterpret_cast<void *>(3 * sizeof(GLfloat)));
+    glEnableVertexAttribArray(1);
     glEnableVertexAttribArray(0);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_indexBuffer);
