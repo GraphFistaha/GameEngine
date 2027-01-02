@@ -10,6 +10,8 @@ PUBLIC
 	"Test_Assets.cpp"
 	"Test_Material.cpp"
 	"Test_MaterialCache.cpp"
+	"Textures/Test_Image.cpp"
+	"Textures/Test_TextureSlot.cpp"
 )
 
 target_compile_definitions(${test_target} PRIVATE
