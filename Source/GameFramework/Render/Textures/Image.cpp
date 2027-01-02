@@ -5,6 +5,7 @@
 #include "Image.hpp"
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
 #include <Files/FileManager.hpp>
@@ -49,6 +50,29 @@ size_t Image::ReadBinary(IBinaryFileReader & stream, Image & image)
   if (start >= stream.Size() || !std::in_range<std::ptrdiff_t>(stream.Size()))
   {
     return 0;
+  }
+
+  // stb_image ignores failed row reads in its uncompressed TGA decoder. Validate
+  // the complete payload before it can return an image with uninitialized rows.
+  std::array<unsigned char, 18> header{};
+  if (stream.Size() - start >= header.size())
+  {
+    const size_t read = stream.Read(std::as_writable_bytes(std::span(header)));
+    stream.Seek(static_cast<std::ptrdiff_t>(start), SeekDirection::Begin);
+    if (read != header.size() || stream.Tell() != start)
+    {
+      return 0;
+    }
+    if (header[1] == 0 && (header[2] == 2 || header[2] == 3))
+    {
+      const uint64_t width = header[12] + (header[13] << 8);
+      const uint64_t height = header[14] + (header[15] << 8);
+      const uint64_t bytes = width * height * ((header[16] + 7) / 8);
+      if (header.size() + header[0] + bytes > stream.Size() - start)
+      {
+        return 0;
+      }
+    }
   }
 
   stbi_io_callbacks callbacks{};
