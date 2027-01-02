@@ -5,6 +5,7 @@ find_package(Catch2 CONFIG REQUIRED)
 add_executable(${test_target}
   Test_Contexts.cpp
   Test_Programs.cpp
+  Test_ShaderPreprocessor.cpp
   TestWindow.hpp
   Test_MaterialGroup.cpp
   Test_CubeGeometryCache.cpp
