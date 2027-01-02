@@ -12,7 +12,7 @@
 
 #include <Assets/AssetSlot.hpp>
 #include <Assets/AssetsRegistry.hpp>
-#include <Assets/Utils.hpp>
+#include <Assets/AssetTypes.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <Files/FileStream.hpp>
 #include <Render/Primitive3d/Cube.hpp>
@@ -33,7 +33,7 @@ namespace
 void WriteAssetToBase(std::ofstream & f, GameFramework::AssetType type, std::filesystem::path path)
 {
   f << GameFramework::Uuid::MakeRandomUuid().ToString() << ";"
-    << GameFramework::details::AssetTypeToString(type) << ";" << path.string() << std::endl;
+    << type.GetString() << ";" << path.string() << std::endl;
 }
 
 /// Owns the base and override manifests for registry tests.
@@ -300,4 +300,70 @@ TEST_CASE("Asset slots preserve the binary UUID format", "[AssetSlot]")
   CHECK(reader->ReadValue(slot) == 1);
   CHECK(slot.GetAsset().GetUUID() == id);
   registry.DeleteDatabase(s_testDir / s_MainModule);
+}
+
+//--------------------------------------------
+//
+// Resolve custom categories only after registration.
+//
+// 1. Load a mixture of malformed, unregistered and valid entries.
+// 2. Register the name twice and check that metadata requires a reload.
+// 3. Check all indexes, slot validation and category lifetime after removal.
+//
+//--------------------------------------------
+TEST_CASE("Custom asset categories require registration before loading", "[Assets]")
+{
+  AssetsRegistry & registry = GetAssetsRegistry();
+  const AssetType custom{"Tests.Weapon"};
+  REQUIRE_FALSE(registry.IsAssetTypeRegistered(custom));
+  CHECK_FALSE(registry.RegisterAssetType({}));
+  CHECK_FALSE(registry.RegisterAssetType(AssetType{"Unknown"}));
+  CHECK(registry.GetAssetType("Tests.Weapon") == AssetTypes::Unknown);
+  CHECK(registry.GetAssetType("ShaderSource") == AssetTypes::ShaderSource);
+  const Uuid id = Uuid::MakeRandomUuid();
+  const Asset invalid(custom, id, "Rifle.weapon");
+  CHECK_FALSE(invalid);
+  CHECK(invalid.GetType() == AssetTypes::Unknown);
+  CHECK(invalid.GetUUID().IsNull());
+  CHECK(invalid.GetPath().empty());
+  AssetSlot early(custom);
+
+  const std::filesystem::path folder = s_testDir / "Custom";
+  std::filesystem::create_directories(folder);
+  {
+    std::ofstream file(folder / ".assetList");
+    file << "uuid;type;path\nmalformed\n"
+         << id.ToString() << ";Tests.Weapon;Rifle.weapon\n"
+         << Uuid::MakeRandomUuid().ToString() << ";;Empty.data\n"
+         << Uuid::MakeRandomUuid().ToString() << ";Matrial;Typo.mat\n";
+    WriteAssetToBase(file, AssetTypes::Text, "Weapon.txt");
+  }
+  registry.LoadDatabase(folder);
+  CHECK_FALSE(registry.GetAsset(id));
+  CHECK_FALSE(registry.GetAsset("Rifle.weapon"));
+  CHECK_FALSE(registry.GetAsset("Empty.data"));
+  CHECK_FALSE(registry.GetAsset("Typo.mat"));
+  CHECK(registry.GetAsset("Weapon.txt"));
+  CHECK(registry.GetAssetsByType(AssetTypes::Unknown).empty());
+  REQUIRE(registry.RegisterAssetType(custom));
+  CHECK(registry.RegisterAssetType(custom));
+  CHECK(registry.GetAssetType("Tests.Weapon") == custom);
+  CHECK_FALSE(registry.GetAssetType("tests.weapon"));
+  CHECK(registry.GetAssetsByType(custom).empty());
+  CHECK_FALSE(registry.GetAsset(id));
+  registry.DeleteDatabase(folder);
+  registry.LoadDatabase(folder);
+  CHECK(registry.GetAsset(id).GetType() == custom);
+  CHECK(registry.GetAsset("Rifle.weapon").GetUUID() == id);
+  CHECK(registry.GetAssetsByType(custom).size() == 1);
+  early.SetAsset(id);
+  CHECK_FALSE(early.GetAsset());
+  AssetSlot slot(custom);
+  slot.SetAsset(id);
+  slot.SetAsset("Weapon.txt");
+  CHECK(slot.GetAsset().GetUUID() == id);
+  registry.DeleteDatabase(folder);
+  CHECK(registry.GetAssetsByType(custom).empty());
+  CHECK(registry.IsAssetTypeRegistered(custom));
+  CHECK(slot.GetAsset().GetType() == custom);
 }
