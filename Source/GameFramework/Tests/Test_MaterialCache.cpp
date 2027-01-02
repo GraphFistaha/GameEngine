@@ -6,14 +6,14 @@
 #include <fstream>
 #include <memory>
 
-#include <Assets.hpp>
+#include <Render/Materials/MaterialCache.hpp>
+#include <Render/Materials/MaterialCacheRegistration.hpp>
 #include <Assets/AssetsRegistry.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <Game/Async.hpp>
 
 namespace
 {
-using namespace Assets;
 using namespace GameFramework;
 
 //--------------------------------------------
@@ -51,7 +51,7 @@ TEST_CASE("Material cache registration bounds ownership and shares preloaded dat
   std::shared_ptr<Material> held;
   std::weak_ptr<Material> unheld;
   {
-    CacheRegistration registration;
+    MaterialCacheRegistration registration;
     MaterialCache * cache = caches.Get<MaterialCache>();
     REQUIRE(cache);
     IAssetCache * generic = caches.Get<IAssetCache, Material>();
@@ -173,12 +173,12 @@ TEST_CASE("Deferred material requests publish once and respect cache lifetime", 
     CHECK_FALSE(cache.Get<Material>(&asset));
   }
   {
-    CacheRegistration registration;
+    MaterialCacheRegistration registration;
     MaterialCache * cache = GetAssetCacheRegistry().Get<MaterialCache>();
     REQUIRE(cache);
     CHECK_FALSE(cache->Load<Material>(&asset));
   }
-  CacheRegistration replacement;
+  MaterialCacheRegistration replacement;
   MaterialCache * cache = GetAssetCacheRegistry().Get<MaterialCache>();
   REQUIRE(cache);
   worker.DoTasks();

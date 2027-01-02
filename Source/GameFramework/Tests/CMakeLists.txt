@@ -8,6 +8,12 @@ PUBLIC
 	"Test_Files.cpp"
 	"Test_StringId.cpp"
 	"Test_Assets.cpp"
+	"Test_Material.cpp"
+	"Test_MaterialCache.cpp"
+)
+
+target_compile_definitions(${test_target} PRIVATE
+  ASSETS_TEST_DIRECTORY="${CMAKE_CURRENT_BINARY_DIR}/fixtures/$<CONFIG>"
 )
 
 find_package(Catch2 REQUIRED)

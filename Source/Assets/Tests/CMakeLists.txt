@@ -4,8 +4,6 @@ find_package(Catch2 CONFIG REQUIRED)
 add_executable(${test_target}
   Test_GLSLShader.cpp
   Test_GLSLShaderCache.cpp
-  Test_Material.cpp
-  Test_MaterialCache.cpp
 )
 target_link_libraries(${test_target} PRIVATE Assets GameFramework Catch2::Catch2WithMain)
 target_compile_definitions(${test_target} PRIVATE

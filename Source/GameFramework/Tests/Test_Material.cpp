@@ -7,14 +7,13 @@
 #include <memory>
 #include <type_traits>
 
-#include <Assets.hpp>
+#include <Render/Materials/Material.hpp>
 #include <Assets/AssetsRegistry.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <Files/FileStream.hpp>
 
 namespace
 {
-using namespace Assets;
 using namespace GameFramework;
 
 static_assert(!std::is_default_constructible_v<Material>);
