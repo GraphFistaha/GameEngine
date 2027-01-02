@@ -5,13 +5,12 @@
 #include "Program.h"
 
 #include <algorithm>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
 
-#include <Assets/AssetCache.hpp>
 #include <GameFramework.hpp>
-#include <Shaders/GLSLShaderCache.hpp>
 #include <Shaders/ShaderPreprocessor.hpp>
 
 namespace
@@ -103,7 +102,7 @@ Program::~Program()
 
 //--------------------------------------------
 //
-// Hold the shared source through Link, including a failed attachment in the queue.
+// Preprocess immediately and keep failed attachments so Link rejects the whole program.
 //
 //--------------------------------------------
 Program & Program::AttachShader(const GameFramework::Asset & shader,
@@ -111,16 +110,15 @@ Program & Program::AttachShader(const GameFramework::Asset & shader,
 {
   if (!m_id)
   {
-    Assets::GLSLShaderCache * cache = GetAssetCacheRegistry().Get<Assets::GLSLShaderCache>();
     ShaderSource attachment{shader.GetPath(), {}, {}};
-    if (cache)
+    if (shader.GetType() == AssetTypes::ShaderSource && shader.GetUUID() && !attachment.path.empty())
     {
-      attachment.shader = cache->Load<Assets::GLSLShader>(&shader, false /*async*/);
-    }
-    if (attachment.shader)
-    {
-      attachment.source =
-        PreprocessShader(attachment.path, attachment.shader->GetSource(), compileArgs);
+      const std::shared_ptr<Assets::GLSLShader> data = Assets::GLSLShader::ReadText(attachment.path);
+      if (data)
+      {
+        attachment.stage = data->GetStage();
+        attachment.source = PreprocessShader(attachment.path, data->GetSource(), compileArgs);
+      }
     }
     m_sources.push_back(std::move(attachment));
   }
@@ -142,7 +140,7 @@ bool Program::Link()
 
   for (const ShaderSource & source : sources)
   {
-    if (!source.shader || source.source.empty())
+    if (!source.stage || source.source.empty())
     {
       Log(LogMessageType::Error, "Cannot prepare OpenGL shader: ", source.path);
       return false;
@@ -160,7 +158,7 @@ bool Program::Link()
   shaders.reserve(sources.size());
   for (const ShaderSource & source : sources)
   {
-    TemporaryObject shader{CompileShader(source.shader->GetStage(), source.source, source.path),
+    TemporaryObject shader{CompileShader(*source.stage, source.source, source.path),
                            glDeleteShader};
     if (!shader.id)
     {

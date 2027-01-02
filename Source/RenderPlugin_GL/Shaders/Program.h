@@ -6,7 +6,7 @@
 
 #include <filesystem>
 #include <initializer_list>
-#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -14,10 +14,7 @@
 #include <Assets/Asset.hpp>
 #include <OpenGL.h>
 
-namespace Assets
-{
-class GLSLShader;
-}
+#include <Shaders/GLSLShader.hpp>
 
 namespace RenderPluginGL
 {
@@ -47,11 +44,11 @@ public:
   void Abandon() noexcept;
 
 private:
-  /// Holds the loaded source and its diagnostic path until linking consumes the queue.
+  /// Owns the assembled source until linking. A missing stage marks a failed attachment.
   struct ShaderSource
   {
     std::filesystem::path path;
-    std::shared_ptr<Assets::GLSLShader> shader;
+    std::optional<Assets::ShaderStage> stage;
     std::string source;
   };
 
