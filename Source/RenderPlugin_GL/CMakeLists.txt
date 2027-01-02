@@ -17,6 +17,8 @@ add_library(${this_target} SHARED
   MaterialGroup.cpp
   Shaders/Program.h
   Shaders/Program.cpp
+  Shaders/ShaderPreprocessor.cpp
+  Shaders/ShaderPreprocessor.hpp
   Render2D/BackgroundPipeline.hpp
   Render2D/BackgroundPipeline.cpp
   Render2D/Rect2DPipeline.hpp

@@ -14,6 +14,7 @@ add_executable(${test_target}
   ../Render3D/CubeGeometryCache/CubeGeometryCache.cpp
   ../OpenGL.cpp
   ../Shaders/Program.cpp
+  ../Shaders/ShaderPreprocessor.cpp
   ../Render3D/CubePipeline.cpp
   ../Render3D/Scene3D.cpp
   ../Render3D/Scene3DSubmission.cpp
