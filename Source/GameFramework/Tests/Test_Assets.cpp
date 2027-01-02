@@ -32,8 +32,8 @@ namespace
 //--------------------------------------------
 void WriteAssetToBase(std::ofstream & f, GameFramework::AssetType type, std::filesystem::path path)
 {
-  f << GameFramework::Uuid::MakeRandomUuid().ToString() << ";"
-    << type.GetString() << ";" << path.string() << std::endl;
+  f << GameFramework::Uuid::MakeRandomUuid().ToString() << ";" << type.GetString() << ";"
+    << path.string() << std::endl;
 }
 
 /// Owns the base and override manifests for registry tests.

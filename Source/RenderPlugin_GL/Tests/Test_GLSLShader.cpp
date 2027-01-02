@@ -7,10 +7,10 @@
 #include <memory>
 #include <string_view>
 
-#include <Shaders/GLSLShader.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <Files/FileManager.hpp>
 #include <Files/MountPoint.hpp>
+#include <Shaders/GLSLShader.hpp>
 
 namespace
 {

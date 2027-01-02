@@ -2,8 +2,6 @@
 /// \file    Test_StringId.cpp
 /// \brief   Checks interned identity and stable storage.
 //=========================================
-#include <Utility/StringId.hpp>
-
 #include <array>
 #include <barrier>
 #include <string>
@@ -13,12 +11,16 @@
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
+#include <Utility/StringId.hpp>
 
 using GameFramework::StringId;
 
 //--------------------------------------------
 //
-// 1. Intern temporary text and copy its identity. 2. Grow the table and verify borrowed text and hash lookups.
+// Check stable ownership and hashing.
+//
+// 1. Intern temporary text and copy its identity.
+// 2. Grow the table and verify borrowed text and hash lookups.
 //
 //--------------------------------------------
 TEST_CASE("StringId owns stable case-sensitive names", "[StringId]")
@@ -30,6 +32,7 @@ TEST_CASE("StringId owns stable case-sensitive names", "[StringId]")
   StringId copy = name;
   const StringId moved = std::move(copy);
   CHECK(moved == name);
+  CHECK(moved.Hash() == name.Hash());
   CHECK(name != StringId{"material"});
   const std::string_view view = name.GetString();
   const std::unordered_map<StringId, int> values{{name, 7}};
@@ -44,7 +47,10 @@ TEST_CASE("StringId owns stable case-sensitive names", "[StringId]")
 
 //--------------------------------------------
 //
-// 1. Start several writers together. 2. Check shared identity and independent text after joining.
+// Check concurrent publication.
+//
+// 1. Start several writers together.
+// 2. Check shared identity and independent text after joining.
 //
 //--------------------------------------------
 TEST_CASE("StringId publishes one identity across threads", "[StringId]")
@@ -56,11 +62,13 @@ TEST_CASE("StringId publishes one identity across threads", "[StringId]")
     std::vector<std::jthread> writers;
     for (std::size_t i = 0; i < shared.size(); ++i)
     {
-      writers.emplace_back([&, i] {
-        start.arrive_and_wait();
-        shared[i] = StringId{"Concurrent.Name"};
-        distinct[i] = StringId{"Thread." + std::to_string(i)};
-      });
+      writers.emplace_back(
+        [&, i]
+        {
+          start.arrive_and_wait();
+          shared[i] = StringId{"Concurrent.Name"};
+          distinct[i] = StringId{"Thread." + std::to_string(i)};
+        });
     }
   }
   for (std::size_t i = 0; i < shared.size(); ++i)
