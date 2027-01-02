@@ -192,13 +192,13 @@ void InstallGLStubs(GLCalls & calls)
     REQUIRE(vao != 0);
     recordedCalls->emplace_back("vao", boundProgram, static_cast<GLfloat>(vao));
     recordedCalls->emplace_back("draw", boundProgram, static_cast<GLfloat>(byteOffset));
-    std::vector<Mat4f> models(command.instanceCount);
-    glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, command.baseInstance * sizeof(Mat4f),
-                       command.instanceCount * sizeof(Mat4f), models.data());
+    std::vector<InstanceData> models(command.instanceCount);
+    glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, command.baseInstance * sizeof(InstanceData),
+                       command.instanceCount * sizeof(InstanceData), models.data());
     REQUIRE(glGetError() == GL_NO_ERROR);
-    for (const Mat4f & model : models)
+    for (const InstanceData & model : models)
     {
-      recordedCalls->emplace_back("model", boundProgram, model.m[12]);
+      recordedCalls->emplace_back("model", boundProgram, model.transform.m[12]);
     }
   };
 

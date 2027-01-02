@@ -5,6 +5,9 @@ find_package(Catch2 CONFIG REQUIRED)
 add_executable(${test_target}
   Test_GLSLShader.cpp
   Test_Contexts.cpp
+  Textures/Test_MaterialDraw.cpp
+  Textures/Test_Texture.cpp
+  Textures/Test_TextureCache.cpp
   Test_Programs.cpp
   Test_ShaderPreprocessor.cpp
   TestWindow.hpp
